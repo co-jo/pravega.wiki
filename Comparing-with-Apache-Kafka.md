@@ -1,0 +1,1 @@
+How Streaming Storage compares to Kafka
