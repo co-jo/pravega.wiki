@@ -14,5 +14,8 @@
 - [[Building|Pravega-Concepts]]
 - [[Testing|Pravega-Concepts]]
 - [[Contributing|Pravega-Concepts]] 
+
 ![alt text](https://brandfolder.com/api/favicon/icon?size=18&domain=www.slack.com "Pravega Channel") [Slack Channel](http://prageva.slack.com)
-- [Follow on Twitter](http://twitter.com/pravega) ![alt text](https://g.twimg.com/twitter-bird-16x16.png "Pravega on Twitter")
+
+
+![alt text](https://g.twimg.com/twitter-bird-16x16.png "Pravega on Twitter") [Follow on Twitter](http://twitter.com/pravega) 
