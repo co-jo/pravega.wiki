@@ -2,7 +2,7 @@
 
 Pravega and Apache Kafka have much in common, they are both based on the append-only log data structure and both can be used in messaging systems.&nbsp; However, there are significant differences in approach.&nbsp; This document is compares Pravega and Apache Kafka.
 
-We assume the reader is familiar with [http://kafka.apache.org/ Kafka] concepts as well as [../../../display/NAUT/Pravega+Concepts Pravega concepts].
+We assume the reader is familiar with [http://kafka.apache.org/ Kafka] concepts as well as Pravega concepts
 
 =Pravega and Kafka – Similar Concepts=
 
