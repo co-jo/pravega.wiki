@@ -1,5 +1,5 @@
 ###Getting Started###
-- About Pravega
+- [About Pravega](http://twitter.com/pravega)
 - Pravega Concepts
 - Comparing with Kafka
 - Ingest and Read
