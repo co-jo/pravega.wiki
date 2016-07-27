@@ -1,17 +1,17 @@
 ###Getting Started###
 - [About Pravega](http://twitter.com/pravega)
-- Pravega Concepts
-- Comparing with Kafka
-- Ingest and Read
-- Scaling Streams
+- [Pravega Concepts|Pravega-Concepts]
+- [Comparing with Kafka](http://twitter.com/pravega)
+- [Ingest and Read](http://twitter.com/pravega)
+- [Scaling Streams](http://twitter.com/pravega)
 
 ###Using Pravega###
-- Installing
-- Configuring
-- Securing Pravega
+- [Installing](http://twitter.com/pravega)
+- [Configuring](http://twitter.com/pravega)
+- [Securing Pravega](http://twitter.com/pravega)
 
 ###Development###
-- Building
-- Testing
-- Contributing
+- [Building](http://twitter.com/pravega)
+- [Testing](http://twitter.com/pravega)
+- [Contributing](http://twitter.com/pravega)
 
