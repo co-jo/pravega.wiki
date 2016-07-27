@@ -1,24 +1,3 @@
-=Comparing Pravega and Apache Kafka=
-
-* [ Overview]
-* [ Pravega and Kafka – Similar Concepts]
-* [ Kafka – A Good Start]
-* [ Characteristics of Pravega] 
-** [ Thoughtful use of Software Defined Storage – Tiering]
-** [ Infinite Retention]
-** [ Multiplexing Persistence Across Streams to Optimize I/O]
-** [ Avoid Other Limitations of Local Storage]
-** [ Auto Scaling – Segments vs Partitions]
-** [ No Data Loss]
-** [ Exactly Once Delivery Guarantees]
-** [ Ordering Guarantees]
-** [ Transactions]
-** [ Process Chaining in a Streaming Pipeline]
-** [ Built-in Multiprotocol Access with ECS]
-** [ Cross-Geo Access to Stream Data with ECS]
-** [ Enhanced Data Protection with ECS]
-* [ Key differentiators between Pravega and Kafka]
-
 =Overview=
 
 Pravega and Apache Kafka have much in common, they are both based on the append-only log data structure and both can be used in messaging systems.&nbsp; However, there are significant differences in approach.&nbsp; This document is compares Pravega and Apache Kafka.
