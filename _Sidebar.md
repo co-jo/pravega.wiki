@@ -2,13 +2,13 @@
 - [[About Pravega|Pravega-Concepts]]
 - [[Pravega Concepts|Pravega-Concepts]]
 - [[Comparing with Kafka|Comparing-with-Apache-Kafka]]
-- [[Ingest and Read|Pravega-Concepts]]
-- [[Scaling Streams|Pravega-Concepts]]
+- [[Ingest and Read|Ingest-and-Read]]
+- [[Scaling Streams|Scaling-Streams]]
 
 ###Using Pravega###
-- [[Installing|Pravega-Concepts]]
-- [[Configuring|Pravega-Concepts]]
-- [[Securing Pravega|Pravega-Concepts]]
+- [[Installing|Installing]]
+- [[Configuring|Configuring]]
+- [[Securing Pravega|Securing-Pravega]]
 
 ###Development###
 - [[Building|Pravega-Concepts]]
