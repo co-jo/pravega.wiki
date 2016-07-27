@@ -11,8 +11,8 @@
 - [[Securing Pravega|Securing-Pravega]]
 
 ###Development###
-- [[Building|Pravega-Concepts]]
-- [[Testing|Pravega-Concepts]]
-- [[Contributing|Pravega-Concepts]] 
+- [[Building|Building-Pravega]]
+- [[Testing|Testing-Pravega]]
+- [[Contributing|Contibuting-to-Pravega]] 
 - [Slack Channel](http://pravega.slack.com) ![alt text](https://brandfolder.com/api/favicon/icon?size=18&domain=www.slack.com "Pravega Channel") 
 - [Follow on Twitter](http://twitter.com/pravega) ![alt text](https://g.twimg.com/twitter-bird-16x16.png "Pravega on Twitter") 
