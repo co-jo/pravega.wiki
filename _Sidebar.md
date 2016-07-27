@@ -1,18 +1,18 @@
 ###Getting Started###
-- [[About Pravega](http://twitter.com/pravega)
+- [[About Pravega|Pravega-Concepts]]
 - [[Pravega Concepts|Pravega-Concepts]]
-- [[Comparing with Kafka](http://twitter.com/pravega)
-- [[Ingest and Read](http://twitter.com/pravega)
-- [[Scaling Streams](http://twitter.com/pravega)
+- [[Comparing with Kafka|Pravega-Concepts]]
+- [[Ingest and Read|Pravega-Concepts]]
+- [[Scaling Streams|Pravega-Concepts]]
 
 ###Using Pravega###
-- [[Installing](http://twitter.com/pravega)
-- [[Configuring](http://twitter.com/pravega)
-- [[Securing Pravega](http://twitter.com/pravega)
+- [[Installing|Pravega-Concepts]]
+- [[Configuring|Pravega-Concepts]]
+- [[Securing Pravega|Pravega-Concepts]]
 
 ###Development###
-- [[Building](http://twitter.com/pravega)
-- [[Testing](http://twitter.com/pravega)
-- [[Contributing](http://twitter.com/pravega)
+- [[Building|Pravega-Concepts]]
+- [[Testing|Pravega-Concepts]]
+- [[Contributing|Pravega-Concepts]]
 - [Slack Channel](http://prageva.slack.com)
 - [Follow on Twitter](http://twitter.com/pravega)
