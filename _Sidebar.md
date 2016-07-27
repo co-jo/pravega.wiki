@@ -1,7 +1,7 @@
 ###Getting Started###
 - [[About Pravega|Pravega-Concepts]]
 - [[Pravega Concepts|Pravega-Concepts]]
-- [[Comparing with Kafka|Pravega-Concepts]]
+- [[Comparing with Kafka|Comparing-with-Apache-Kafka]]
 - [[Ingest and Read|Pravega-Concepts]]
 - [[Scaling Streams|Pravega-Concepts]]
 
