@@ -2,11 +2,13 @@
 - About Pravega
 - Pravega Concepts
 - Comparing with Kafka
+- Ingest and Read
+- Scaling Streams
 
 ##Using Pravega##
-- Installing and Configuring
-- Scaling
-- Comparing with Kafka
+- Installing
+- Configuring
+- Securing Pravega
 
 ##Development##
 - Building
