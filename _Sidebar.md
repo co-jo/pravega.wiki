@@ -6,8 +6,8 @@
 - [[Scaling Streams|Scaling-Streams]]
 
 ###Using Pravega###
-- [[Installing|Installing]]
-- [[Configuring|Configuring]]
+- [[Installing|Installing-Pravega]]
+- [[Configuring|Configuring-Pravega]]
 - [[Securing Pravega|Securing-Pravega]]
 
 ###Development###
