@@ -1,6 +1,6 @@
 ###Getting Started###
 - [About Pravega](http://twitter.com/pravega)
-- [Pravega Concepts|Pravega-Concepts]
+- [[Pravega Concepts|Pravega-Concepts]]
 - [Comparing with Kafka](http://twitter.com/pravega)
 - [Ingest and Read](http://twitter.com/pravega)
 - [Scaling Streams](http://twitter.com/pravega)
