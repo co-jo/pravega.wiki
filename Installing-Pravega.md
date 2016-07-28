@@ -1,4 +1,4 @@
 Installation step
-*. tbd
-*. tbd
-*. tbd
+-. tbd
+-. tbd
+-. tbd
