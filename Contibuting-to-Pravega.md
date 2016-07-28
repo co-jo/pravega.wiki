@@ -1,15 +1,15 @@
-## 1. Communicating
-### Community Forums
+### 1. Communicating
+#### Community Forums
 
-### Mailing Lists
+#### Mailing Lists
 
-### Chat/Slack
+#### Chat/Slack
 
-## 2. Participating
-### User Groups & Meetups
-### Social Networks
+### 2. Participating
+#### User Groups & Meetups
+#### Social Networks
 
-## 3. Contributing
+### 3. Contributing
 
 
 
