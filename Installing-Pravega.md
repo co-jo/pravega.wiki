@@ -1,4 +1,5 @@
 Installation step
--. tbd
--. tbd
--. tbd
+* Step 1: 
+* Step 2: 
+* Step 3: 
+...
