@@ -1,20 +1,15 @@
-1. Setting up your account
- a. 
- b. 
- c. 
- d. 
- e. 
- f. 
-2. Creating Issues
- a. 
- b. 
- c. 
-3. Editing Wiki
- a. You have 2 ways to create/edit Wiki entries on Github
-  a. Directly create Wiki on Gitb
-  b. Create your files on Microsoft Word, and save as Markdown file to upload to Wiki
-   You will need to install http://www.writage.com/pandoc/ and http://www.writage.com/
+1. Setting up your account (Mandatory)
+ 1. Send your GitHub handle to Ram or Bayar if you haven't done yet
+ 2. Connect your work email and make it your DEFAULT email on [Email Settings](https://github.com/settings/emails)
+ 3. To be recognizable, please add/edit your first and last names on [Profile Edit](https://github.com/settings/profile)
 
+2. Sprint Planning and Issue Tracking  (Mandatory)
+ 1. Milestones for sprint 3 has been created by Ram. So create/move your Jira Issues to "Sprint 3"
+ 2. There are pre-defined "Label"-s defined on Github to keep it clean, but you are free to create new labels as needed only if there is no label that has similar meaning. 
+ 3. All PM related issues have been created and marked as ["Product Management"](https://github.com/emccode/pravega/issues?q=is%3Aissue+is%3Aopen+label%3A%22Product+Management%22)
 
- b. 
+3. Creating/Editing Wiki  (Optional)
+ 1. To edit/create a wiki entry, you have 2 ways to do it:
+   - Create directly on [Github](https://github.com/emccode/pravega/wiki) using Markdown/MediaWiki editor
+    - Create your files on Microsoft Word, and save as Markdown to upload to Wiki. You will need to install [Pandoc](http://www.writage.com/pandoc/) and [Writage](http://www.writage.com/)
 
