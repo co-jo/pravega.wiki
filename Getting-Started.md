@@ -4,7 +4,7 @@
  3. To be recognizable, please add/edit your first and last names on [Profile Edit](https://github.com/settings/profile)
 
 2. Sprint Planning and Issue Tracking  (Mandatory)
- 1. Milestones for sprint 3 has been created by Ram. So create/move your Jira Issues to "Sprint 3"
+ 1. Milestone for sprint 3 has been created by Ram. So create/move your Jira Issues to [Sprint 3](https://github.com/emccode/pravega/milestone/1)
  2. There are pre-defined "Label"-s defined on Github to keep it clean, but you are free to create new labels as needed only if there is no label that has similar meaning. 
  3. All PM related issues have been created and marked as ["Product Management"](https://github.com/emccode/pravega/issues?q=is%3Aissue+is%3Aopen+label%3A%22Product+Management%22)
 
