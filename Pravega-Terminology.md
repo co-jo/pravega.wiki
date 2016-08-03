@@ -34,5 +34,5 @@ Emboldened words refer to the team's preferred nomenclature. Struck out words we
 18. ~~Merge~~/**Commit**/~~Submit~~
 19. ~~Drop~~/**Delete** 
     1.  ...a transaction
-20. ~~Log Synchronizer,~~  **~~Event Tiering Controller~~, Tiering Controller**
+20. ~~Log Synchronizer,~~  ~~Event Tiering Controller~~, **Tiering Controller**
     1.  Internal
