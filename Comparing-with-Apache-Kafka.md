@@ -29,11 +29,11 @@ Comparing Pravega and Apache Kafka
 
     -   [Process Chaining in a Streaming Pipeline](#ComparingPravegaandApacheKafka-ProcessC)
 
-    -   [Built-in Multiprotocol Access with ECS](#ComparingPravegaandApacheKafka-Built-in)
+    -   [Built-in Multiprotocol Access with Tier-2](#ComparingPravegaandApacheKafka-Built-in)
 
-    -   [Cross-Geo Access to Stream Data with ECS](#ComparingPravegaandApacheKafka-Cross-Ge)
+    -   [Cross-Geo Access to Stream Data with Tier-2](#ComparingPravegaandApacheKafka-Cross-Ge)
 
-    -   [Enhanced Data Protection with ECS](#ComparingPravegaandApacheKafka-Enhanced)
+    -   [Enhanced Data Protection with Tier-2](#ComparingPravegaandApacheKafka-Enhanced)
 
 -   [Key differentiators between Pravega and Kafka](#ComparingPravegaandApacheKafka-Keydiffe)
 
@@ -107,7 +107,7 @@ Append-only log based systems have three distinct data access patterns: low late
 
 One style of persistence does not fit all needs.
 
-Unlike Kafka, which relies simply on local storage for persistence, Pravega uses a couple of Software Defined Storage approaches to address the data access patterns for logs.   We use a combination of in memory cache (protected by [Twitter’s Distributed Log](https://blog.twitter.com/2015/building-distributedlog-twitter-s-high-performance-replicated-log-service) and [Apache BookKeeper](http://bookkeeper.apache.org/)) for low latency reads and writes at the tail, and we use scale-out SDS approaches such as ECS for high throughput, high capacity, and inexpensive storage for the bulk of the log.  We also take advantage of read-ahead caching for even better throughput.
+Unlike Kafka, which relies simply on local storage for persistence, Pravega uses a couple of Software Defined Storage approaches to address the data access patterns for logs.   We use a combination of in memory cache (protected by [Twitter’s Distributed Log](https://blog.twitter.com/2015/building-distributedlog-twitter-s-high-performance-replicated-log-service) and [Apache BookKeeper](http://bookkeeper.apache.org/)) for low latency reads and writes at the tail, and we use scale-out SDS approaches for high throughput, high capacity, and inexpensive storage for the bulk of the log.  We also take advantage of read-ahead caching for even better throughput.
 
 Infinite Retention
 ------------------
@@ -163,7 +163,7 @@ In our solution, no write to a Stream is acknowledged nor is the data visible to
 Exactly Once Delivery Guarantees
 --------------------------------
 
-Producers use [Transactions](https://asdwiki.isus.emc.com:8443/display/NAUT/Comparing+Pravega+and+Apache+Kafka#ComparingPravegaandApacheKafka-Transactions) to ensure data is written exactly once even if they fail.  Events are delivered to the Consumer in a predictable order, making it simple for a Consumer to be configured to receive elements in order and exactly once.  The exactly once guarantee can be made in the presence of Consumer, Producer, or service failures.
+Producers use Transactions to ensure data is written exactly once even if they fail.  Events are delivered to the Consumer in a predictable order, making it simple for a Consumer to be configured to receive elements in order and exactly once.  The exactly once guarantee can be made in the presence of Consumer, Producer, or service failures.
 
 Kafka can provide exactly once semantics only in the presence of Consumer failures, but in the presence of producer failures or server failures, it can provide only at least once semantics. In the presence of correlated server failures (losing power to a whole rack or data center), Kafka is reduced to “best effort”.
 
@@ -199,7 +199,7 @@ Pravega provides a Transaction operation on its Producer interface. 
 
 An application would use a Transaction if there were a set of Events it wanted to submit, as a batch, and have all of those Events made available for consumers.  The Transaction also provides the possibility for the application to forget about those Events entirely.
 
-An application, such as a Flink job, could execute some algorithm, generating a set of intermediate Events to be made available for further downstream processing.  Using a Transaction, the Events could be gathered in a Transaction, and then once the processing is done (eg a time window has been completed, or an upstream watermark is encountered), the application would commit the Transaction, making those Events visible downstream.  If the process failed (eg a machine crash, or some error condition detected), the Transaction could be dropped (or a timeout on the Transaction would expire).  This makes it simpler to build fault tolerant applications.  See also [Process Chaining](https://asdwiki.isus.emc.com:8443/display/NAUT/Comparing+Pravega+and+Apache+Kafka#ComparingPravegaandApacheKafka-ProcessChaininginaStreamingPipeline), below.
+An application, such as a Flink job, could execute some algorithm, generating a set of intermediate Events to be made available for further downstream processing.  Using a Transaction, the Events could be gathered in a Transaction, and then once the processing is done (eg a time window has been completed, or an upstream watermark is encountered), the application would commit the Transaction, making those Events visible downstream.  If the process failed (eg a machine crash, or some error condition detected), the Transaction could be dropped (or a timeout on the Transaction would expire).  This makes it simpler to build fault tolerant applications.  
 
 This is a different facility than Producer side batching in memory, because Transactions have the same durability guarantees as Streams.  If a Producer crashes, the Transaction, and all the Events successfully published into it are still there; the Producer can recover, and pick up the Transaction where it was left off, or simply drop the Transaction and start its processing over again.
 
@@ -224,35 +224,33 @@ We built Pravega in a way that makes developing Spark or Flink applications easi
 
 This is one example of where Prevega’s Transaction feature shines.  A job can use a Transaction to write out data to a Prevega Stream (sink) as it comes in. When it performs a checkpoint it can commit the Transaction and begin a new one. Because a Transaction is atomic, and cannot be committed more than once, guaranteeing every data item ends up in the Stream exactly once, even in the face of jobs crashing and restarting.
 
-Built-in Multiprotocol Access with ECS
+Built-in Multiprotocol Access with HFDS
 --------------------------------------
 
-EMC product implementations of Pravega use ECS as the implementation of Tier-2 storage.  
+Pravega will use HDFS or other distributed file system as the implementation of Tier-2 storage.  
 
-Amongst the many benefits of using ECS to store the bulk of Stream Data, customers can access Stream data using “catch-up” reads via any of the various protocols (HDFS, S3, NFS) provided by ECS.  This makes it very easy for customers to build HDFS based Map-Reduce jobs, for example, that consume older data from Streams without impacting other jobs that are tailing Streams.
+Amongst the many benefits of using Pravega to store the bulk of Stream Data, customers can access Stream data using “catch-up” reads via any of the various protocols (HDFS, S3, NFS) provided by Tier-2.  This makes it very easy for customers to build HDFS based Map-Reduce jobs, for example, that consume older data from Streams without impacting other jobs that are tailing Streams.
 
 In Kafka, customers would have to build processing pipelines to copy the data out of Kafka into S3 or into an HDFS system.  While all of this is doable, and systems like Kafka Connectors was built to do this, the additional complexity of maintaining the data copying systems and the additional storage burden implied by copying the data makes this approach difficult to manage and expensive to maintain.
 
-Cross-Geo Access to Stream Data with ECS
+Cross-Geo Access to Stream Data with Tier-2
 ----------------------------------------
 
-Another benefit of using ECS is Geo.  This unique feature of ECS allows Streams to be geo-replicated over the WAN, making Stream data available for remote processing. 
+Another benefit of Pravega is Geo-Access support for streams in Tier-2 level.  
 
 For example, we could have a small “edge” cluster operating on an oil rig, collecting the stream of monitoring data coming off the machines on the oil platform.  This Stream of data could be geo replicated, along with Streams coming from other oil platforms, and made available to a central data center for complex, batch-oriented analysis. 
 
 Geo-access to Streaming data can also be used as part of disaster recovery scenarios.
 
-These types of operation, and similar geo scenarios, are all easy to implement when Pravega Tier-2 is implemented using ECS.  Although it is possible to replicate data in Kafka using a separate tool (Kafka MirrorMaker), that approach introduces yet another tool into the cluster that needs to be managed and maintained.
+These types of operation, and similar geo scenarios, are all easy to implement when Pravega Tier-2.  Although it is possible to replicate data in Kafka using a separate tool (Kafka MirrorMaker), that approach introduces yet another tool into the cluster that needs to be managed and maintained.
 
-Enhanced Data Protection with ECS
+Enhanced Data Protection with Tier-2 Storage
 ---------------------------------
 
-In addition to the benefits mentioned above, using ECS for Tier-2 also provides us:
+Tier-2 choice is preferred to provide us:
 
 -   Efficient data protection through erasure coding
-
 -   Additional data protection through data integrity checking
-
 -   Secure data through encryption at rest.
 
 Key differentiators between Pravega and Kafka
