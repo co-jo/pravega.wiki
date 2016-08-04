@@ -1,4 +1,4 @@
--   Streaming Storage
+-   [Streaming Storage](#PravegaConcepts-StreamingStorage)
 
 -   [Software Deployment](#PravegaConcepts-SoftwareDeployment)
 
