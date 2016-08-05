@@ -1,6 +1,3 @@
-Comparing Pravega and Apache Kafka
-==================================
-
 -   [Overview](#ComparingPravegaandApacheKafka-Overview)
 
 -   [Pravega and Kafka – Similar Concepts](#ComparingPravegaandApacheKafka-Pravegaa)
