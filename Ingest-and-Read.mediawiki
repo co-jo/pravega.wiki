@@ -1,6 +1,6 @@
 Overview
 
-This document is an overview of the basic flow surrounding how data is published into Streaming Storage and how data is consumed from the system.&nbsp; The reader should already be familiar with the [Pravega-Concepts]
+This document is an overview of the basic flow surrounding how data is published into Streaming Storage and how data is consumed from the system.&nbsp; The reader should already be familiar with the [/wiki/Pravega-Concepts]
 
 =Publishing Events=
 
