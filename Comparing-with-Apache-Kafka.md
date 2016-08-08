@@ -1,8 +1,8 @@
 -   [Overview](#ComparingPravegaandApacheKafka-Overview)
 
--   [Pravega and Kafka – Similar Concepts](#ComparingPravegaandApacheKafka-Pravegaa)
+-   [Concepts similar in Pravega and Kafka](#ComparingPravegaandApacheKafka-Concepts)
 
--   [Kafka – A Good Start](#ComparingPravegaandApacheKafka-Kafka–AG)
+-   [Comparison with Kafka](#ComparingPravegaandApacheKafka-Comparis)
 
 -   [Characteristics of Pravega](#ComparingPravegaandApacheKafka-Characte)
 
@@ -41,7 +41,7 @@ Pravega and Apache Kafka have much in common, they are both based on the append-
 
 We assume the reader is familiar with [Kafka](http://kafka.apache.org/) concepts as well as [Pravega concepts](../../../display/NAUT/Pravega+Concepts).
 
-Pravega and Kafka – Similar Concepts
+Concepts similar in Pravega and Kafka
 ====================================
 
 [Jay Krep’s article](https://engineering.linkedin.com/distributed-systems/log-what-every-software-engineer-should-know-about-real-time-datas-unifying) showed the industry the importance of append-only log based data structures for truly scale-out distributed infrastructure.  Apache Kafka has been a very successful scale-out open source distributed system based on the append-only log data structure.  
@@ -69,7 +69,7 @@ In fact, programming model can be the same.  We plan on developing a Kafka API 
 
 Despite the similarities between Pravega and Kafka, there are some fundamental weaknesses in Kafka that we outline next and because of those weaknesses we were encouraged to take a different approach.  We outline the fundamental differences between Kafka and Pravega in the last section. 
 
-Kafka – A Good Start
+Comparison with Kafka
 ====================
 
 Kafka was not built with streaming applications in mind.  As developers have tried to use Kafka for streaming, they have encountered several critical shortcomings of Kafka:
