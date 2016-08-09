@@ -1,4 +1,4 @@
--   [Streaming Storage](#PravegaConcepts-StreamingStorage)
+-   [Stream](#PravegaConcepts-Stream)
 
 -   [Software Deployment](#PravegaConcepts-SoftwareDeployment)
 
@@ -18,14 +18,14 @@
 
 -   [A Note on Tiered Storage](#PravegaConcepts-ANoteonTieredStorage)
 
-Streaming Storage
-=================
-
-Streaming Storage is a new software defined storage primitive based on the append-only log data structure. Streaming Storage can implement applications that rapidly ingest information into Tier-2, messaging systems similar to Apache Kafka, NoSQL databases such as a Time Series Database (TSDB), workflow engines, event-oriented applications and many other systems. Jay Kreps speculates on some of the many  uses for append-only logs [here](https://engineering.linkedin.com/distributed-systems/log-what-every-software-engineer-should-know-about-real-time-datas-unifying).
+Stream
+======
 
 We use the term Stream to refer to a theoretically infinite stream of bytes based on append-only logs.  Streams can be appended to at the tail (front) of the Stream and consumed from any point in the Stream.  Streams can be consumed in parallel by any number of consumers.
 
 Streaming Storage then, describes the system that allows developers to manipulate these streams.  This document is an overview of the key concepts in the Streaming Storage Programming model. 
+
+Streaming Storage is a new software defined storage primitive based on the append-only log data structure. Streaming Storage can implement applications that rapidly ingest information into Tier-2, messaging systems similar to Apache Kafka, NoSQL databases such as a Time Series Database (TSDB), workflow engines, event-oriented applications and many other systems. Jay Kreps speculates on some of the many  uses for append-only logs [here](https://engineering.linkedin.com/distributed-systems/log-what-every-software-engineer-should-know-about-real-time-datas-unifying).
 
 EMC has built Streaming Storage using open source.
 
