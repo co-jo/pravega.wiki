@@ -1,10 +1,10 @@
--   [Overview](#ComparingPravegaandApacheKafka-Overview)
+-   [Overview](#overview)
 
--   [Concepts similar in Pravega and Kafka](#ComparingPravegaandApacheKafka-Concepts)
+-   [Concepts similar in Pravega and Kafka](#concepts-similar-in-pravega-and-kafka)
 
--   [Comparison with Kafka](#ComparingPravegaandApacheKafka-Comparis)
+-   [Comparison with Kafka](#comparison-with-kafka)
 
--   [Characteristics of Pravega](#ComparingPravegaandApacheKafka-Characte)
+-   [Characteristics of Pravega](#characteristics-of-pravega)
 
     -   [Thoughtful use of Software Defined Storage – Tiering](#ComparingPravegaandApacheKafka-Thoughtf)
 
@@ -32,7 +32,7 @@
 
     -   [Enhanced Data Protection with Tier-2](#ComparingPravegaandApacheKafka-Enhanced)
 
--   [Key differentiators between Pravega and Kafka](#ComparingPravegaandApacheKafka-Keydiffe)
+-   [Key differentiators between Pravega and Kafka](#key-differentiators-between-pravega-and-kafka)
 
 Overview
 ========
