@@ -32,53 +32,50 @@ Concepts similar in Pravega and Kafka
 Pravega has similar heritage of append-only logs and has similar programming model concepts as Kafka; but also some critical differences.
 
 The following table compares the key programming model concepts:
-
  
 
 | **Kafka Concept** | **Pravega Analogous Concept** | **Comments**                                                                                                                                                                                                                                                                                      |
 |-------------------|-------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | Topic             | Stream                        |                                                                                                                                                                                                                                                                                                   |
 | Partition         | Stream Segment                | Although similar, Stream Segments provide much more flexibility in scaling up and down, how the client is notified of changes in scale, and how the admin can configure when scaling happens                                                                                                      |
-| Replicas          | &lt;none&gt;                  | Kafka exposes the data protection model (replicas) in the programming model and the control plane.  Managing replicas is a customer pain point for Kafka in production.  Pravega relies on the storage layer for data protection, simplifying the programming model and the administration model. |
+| Replicas          | &lt;none&gt;                  | Kafka exposes the data protection model (replicas) in the programming model and the control plane.  Managing replicas is a customer responsibility for Kafka in production.  Pravega relies on the storage layer for data protection, simplifying the programming model and the administration model. |
 | Message           | Event                         | Kafka has a bit more metadata (eg CRC field) associated with a Message.                                                                                                                                                                                                                           |
-| Producer          | Producer                      |                                                                                                                                                                                                                                                                                                   |
+| Producer          | Producer                      |                                                                                                                                                                                                                                                                                                |
 | Consumer          | Consumer                      |                                                                                                                                                                                                                                                                                                   |
-| ConsumerGroup     | ConsumerGroup                 |                                                                                                                                                                                                                                                                                                   |
+| ConsumerGroup     | ConsumerGroup                 |                                                                                                                                                                                                                                                                                      |
 | /bin              | StreamController              | Pravega provides runtime APIs for the control plane.  Kafka provides shell scripts.                                                                                                                                                                                                               |
 | &lt;none&gt;      | Transactions                  | Kafka does not have the concept of atomic commits of batches of Events                                                                                                                                                                                                                            |
 | Broker            | Pravega Node                  | These concepts are roughly equivalent; see comment on Replicas, above.  A critical difference is that Brokers store some consumer state whereas a Pravega node does not.                                                                                                                          |
 
 In fact, programming model can be the same.  We plan on developing a Kafka API on top of Pravega that provides compatibility with Kafka in the data path, allowing existing Kafka applications to work with Pravega, but also exposing additional Pravega features over and above what is provided in Kafka.  Of course, there are significant implementation differences that would prevent compatibility at the control plane.
 
-Despite the similarities between Pravega and Kafka, there are some fundamental weaknesses in Kafka that we outline next and because of those weaknesses we were encouraged to take a different approach.  We outline the fundamental differences between Kafka and Pravega in the last section. 
+Despite the similarities between Pravega and Kafka, there are some fundamental differences in Kafka that we outline next and because of those weaknesses we were encouraged to take a different approach.  We outline the fundamental differences between Kafka and Pravega in the last section. 
 
 Comparison with Kafka
 ====================
 
 Kafka was not built with streaming applications in mind.  As developers have tried to use Kafka for streaming, they have encountered several critical shortcomings of Kafka:
 
-1.  **Durability is fuzzy.**  Strict durability implies that once a write operation is acknowledged by a system, the data ***cannot*** disappear.  Strict durability, with no possibility of data loss, requires data to be persisted to durable media (disk).  Kafka configuration does not provide for this guarantee, therefore Kafka’s durability semantics are weak; no configuration prevents the possibility of data loss. What is a developer supposed to do with “mostly durable”?  This makes it harder to build fault tolerant applications that have consistent behavior.
+1.  **Durability is fuzzy.**  Strict durability implies that once a write operation is acknowledged by a system, the data ***cannot*** disappear.  Strict durability, with no possibility of data loss, requires data to be persisted to durable media (disk).  Kafka configuration does not provide for this guarantee, therefore Kafka’s durability semantics are not strong; no configuration prevents the possibility of data loss. What is a developer supposed to do with “mostly durable”?  This makes it harder to build fault tolerant applications that have consistent behavior.
 
-2.  **Durability - Performance tradeoff**. Kafka writes message data in a read friendly way, but this is very costly on write. To mitigate this cost, Kafka keeps the message data in RAM. To make messages fully durable would incur a very significant performance penalty.  The most durable configuration of Kafka (which still has a data loss window) has worse performance than the Kafka configuration minimizing durability.
+2.  **Durability - Performance tradeoff**. Kafka writes message data in a read friendly way, but this is very costly on write. To mitigate this cost and improve performance, Kafka keeps the message data in RAM. To make messages fully durable would incur a very significant performance penalty. The most durable configuration of Kafka (which still has a data loss window) has worse performance than the Kafka configuration minimizing durability.
 
-3.  **Performance variation**.  Because of reliance on OS caching and other techniques, Kafka provides reasonably good performance for reading and writing at the tail of the Partition.  However, as the number of such Partitions increase, pressure on the OS cache degrades the performance of tail reads and writes.  Furthermore, for consumers not reading from the tail, performance drops significantly.
+3.  **Performance variation**.  Because of reliance on OS caching and other techniques, Kafka provides reasonably good performance for reading and writing at the tail of the Partition.  However, as the number of such Partitions increase, pressure on the OS cache degrades the performance of tail reads and writes. Furthermore, for consumers not reading from the tail, performance drops significantly.
 
-4.  **Topic Partitions are a scaling bottleneck**.   ~~Replace this with observation that 1000 partitions caused performance to drop off.  We cannot find the reference.
+4.  **Topic Partitions are a scaling bottleneck**. Having more partitions will lead to higher unavailability and end-to-end latency. Additionally, the size of a Partition is limited by the smallest available storage capacity of any node in the cluster.
 
 5.  **Topics cannot scale dynamically**.  Each topic is created with an initial number of partitions.  To accommodate a growing number of consumers, new partitions can be added, but this is a manual control plane operation.  Adding partitions changes the way messages appear in which partitions, [potentially altering the semantics for the consumers](http://www.confluent.io/blog/how-to-choose-the-number-of-topicspartitions-in-a-kafka-cluster/).  Furthermore, there is no way to reduce the number of partitions on a topic, to cope with decreased demand on a topic. 
 
-6.  **Uncertain consistency**.  Depending on configuration, a message may be available before it is acknowledged to the producer. This means that in the presence of failure, two consumer.consume calls on the same partition at the same offset will return different sets of data. Under various modes this results in messages apparently being inserted, going missing or being reordered.
+6.  **Uncertain consistency**.  Depending on configuration, a message may be available before it is acknowledged to the producer. This means that in the presence of failure, two consumer.consume calls on the same partition at the same offset will return different sets of data. Under various modes, this results in messages apparently being inserted, going missing or being reordered.
 
-7.  **No guaranteed de-duplication.** Under a number of different circumstances (connections dropped, producer failure, etc.), messages can be duplicated in the broker. Because messages are written in batches that the broker does not inspect, it cannot dedupe messages. Instead a messageId is provided to the consumer, so that it can perform its own deduplication. But with no knowledge of what sort of failure might have happened at which point before it received the message, it cannot guarantee deduplication unless it compares each incoming messageId against all previous ones (Requiring IDs to be held for all time). This makes exactly once semantics impossible in practice. It is much more difficult to build applications that need to deal with duplicate messages (at least once delivery semantics).
+7.  **No guaranteed de-duplication.** Under a number of different circumstances (connections dropped, producer failure, etc.), messages can be duplicated in the broker. Because messages are written in batches that the broker does not inspect, it cannot deduplicate messages. Instead a messageId is provided to the consumer, so that it can perform its own deduplication. But with no knowledge of what sort of failure might have happened at which point before it received the message, it cannot guarantee deduplication unless it compares each incoming messageId against all previous ones (Requiring IDs to be held for all time). This makes exactly once semantics impossible in practice. It is much more difficult to build applications that need to deal with duplicate messages (at least once delivery semantics).
 
-8.  **No Transactional writes**.  Kafka does not support the ability for a producer to publish a set of messages and have them written atomically. This feature is critical for allowing one exactly once system to send messages to another exactly once system.
+8.  **No Transactional writes**. Kafka does not support the ability for a producer to publish a set of messages and have them written atomically. This feature is critical for allowing one exactly-once system to send messages to another exactly-once system.
 
 Characteristics of Pravega
 ==========================
 
 Based on an analysis of how streaming applications and streaming engines such as Flink work, we can identify some areas where a proper streaming storage solution would be a superior alternative to Kafka. 
-
- 
 
 Thoughtful use of Software Defined Storage – Tiering
 ----------------------------------------------------
@@ -104,9 +101,7 @@ In Kafka, each Partition writes to a separate file (actually 2 files).  For sys
 Pravega multiplexes appends from multiple different Segments (from multiple different Streams).  The key component is called a SegmentContainer.  A SegmentContainer coordinates appends from multiple different Segments so the Event data is persisted quickly and with multiple appends to different Segments happening on one I/O operation.  With this approach we achieve:
 
 -   Much better throughput, especially when we have many small append operations
-
 -   Much better average latency and overall more consistent latencies across all the Pravega append operations
-
 -   No scaling limitation due to file descriptors; we don’t keep a separate file open per Segment in Tier1, therefore we avoid related scalability problems that Kafka has.
 
 Avoid Other Limitations of Local Storage
