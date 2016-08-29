@@ -1,14 +1,3 @@
--   [Stream](#PravegaConcepts-Stream)
--   [Software Deployment](#PravegaConcepts-SoftwareDeployment)
--   [Key Concepts](#PravegaConcepts-KeyConcepts)
-    -   [Stream, Events and Segments](#PravegaConcepts-Stream,EventsandSegment)
-    -   [Producer, Consumer, ConsumerGroup](#PravegaConcepts-Producer,Consumer,Consu)
-        -   [Ordering Guarantees](#PravegaConcepts-OrderingGuarantees)
-    -   [StreamController](#PravegaConcepts-StreamController)
-    -   [Transactions](#PravegaConcepts-Transactions)
-    -   [Putting the Concepts all together](#PravegaConcepts-PuttingtheConceptsallto)
--   [A Note on Tiered Storage](#PravegaConcepts-ANoteonTieredStorage)
-
 Stream
 ======
 
