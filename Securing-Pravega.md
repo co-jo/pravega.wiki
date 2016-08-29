@@ -1,1 +1,1 @@
-Overview of the security model
+Overview of the security model, and instructions on how to configure SSL, ACL and Permissions
