@@ -1,6 +1,6 @@
 Pravega is a new streaming storage primitive based on append only distributed commit log.
 
-**Durable**
+### **Durable**
 Events are persisted on disk and replicated within the cluster to prevent data loss.
 
 **Exactly once delivery**
