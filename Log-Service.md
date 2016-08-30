@@ -46,16 +46,11 @@
     -   [Pravega Seal Stream](#pravega-seal-stream)
     -   [Pravega Merge Batch](#pravega-merge-batch)
 
-This document is describing part of a larger system. 
+This document is describing part of a larger system. Specifically the "Streaming Service", which we call Pravega Node,in this diagram:
 
 ![Layers](https://github.com/emccode/pravega/blob/master/doc/img/LayerCake.png)
 
-Specifically the "Pravega" box in this diagram:
-
-For details on the ["Messaging Client" see it's wiki.](Streaming-Service)
-
 A description of the distributed log is [here](https://blog.twitter.com/2015/building-distributedlog-twitter-s-high-performance-replicated-log-service). It's Github will eventually be [here](https://github.com/twitter/distributedlog).
-
 Here are the homepages for Flink, BookKeeper, kafka and [zookeeper](https://zookeeper.apache.org/).
 
 Introduction
