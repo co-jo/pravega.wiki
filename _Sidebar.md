@@ -3,6 +3,7 @@
 - [[Pravega Concepts|Pravega-Concepts]]
 - [[Comparing with Kafka|Comparing-with-Apache-Kafka]]
 - [[Ingest and Read|Ingest-and-Read]]
+- [[Log Service|Log-Service]]
 
 ###Using Pravega###
 - Installing-Pravega
