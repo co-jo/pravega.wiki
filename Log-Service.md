@@ -568,6 +568,8 @@ This way all data can be persisted immediately if the client does not anticipate
 
 The server can then keep track of where 32KB boundaries fall on each stream writing to it. To find a good location to break a stream for interleaving it just has to read the number written at the 32KB boundary, and then break the stream at the location it points to.
 
+See [Wire Protocol](https://github.com/emccode/pravega/wiki/Streaming-Service-Wire-Protocol) page for more details.
+
 ### Examples
 
 If small records are written there is one pointer every 32KB.
