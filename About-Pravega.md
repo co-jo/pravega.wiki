@@ -13,7 +13,7 @@ Events are persisted on disk and replicated within the cluster to prevent data l
 Pravega is designed to store streams for infinite period of time. This would allow
 
 ### **Tiered**
-Pravega provides 
+Pravega uses a combination of in memory cache (protected by Twitter’s Distributed Log and Apache BookKeeper) for low latency writes and reads at the tail, and HDFS (or other scale-out distributed file systems) for high throughput, high capacity, and low cost storage for the rest of the streams.
 
 ### **Elastic** 
 Due to the variable nature of volume, variety and velocity of data streams, Pravega adapts itself elastically to sustain same performance to handle incoming and outgoing events.
