@@ -1,39 +1,7 @@
-Pravega Ingest and Read
-=======================
-
--   [Publishing Events](#PravegaIngestandRead-PublishingEvents)
-
-    -   [Determining the Segment](#PravegaIngestandRead-DeterminingtheSegm)
-
-    -   [Finding the Segment Container for the Segment](#PravegaIngestandRead-FindingtheSegmentC)
-
-    -   [Locating the Streaming Instance hosting the Segment Container](#PravegaIngestandRead-LocatingtheStreami)
-
-    -   [Persisting (appending) the Event](#PravegaIngestandRead-Persisting(appendi)
-
-        -   [A Note on Segment Containers](#PravegaIngestandRead-ANoteonSegmentCont)
-
--   [Synchronizing Data from Tier1 to Tier2](#PravegaIngestandRead-SynchronizingDataf)
-
--   [Consuming Events](#PravegaIngestandRead-ConsumingEvents)
-
-    -   [Client-Side Processing of the Read Request](#PravegaIngestandRead-Client-SideProcess)
-
-    -   [Processing the Read Request by the Pravega Node](#PravegaIngestandRead-ProcessingtheReadR)
-
-    -   [Tail Reads](#PravegaIngestandRead-TailReads)
-
-    -   [Catch Up Reads](#PravegaIngestandRead-CatchUpReads)
-
-    -   [Long Polling (reading from the Future)](#PravegaIngestandRead-LongPolling(readin)
-
-    -   [Summary of Guarantees](#PravegaIngestandRead-SummaryofGuarantee)
-
-    -   [Multi-Protocol Access from Tier2 (ECS)](#PravegaIngestandRead-Multi-ProtocolAcce)
-
 Overview
 
-This document is an overview of the basic flow surrounding how data is published into Streaming Storage and how data is consumed from the system.  The reader should already be familiar with the [concepts of Streaming Storage.](/display/NAUT/Pravega+Concepts)
+This document is an overview of the basic flow surrounding how data is published into Streaming Storage and how data is consumed from the system.  The reader should already be familiar with the [concepts of Streaming Storage.]
+(Pravega-Concepts)
 
 Publishing Events
 =================
