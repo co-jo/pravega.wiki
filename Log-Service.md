@@ -36,7 +36,7 @@
 -   -   [Bookkeeper recovery](#bookkeeper-recovery)
     -   [Recovery Speed](#recovery-speed)
 -   [Streaming Service API](#streaming-service-api)
-    -   [Batches/Transactions](#batches-transactions)
+    -   [Batches/Transactions](#batchestransactions)
     -   [Streaming Client](#streaming-client)
     -   [Wire Protocol](#wire-protocol)
 -   [Data Flow](#data-flow)
