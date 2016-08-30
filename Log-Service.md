@@ -22,7 +22,7 @@
     -   [Read Index](#read-index)
     -   [Cache](#cache)
     -   [Log Writer](#log-writer)
-    -   [Pravega Node](#streaming-servicenode)
+    -   [Pravega Node](#pravega-node)
 -   [Streaming Node Organization](#streaming-node-organization)
     -   [Infrastructure](#infrastructure)
     -   [Membership](#membership)
@@ -35,16 +35,16 @@
     -   [StreamContainer Recovery](#streamcontainer-recovery)
 -   -   [Bookkeeper recovery](#bookkeeper-recovery)
     -   [Recovery Speed](#recovery-speed)
--   [Pravega API](#streaming-service-api)
+-   [Pravega API](#pravega-api)
     -   [Batches/Transactions](#batchestransactions)
     -   [Streaming Client](#streaming-client)
     -   [Wire Protocol](#wire-protocol)
 -   [Data Flow](#data-flow)
     -   [Streaming Client to Pravega Nodes](#streaming-client-to-streaming-service-nodes)
-    -   [Pravega Appends](#streaming-service-appends)
-    -   [Pravega Reads](#streaming-service-reads)
-    -   [Pravega Seal Stream](#streaming-service-seal-stream)
-    -   [Pravega Merge Batch](#streaming-service-merge-batch)
+    -   [Pravega Appends](#pravega-appends)
+    -   [Pravega Reads](#pravega-reads)
+    -   [Pravega Seal Stream](#pravega-seal-stream)
+    -   [Pravega Merge Batch](#pravega-merge-batch)
 
 This document is describing part of a larger system. 
 
@@ -650,7 +650,7 @@ Pravega Merge Batch
 3.  Node delegates request to StreamContainer instance.
 4.  StreamContainer verifies that the Batch belongs to the StreamContainer. If not, it returns an appropriate error code to the client.
 5.  StreamContainer verifies the Batch is eligible for merging (TBD what the requirements are).
-6.  StreamContainer seals the Batch (see [Seal Stream](#streaming-service-seal-stream) above).
+6.  StreamContainer seals the Batch (see [Seal Stream](#pravega-seal-stream) above).
 7.  StreamContainer creates a new Merge Batch Entry and enqueues it into the Durable Log.
     1.  Durable Log takes the Merge Batch Entry and processes it internally, but does not wait for the operation to be actually completed (it only waits for the op to be serialized into the RTL).
 8.  StreamContainer updates the Stream Metadata for the given stream indicating that the batch has been added (pretty much incrementing some offsets).
