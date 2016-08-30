@@ -3,7 +3,6 @@
 - [[Pravega Concepts|Pravega-Concepts]]
 - [[Comparing with Kafka|Comparing-with-Apache-Kafka]]
 - [[Ingest and Read|Ingest-and-Read]]
-- [[Scaling Streams|Scaling-Streams]]
 
 ###Using Pravega###
 - [[Installing|Installing-Pravega]]
