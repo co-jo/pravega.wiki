@@ -80,103 +80,91 @@ Based on an analysis of how streaming applications and streaming engines such as
 Thoughtful use of Software Defined Storage – Tiering
 ----------------------------------------------------
 
-Append-only log based systems have three distinct data access patterns: low latency writes at the “tail” of the log; low-latency reads from the “tail”; and high throughput “catch-up reads” from the entire log.  Real time streaming applications, such as IoT, real-time analytics or system monitoring require quick availability of data.  Other applications, such as machine learning model training, high through put analytics,  and other batch-oriented applications rely on being able to efficiently read through historical data from the logs. 
+Append-only log based systems have three distinct data access patterns: low latency writes at the “tail” of the log; low-latency reads from the “tail”; and high throughput “catch-up reads” from the entire log.  Real time streaming applications, such as IoT, real-time analytics or system monitoring require quick availability of data.  Other applications, such as machine learning model training, high throughput analytics, and other batch-oriented applications rely on being able to efficiently read through historical data from the logs. 
 
 One style of persistence does not fit all needs.
 
-Unlike Kafka, which relies simply on local storage for persistence, Pravega uses a couple of Software Defined Storage approaches to address the data access patterns for logs.   We use a combination of in memory cache (protected by [Twitter’s Distributed Log](https://blog.twitter.com/2015/building-distributedlog-twitter-s-high-performance-replicated-log-service) and [Apache BookKeeper](http://bookkeeper.apache.org/)) for low latency reads and writes at the tail, and we use scale-out SDS approaches for high throughput, high capacity, and inexpensive storage for the bulk of the log.  We also take advantage of read-ahead caching for even better throughput.
+Unlike Kafka, which relies simply on local storage for persistence, Pravega uses a couple of Software Defined Storage approaches to address the data access patterns for logs. We use a combination of in memory cache (protected by [Twitter’s Distributed Log](http://distributedlog.io/) and [Apache BookKeeper](http://bookkeeper.apache.org/)) for low latency reads and writes at the tail, and we use scale-out SDS approaches for high throughput, high capacity, and inexpensive storage for the bulk of the log. We also take advantage of read-ahead caching for even better throughput.
 
 Infinite Retention
 ------------------
 
 Data should be stored for a configurable amount of time so that certain applications can “catch up” by reading the older part of a Stream.  If the cost of storage can be reduced sufficiently, there should be no reason to ever delete data.
 
-Again, tiering storage helps us.  For optimal performance, Tier-1 storage should be configured with low latency storage such as SSD or even non-volatile memory.  This type of memory is expensive, most customers cannot afford to store all the Event data in expensive storage and nor do they need to.  Pravega automatically moves data from Tier-1 to less expensive Tier-2 when the data is no longer at the “tail” of the Stream. Because the cost of retaining data is reduced to that of archival storage, customers aren’t compelled to quickly delete old data.
+Again, storage tiering helps us. For optimal performance, Tier-1 storage should be configured with low latency storage such as SSD or even non-volatile memory. This type of memory is expensive, most customers cannot afford to store all the Event data in expensive storage and nor do they need to. Pravega automatically moves data from Tier-1 to less expensive Tier-2 when the data is no longer at the “tail” of the Stream. Because the cost of retaining data is reduced to that of archival storage, customers aren’t compelled to quickly delete old data. 
 
 Multiplexing Persistence Across Streams to Optimize I/O
 -------------------------------------------------------
 
-In Kafka, each Partition writes to a separate file (actually 2 files).  For systems, like machine metrics collection, which involve millions of small data records, this can become a performance bottleneck. 
+In Kafka, each Partition writes to a separate file. For systems, like machine metrics collection, which involve millions of small data records, this can become a performance bottleneck. 
 
-Pravega multiplexes appends from multiple different Segments (from multiple different Streams).  The key component is called a SegmentContainer.  A SegmentContainer coordinates appends from multiple different Segments so the Event data is persisted quickly and with multiple appends to different Segments happening on one I/O operation.  With this approach we achieve:
-
--   Much better throughput, especially when we have many small append operations
--   Much better average latency and overall more consistent latencies across all the Pravega append operations
--   No scaling limitation due to file descriptors; we don’t keep a separate file open per Segment in Tier1, therefore we avoid related scalability problems that Kafka has.
+Pravega multiplexes appends from multiple different Segments (from multiple different Streams). The key component is called a SegmentContainer (see [Pravega Concepts](Pravega-Concepts)).  A SegmentContainer coordinates appends from multiple different Segments so the Event data is persisted quickly and with multiple appends to different Segments happening on one I/O operation.  With this approach we achieve:
+-   Better throughput, especially when we have many small append operations
+-   Better average latency and overall more consistent latency across all the Pravega append operations
+-   No scaling limitation due to file descriptors; we don’t keep a separate file open per Segment in Tier-1, therefore we avoid related scalability problems that Kafka has.
 
 Avoid Other Limitations of Local Storage
 ----------------------------------------
 
-Streams are essentially unlimited in length.  There should be no throughput degradation regardless the number or size of Streams, the number of Producers or Consumers.
+Streams are essentially unlimited in length.  There should be no throughput degradation regardless the number or size of Streams, the number of Producers or Consumers. In Pravega, catch up reads and tail reads come from different pools of dedicated memory, so those data access patterns do not interfere with each other.
 
-In Pravega, catch up reads and tail reads come from different pools of dedicated memory, so those data access patterns do not interfere with each other.
+With Kafka, the size of a Partition is limited by the smallest available storage capacity of any node in the cluster, while with Pravega, the size of a Segment is limited only by the overall storage capacity of the *entire cluster*.
 
-With Kafka, the size of a Partition is limited by the smallest available storage capacity of any node in the cluster.  With Pravega, the size of a Segment is limited only by the overall storage capacity of the *entire cluster*.
-
-Auto Scaling – Segments vs Partitions
+Auto Scaling – Segments vs. Partitions
 -------------------------------------
 
-In Kafka, the number of Partitions determines the amount of parallelism you can have on the consumption side.  If a Topic has 10 Partitions, you can have a maximum of 10 Consumers in a ConsumerGroup consuming the messages in the Topic, one per Partition.
+In Kafka, the number of Partitions determines the amount of parallelism you can have on the consumption side. If a Topic has 10 Partitions, you can have a maximum of 10 Consumers in a ConsumerGroup consuming the messages in the Topic, one per Partition. An admin can increase the amount of parallelism by increasing the number of Partitions. This is a heavy and manual operation at the control plane done by admin via CLI. Furthermore, it is very disruptive as this operation changes which subset of the messages any individual Consumer in a ConsumerGroup will receive.
 
-In Kafka, an admin can increase the amount of parallelism by increasing the number of Partitions.  This is a heavy operation at the control plane; a manual operation done by an admin at the command line.  Furthermore, this is very disruptive as this changes which subset of the messages any individual Consumer in a ConsumerGroup will receive.
+Lastly, in Kafka, scaling is a one-way street.  Although an admin can add Partitions to a Topic, there is currently no way to reduce the number of Partitions.
 
-Lastly, in Kafka, scaling is a one-way street.  Although an admin can add Partitions to a Topic, there is currently no way to reduce the number of Partitions.  Once you have scaled up, you are stuck.
+In Pravega, we implement Segments in a very different way. First, we instrument Streams so that they can react automatically to changes in Event consumption rates. If a Stream’s consumption rate goes above a certain threshold for specified amount of time, Segments are added (by subdividing existing Segments), therefore increasing overall parallelism of consumption. If the rate goes below a certain threshold, Segments are merged. All of these is subject to a developer's specified scaling policy that allows this behavior to be tuned to the needs of the application.
 
-In Pravega, we implement Segments in a very different way.  First, we instrument Streams so that they can react automatically to changes in rates of data input.  If a Stream’s ingest rate goes above a certain threshold, Segments are added (by subdividing existing Segments), therefore increasing overall parallelism of consumption.  If the rate goes below a certain threshold, Segments are merged.  All of this is subject to a developer specified scaling policy that allows this behavior to be tuned to the needs of the application.
-
-We have also added operations to the Pravega API to provide Consumer applications hooks to measure the rate of Events written to a Stream and get notified when a Stream scales up and scales down.   That way, the Consumer application can be designed to react and adjust its capacity in sync with changes in the capacity of the Stream(s) it is consuming.  This is absolutely tailor made for Streaming engines like Flink to adjust processing parallelism.
+Pravega has also added mechanism to the Pravega API to provide Consumer applications hooks to measure the rate of Events written to a Stream and get notified when a Stream scales up and scales down. That way, the Consumer application can be designed to react and adjust its capacity in sync with changes in the capacity of the Stream(s) it is consuming. This is absolutely tailor made for Streaming engines like Flink to adjust processing parallelism.
 
 No Data Loss
 ------------
 
-Real business value can be derived from the streamed data, so any data loss should be avoided.  Data, once written, should be immutable and never change or go missing, even in the presence of failures.
+Real business value must be derived from the streamed data, so any data loss should be avoided. Data, once written, should be immutable and never change or go missing, even in the presence of failures.
 
-In Kafka, there are many ways in which data can be lost.  First, there is no way to guarantee data is persistent even when the write operation is acknowledged to the Producer.  There are various tuning parameters on Brokers and Topics that can reduce the window of potential data loss, but it not possible to guarantee no data loss.  There are entire [seminars](http://www.slideshare.net/JiangjieQin/no-data-loss-pipeline-with-apache-kafka-49753844) dedicated on how to painstakingly tweek a Kafka system to reduce data loss.  Often times at a significant increase in latency.
+In Kafka, there are ways in which data can be lost. First, there is no way to guarantee data is persistent even when the write operation is acknowledged to the Producer. There are various tuning parameters on Brokers and Topics that can reduce the window of potential data loss, but it not possible to guarantee no data loss. There are entire [seminars](http://www.slideshare.net/JiangjieQin/no-data-loss-pipeline-with-apache-kafka-49753844) dedicated on how to tweak a Kafka system to reduce data loss. Often times at a significant increase in latency.
 
-In our solution, no write to a Stream is acknowledged nor is the data visible to a Consumer before that data has been persisted to durable storage. It is not possible in our approach to lose data, short of catastrophic data center wide failure.  Once written to a Stream, data won’t change or go missing; ever.  And by the way, we do this without the developer being forced to sacrifice latency.
+In Pravega, no write to a Stream is acknowledged nor is the data visible to a Consumer before that data has been persisted to durable storage. It is not possible to lose data, short of catastrophic data center wide failure. Once written to a Stream, data won’t change or go missing; ever. And by the way, we do this without the developer being forced to sacrifice latency.
 
 Exactly Once Delivery Guarantees
 --------------------------------
 
-Producers use Transactions to ensure data is written exactly once even if they fail.  Events are delivered to the Consumer in a predictable order, making it simple for a Consumer to be configured to receive elements in order and exactly once.  The exactly once guarantee can be made in the presence of Consumer, Producer, or service failures.
+Producers use Transactions to ensure data is written exactly once even if they fail. Events are delivered to the Consumer in a predictable order, making it simple for a Consumer to be configured to receive elements in order and exactly once.  The exactly once guarantee can be made in the presence of Consumer, Producer, or service failures.
 
-Kafka can provide exactly once semantics only in the presence of Consumer failures, but in the presence of producer failures or server failures, it can provide only at least once semantics. In the presence of correlated server failures (losing power to a whole rack or data center), Kafka is reduced to “best effort”.
+Kafka can provide exactly once semantics only in the presence of Consumer failures, but in the presence of producer failures or server failures, it can not provide only at least once semantics. In the presence of correlated server failures (losing power to a whole rack or data center), Kafka is reduced to “best effort”.
 
-Our system provides exactly once in all cases.
+Pravega provides exactly once in all cases.
 
 Ordering Guarantees
 -------------------
 
 Pravega provides the following ordering guarantees:
-
 1.  Events with the same RoutingKey are consumed by a Consumer in the order they were published into Pravega
-
 2.  Events with different routingKeys sent to a specific Consumer will always be seen in the same order even if the Consumer backs up and re-reads them.
-
 3.  If there are multiple Consumers reading a Stream and they re-read the stream from an earlier Position, they will receive the same Events in the same order.
 
-Kafka cannot guarantee consistent replay. 
+Kafka doesn't guarantee consistent replay. 
 
-With our API, it is possible for a Consumer to replay a Stream from any Position in the Stream and receive the same set of Events in the same order each time. This holds even in the presence of failure.
+With Pravega, it is possible for a Consumer to replay a Stream from any Position in the Stream and receive the same set of Events in the same order each time. This holds even in the presence of failure. 
 
-While Kafka does allow a Consumer to read from any offset in the Partition, the order of messages may be different between replays.  There are several ways this could happen in Kafka:
-
+While Kafka does allow a Consumer to read from any offset in the Partition, the order of messages may be different between replays. There are several ways this could happen in Kafka:
 -   Broker failure: A message (messageA) is written at a given offset and consumed by a Consumer before it is persisted.  The Broker that accepted the write crashes before the messageA is persisted.  A new Broker takes over but that offset will not contain the message
-
--   Producer failure: A Producer produces a message (messageA), crashes before it receives the ack from the Broker.  When the Producer recovers, it republishes the same message
-
- 
+-   Producer failure: A Producer produces a message (messageA), crashes before it receives the ack from the Broker. When the Producer recovers, it republishes the same message. 
 
 Transactions
 ------------
 
-Pravega provides a Transaction operation on its Producer interface. 
+Pravega provides a Transaction operation on its Producer interface. 
 
-An application would use a Transaction if there were a set of Events it wanted to submit, as a batch, and have all of those Events made available for consumers.  The Transaction also provides the possibility for the application to forget about those Events entirely.
+An application would use a Transaction if there were a set of Events it wanted to submit, as a batch, and have all of those Events made available for consumers. The Transaction also provides the possibility for the application to forget about those Events entirely.
 
-An application, such as a Flink job, could execute some algorithm, generating a set of intermediate Events to be made available for further downstream processing.  Using a Transaction, the Events could be gathered in a Transaction, and then once the processing is done (eg a time window has been completed, or an upstream watermark is encountered), the application would commit the Transaction, making those Events visible downstream.  If the process failed (eg a machine crash, or some error condition detected), the Transaction could be dropped (or a timeout on the Transaction would expire).  This makes it simpler to build fault tolerant applications.  
+An application, such as a Flink job, could execute some algorithm, generating a set of intermediate Events to be made available for further downstream processing.  Using a Transaction, the Events could be gathered in a Transaction, and then once the processing is done (e.g. a time window has been completed, or an upstream watermark is encountered), the application would commit the Transaction, making those Events visible downstream. If the process failed (e.g. a machine crash, or some error condition detected), the Transaction could be dropped (or a timeout on the Transaction would expire). This makes it simpler to build fault tolerant applications.
 
-This is a different facility than Producer side batching in memory, because Transactions have the same durability guarantees as Streams.  If a Producer crashes, the Transaction, and all the Events successfully published into it are still there; the Producer can recover, and pick up the Transaction where it was left off, or simply drop the Transaction and start its processing over again.
+This is a different facility than Producer side batching in memory, because Transactions have the same durability guarantees as Streams. If a Producer crashes, the Transaction, and all the Events successfully published into it are still there; the Producer can recover, and pick up the Transaction where it was left off, or simply drop the Transaction and start its processing over again.
 
 Process Chaining in a Streaming Pipeline
 ----------------------------------------
