@@ -1,6 +1,3 @@
-Streaming Service Wire Protocol
-===============================
-
 This page describes the proposed Wire Protocol for the Streaming Service. See parent page for description of the service as a whole.
 
 Protocol
