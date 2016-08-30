@@ -12,7 +12,7 @@
     -   [Ordering Guarantees](#ordering-guarantees)
     -   [Transactions](#transactions)
     -   [Process Chaining in a Streaming Pipeline](#process-chaining-in-a-streaming-pipeline)
-    -   [Built-in Multiprotocol Access with Tier-2](#built-in-multiprotocol-access-with-tier--2)
+    -   [Built-in Multiprotocol Access with Tier-2](#built-in-multiprotocol-access-with-tier-2)
     -   [Cross-Geo Access to Stream Data with Tier-2](#cross-geo-access-to-stream-data-with-tier-2)
     -   [Enhanced Data Protection with Tier-2](#enhanced-data-protection-with-tier-2)
 -   [Key differentiators between Pravega and Kafka](#key-differentiators-between-pravega-and-kafka)
@@ -171,9 +171,7 @@ Process Chaining in a Streaming Pipeline
 
 Stream processing engines, like Flink, deploy applications as a graph of processes (often called jobs) distributed across a cluster.  Jobs have source(s) and sink(s) providing input and output respectively to the job.   One example application using Flink to address a factory automation use case is shown in the following figure:
 
-<img src="./media/image1.png" width="624" height="368" />
-
- 
+![Process Chaining](https://github.com/emccode/pravega/blob/f7ccfc05a9555b5e0720b3c5408b2417673d5b7f/doc/img/stream.processing.example.png)
 
 A set of sensor data from the factory floor is consumed into the stream processing application and converted into a messaging system (queue/Topic/Stream) called a “Raw Sensor Stream”.  The engine deploys a set of jobs, such as a “Sessionize job”, “Temperature Threshold Alerting” job, etc.  The “Sessionize job”, for example, consumes from the “Raw Sensor Stream” (source) and groups the individual data items into a “session” on a window of time or some other criteria.  These sessions are then output to a sink (“Sessionized Sensor Stream”).
 
@@ -183,18 +181,18 @@ One approach is to use Kafka as sources and sinks.  This makes it fairly easy t
 
 However, this approach starts getting complicated when the developer considers failure situations.  Kafka does not provide “exactly once” delivery semantics.  Therefore when jobs crash, it is quite possible that messages are re-published after job recovery.  Many developers use HDFS as a sink, relying on application-specific techniques to avoid data duplication.  A combination of Kafka and HDFS makes the deployment architecture harder to build and maintain.  And we haven’t even talked about the additional complexity in the jobs to deal with issues related to ordering, durability etc.
 
-We built Pravega in a way that makes developing Spark or Flink applications easier.  Pravega’s ordering guarantees, exactly once delivery semantics and durability guarantees make writing jobs easier.  Using Pravega, the developer does not need to resort to using something like HDFS to achieve exactly once semantics.
+We built Pravega in a way that makes developing Spark or Flink applications easier. Pravega’s ordering guarantees, exactly once delivery semantics and durability guarantees make writing jobs easier. Using Pravega, the developer does not need to resort to using something like HDFS to achieve exactly once semantics.
 
-This is one example of where Prevega’s Transaction feature shines.  A job can use a Transaction to write out data to a Prevega Stream (sink) as it comes in. When it performs a checkpoint it can commit the Transaction and begin a new one. Because a Transaction is atomic, and cannot be committed more than once, guaranteeing every data item ends up in the Stream exactly once, even in the face of jobs crashing and restarting.
+This is one example of where Prevega’s Transaction feature comes into play. A job can use a Transaction to write out data to a Prevega Stream (sink) as it comes in. When it performs a checkpoint it can commit the Transaction and begin a new one. Because a Transaction is atomic, and cannot be committed more than once, guaranteeing every data item ends up in the Stream exactly once, even in the face of jobs crashing and restarting.
 
-Built-in Multiprotocol Access with HFDS
+Built-in Multi-protocol Access with Tier-2
 --------------------------------------
 
-Pravega will use HDFS or other distributed file system as the implementation of Tier-2 storage.  
+Pravega will use HDFS or other distributed file system as the implementation of Tier-2 storage. 
 
-Amongst the many benefits of using Pravega to store the bulk of Stream Data, customers can access Stream data using “catch-up” reads via any of the various protocols (HDFS, S3, NFS) provided by Tier-2.  This makes it very easy for customers to build HDFS based Map-Reduce jobs, for example, that consume older data from Streams without impacting other jobs that are tailing Streams.
+Amongst the many benefits of using Pravega to store the bulk of Stream Data, customers can access Stream data using via various protocols (HDFS, S3, NFS) provided by choice of Tier-2. This makes it very easy for customers to build HDFS based Map-Reduce jobs, for example, that consume older data from Streams without impacting other jobs that are tailing Streams.
 
-In Kafka, customers would have to build processing pipelines to copy the data out of Kafka into S3 or into an HDFS system.  While all of this is doable, and systems like Kafka Connectors was built to do this, the additional complexity of maintaining the data copying systems and the additional storage burden implied by copying the data makes this approach difficult to manage and expensive to maintain.
+In Kafka, customers would have to build processing pipelines to copy the data out of Kafka into S3 or into an HDFS system. While all of this is doable, and systems like Kafka Connectors was built to do this, the additional complexity of maintaining the data copying systems and the additional storage burden implied by copying the data makes this approach difficult to manage and expensive to maintain.
 
 Cross-Geo Access to Stream Data with Tier-2
 ----------------------------------------
@@ -219,9 +217,9 @@ Tier-2 choice is preferred to provide us:
 Key differentiators between Pravega and Kafka
 =============================================
 
-1.  Pravega exploits the qualities of two different software defined storage techniques matching the requirements of append-only log data access patterns.  Kafka uses direct attached storage for all data access
+1.  Pravega exploits the qualities of two different software defined storage techniques matching the requirements of append-only log data access patterns. Kafka uses direct attached storage for all data access
 
-2.  Pravega uses a Segment Container to multiplex reads and writes across Streams for more efficient use of storage.  Kafka uses separate sets of files per Partition.  
+2.  Pravega uses a Segment Container to multiplex reads and writes across Streams for more efficient use of storage.  Kafka uses separate sets of files per Partition.
 
 3.  Segment Containers, together with tiered storage allows Prevega to avoid performance variability seen in Kafka systems due to Kafka’s reliance on the OS cache.
 
