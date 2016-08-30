@@ -9,26 +9,26 @@ Publishing Events
 The following code shows how to create a Stream object by using API on a StreamController object.  The Stream object is used to create a Producer object and that Producer object provides the means by which an Event can be published into the Stream.
 
 
-`**Publish Event**`
-`…`
-`Stream s1 = stream\_controller.createStream(“stream1”, stream\_config);`
-`…`
-`Producer&lt;T&gt; p = s1.createProducer(t\_serializer, producer\_config);`
-`…`
-`p.publish(routing\_key, event);`
-`…`
+**Publish Event**
+~~~~
+…
+Stream s1 = stream_controller.createStream(“stream1”, stream_config);
+…
+Producer<T> p = s1.createProducer(t_serializer, producer_config);
+…
+p.publish(routing_key, event);
+…
+~~~~
 
 Lets examine what happens in the publish operation.  The ultimate goal of the publish operation is to efficiently persist the Event data into the appropriate structure in the Streaming Storage system.
 
 There are several key problems that need to be solved by the implementation of the publish() method:
 
-1.  [Which Segment](https://asdwiki.isus.emc.com:8443/display/NAUT/Streaming+Storage+Ingest+and+Read#StreamingStorageIngestandRead-DeterminingtheSegment) should this Event be appended to?
+1.  [Which Segment](#determining-the-segment) should this Event be appended to?
+2.  [Which Segment Container](#finding-the-segment-container-for-the-segment) is responsible for managing the Segment?
+3.  [Which Pravega Node](#locating-the-streaming-instance-hosting-the-segment-container) contains the Segment Container?
 
-2.  [Which Segment Container](https://asdwiki.isus.emc.com:8443/display/NAUT/Streaming+Storage+Ingest+and+Read#StreamingStorageIngestandRead-FindingtheSegmentContainerfortheSegment) is responsible for managing the Segment?
-
-3.  [Which Pravega Node](https://asdwiki.isus.emc.com:8443/display/NAUT/Streaming+Storage+Ingest+and+Read#StreamingStorageIngestandRead-LocatingtheStreamingInstancehostingtheSegmentContainer) contains the Segment Container?
-
-Once the client has located the right Pravega Node, the remaining task is to use the TCP wire protocol to [make the request to persist the Event](https://asdwiki.isus.emc.com:8443/display/NAUT/Streaming+Storage+Ingest+and+Read#StreamingStorageIngestandRead-Persisting(appending)theEvent).
+Once the client has located the right Pravega Node, the remaining task is to use the TCP wire protocol to [make the request to persist the Event](#persisting-appending-the-event).
 
 Determining the Segment
 -----------------------
@@ -84,7 +84,8 @@ When the Event is persisted (and metadata updated) the callback is triggered wit
 
 Our system guarantees that the StreamingClient receives an Ack if and only if the Event is durably persisted and available for Consumers to read (or there is an error).
 
-At some point in the future (see [Synchronizing Data from Tier 1 to Tier 2](https://asdwiki.isus.emc.com:8443/display/NAUT/Streaming+Storage+Ingest+and+Read#StreamingStorageIngestandRead-SynchronizingDatafromTier1toTier2) ) the Event data is moved into Tier 2 Storage.  Regardless of when this happens, Consumers can read the Event efficiently from either Tier 2 or Tier 1.  The Segment Container encapsulates where the Event data is actually persisted.
+At some point in the future (see [Synchronizing Data from Tier 1 to Tier 2](synchronizing-data-from-tier1-to-tier2
+) ) the Event data is moved into Tier 2 Storage.  Regardless of when this happens, Consumers can read the Event efficiently from either Tier 2 or Tier 1.  The Segment Container encapsulates where the Event data is actually persisted.
 
 ### A Note on Segment Containers
 
@@ -92,38 +93,38 @@ The Segment Container is not exclusive to a single Segment, in fact a Segment Co
 
 Consider the following figure:
 
-<embed src="./media/image1.tmp" width="468" height="388" />
+![Segment Container](https://github.com/emccode/pravega/blob/f7ccfc05a9555b5e0720b3c5408b2417673d5b7f/doc/img/segment.container.multiplexing.png)
 
 Writes to StreamA (Segments 3 and 4), Stream B (Segment 2) and StreamC (Segment 3) are all mapped to Stream Container 7.  This means that when data is written to Tier 1 storage, each IO contains data from multiple different Stream Segments.
 
 We don’t do a separate write to storage for each append operation.  Rather, operations are queued up, and periodically a separate thread wakes up, dequeues all the operations and “batches” the write operations into a single update to Tier 1 Storage.  In this way, we achieve:
 
 -   Much better throughput, especially when we have many small append operations
-
--   Much better average latency and overall more consistent latencies across all the operations[\[sgg1\]](#_msocom_1) 
-
+-   Much better average latency and overall more consistent latencies across all the operations
 -   No scaling limitation due to file descriptors; we don’t keep a separate file open per Segment in Tier1, therefore we avoid related scalability problems that Kafka has
 
 It is difficult to tune Kafka to meet different applications, each with its own combination of frequency of append operations as well as size of each data item. 
 
-<embed src="./media/image2.tmp" width="468" height="405" />
+![Frequency of Payload](https://github.com/emccode/pravega/blob/f7ccfc05a9555b5e0720b3c5408b2417673d5b7f/doc/img/freq.payload.png)
 
 Because we multiplex appends from different Streams, we can have as good performance with high frequency small payload applications (eg IoT) as with low frequency large payload applications (such as animation rendering).
 
 Synchronizing Data from Tier1 to Tier2
 ======================================
 
-[\[sgg1\]](#_msocom_1) 
-
 The ultimate goal of the system is to get Stream data into Tier 2 (ECS).  We need to keep Tier 1 as small as possible to make sure that we efficiently use memory and low-latency storage (SSD) so that tail reads/writes are fast. 
 
-How does data get from Tier 1 to Tier2 ?  This process is called “Synchronization”.
+How does data get from Tier 1 to Tier2 ?  This process is called “Writer”.
 
-Each Segment Container has a Synchronizer object with the responsibility of periodically moving Segment data from Tier 1 into Tier 2.  This process reads the entries in the Durable Log, and for certain entries, processes them as operations on Tier 2.
+Each Segment Container has a Writer object with the responsibility of periodically moving Segment data from Tier 1 into Tier 2. This process reads the entries in the Durable Log, and for certain entries, processes them as operations on Tier 2.
 
-The Synchronizer batches write operations destined to the various Segment representations in Tier 2.  Instead of treating each separate append operation to the Segment as a separate write operation into Tier 2, we do a single write operation per Segment during each synchronization.
+The Writer batches write operations destined to the various Segment representations in Tier 2.  Instead of treating each separate append operation to the Segment as a separate write operation into Tier 2, we do a single write operation per Segment during each synchronization.
 
-When the writes to Tier 2 storage are acknowledged, the Synchronizer cleans up Segment metadata in the readIndex and metadata cache to reflect which parts of the Segments are in Tier 2, and notifies the Durable log that the corresponding entries can be removed.
+When the writes to Tier 2 storage are acknowledged, the Writer cleans up Segment metadata in the readIndex and metadata cache to reflect which parts of the Segments are in Tier 2, and notifies the Durable log that the corresponding entries can be removed.
+
+When does data get from Tier 1 to Tier2 ? 
+
+There are two (preferably configurable) conditions, size and time of events. If total size of events in a segment exceeds certain threshold, or events stay in tier-1 for longer than specified period, Writer moves events. 
 
 Consuming Events
 ================
@@ -131,24 +132,19 @@ Consuming Events
 Now lets take a look at how Events are consumed in the System.
 
 **Consuming Events**
-
+~~~~
 ...
-
-Consumer&lt;T&gt; c = s1.createConsumer(t\_serializer, consumer\_config, position, rateChangeListener);
-
+Consumer<T> c = s1.createConsumer(t_serializer, consumer_config, position, rateChangeListener);
 …
-
 Event t = c.getNextEvent(timeoutInMillis);
-
 …
-
- 
+~~~~
 
 Just like with the Producer, the Consumer object is created from a method on a Stream object.  The creation includes a serializer that tells the system how to convert an Event from a stream of bytes into an object; a configuration for the consumer to set various configurable properties (such as which ConsumerGroup it is associated with), a position object and a rate change listener call back.
 
 The position object indicates which subset of Segments in the Stream the Consumer will consume from and what offset in each Segment to consume from.  The position object is often determined by the Consumer’s relationship within a ConsumerGroup.
 
-<embed src="./media/image3.tmp" width="468" height="236" />
+![Consumer Group](https://github.com/emccode/pravega/blob/f7ccfc05a9555b5e0720b3c5408b2417673d5b7f/doc/img/rk.segment.consumergroup.png)
 
 Details of how the ConsumerGroup is formed, and how Segments are mapped to individual Consumers within a ConsumerGroup is beyond the scope of this document.  The system guarantees that each Event published into the Stream will be consumed by at most 1 Consumer within the ConsumerGroup.
 
@@ -161,7 +157,7 @@ The getNextEvent() operation blocks until an Event is available for consumption 
 
 In the case depicted in the previous figure, our consumer (Consumer 1) is consuming from two Segments in Stream1.  A separate object for each Segment is set up in the client and manages a buffered read on that Segment.  Each object tries to keep a buffer of Events by aggressively invoking read operations for its corresponding Segment.
 
-The read operation is targeted at the Segment Container object for the Segment. The mechanism by which the  Segment Container is located is described in [Finding the Segment Container for the Segment](https://asdwiki.isus.emc.com:8443/display/NAUT/Streaming+Storage+Ingest+and+Read#StreamingStorageIngestandRead-FindingtheSegmentContainerfortheSegment).   Once the client knows which Segment Container and which Pravega node to contact, it forwards the read request to that Pravega node using the wire protocol.
+The read operation is targeted at the Segment Container object for the Segment. The mechanism by which the  Segment Container is located is described in [Finding the Segment Container for the Segment](#finding-the-segment-container-for-the-segment). Once the client knows which Segment Container and which Pravega node to contact, it forwards the read request to that Pravega node using the wire protocol.
 
 Processing the Read Request by the Pravega Node
 -----------------------------------------------
@@ -170,7 +166,7 @@ When a Pravega node receives a read request, it does the usual check to make su
 
 The read request asks for a certain number of bytes starting at a given offset in the Segment.  The read operation is fulfilled by gathering Events from some combination of Tier 1, Tier 2 or Events that may come in the future.
 
-<embed src="./media/image4.tmp" width="468" height="213" />
+![Segment parts in Tier1 and Tier 2](https://github.com/emccode/pravega/blob/f7ccfc05a9555b5e0720b3c5408b2417673d5b7f/doc/img/read.t1.t2.future.png)
 
 In the above example, consider a situation in which each Event is 100 bytes.  E7 is an Event in Tier2 that starts at offset 700.
 
@@ -179,13 +175,9 @@ A read request for 400 bytes starting at offset 900 should return a stream of da
 The Segment Container maintains several important structures to accelerate reads:
 
 -   A “readIndex” that indicates for each Segment managed by the container:
-
     -   at which offset data is in Tier 2,
-
     -   and for the data in Tier 1, it contains an efficient in-memory map of where the Event data at various offsets can be found in memory.
-
 -   A “cache” of data read from Tier 2 for each Segment
-
 -   Other Segment metadata including the overall length of a Segment
 
 In the diagram above, we see that Events E11 and E12 are in Tier 1 and thus available in memory for low latency reads via the readIndex.  Events E10 and older are in Tier 2.  Some of them will be in cache, some of them will require a read to Tier 2 storage. 
@@ -213,34 +205,26 @@ Summary of Guarantees
 The system makes the following guarantees to consumers:
 
 1.  Events once acknowledged, are replicated and durably stored
-
 2.  Events once acknowledged are available to be read by consumers
-
 3.  Events are never duplicated or reordered internally
-
 4.  The contents of a Stream are immutable; re-reading from any given point in the Stream will return the exact same data
-
 5.  All Events in a Transaction will either all be appended to a Stream exactly once or none of them will be appended
 
 These guarantees are made with the additional assertion that Events can be inserted with low latency and with very large throughput.  Furthermore Streams can scale to hundreds of millions of Events and each Stream is a very inexpensive object to create.
 
-Multi-Protocol Access from Tier2 (ECS)
+Multi-Protocol Access from Tier-2
 --------------------------------------
 
-In EMC’s productized version of Streaming Storage, ECS is the embodiment of Tier 2 Storage.  Not only do we get an efficient, highly scalable, low-cost cloud-enabled Tier 2, we also get the possibility of accessing the Stream data through other protocols (such as HDFS, NFS, S3, etc) and even have the possibility of reading Streaming data across geographies via ECS’s Geo replication feature.
+Depending on Tier-2 storage system selection (HDFS or other distributed file systems), not only do we get an efficient, highly scalable, low-cost cloud-enabled Tier 2, we also get the possibility of accessing the Stream data through other protocols (such as HDFS, NFS, S3, etc) and even have the possibility of reading Streaming data across geographies via Geo replication feature.
 
-Streams are stored in ECS as directories/buckets and Segments appear as files/objects under the Stream.  The name of the file is prepended with the timestamp of when the Segment was created, this allows the client some way to reason about the relative order of the files within the directory.
+Streams are stored in Tier-2 as directories/buckets and Segments appear as files/objects under the Stream.  The name of the file is prepended with the timestamp of when the Segment was created, this allows the client some way to reason about the relative order of the files within the directory.
 
- The following figure shows the directory/bucket structure for a Stream named “stream1” comprised of 4 Segments:
+The following figure shows the directory/bucket structure for a Stream named “stream1” comprised of 4 Segments:
 
-<embed src="./media/image5.tmp" width="468" height="243" />
+![Stream File Format](https://github.com/emccode/pravega/blob/f7ccfc05a9555b5e0720b3c5408b2417673d5b7f/doc/img/tier2.stream.format.png)
 
 The actual format of the file/objects corresponds to the way Events in a Segment are placed in storage:
 
-<embed src="./media/image6.tmp" width="468" height="209" />
+![Segment File Content Format](https://github.com/emccode/pravega/blob/f7ccfc05a9555b5e0720b3c5408b2417673d5b7f/doc/img/events.segments.png)
 
 The Segment file/object should be treated as a sequence of bytes, the bytes are organized into a set of Event objects.  We will supply a Java class to deserialize this structure into Event objects.  Each Event object has a header and payload.  The header contains a Tag, Length and Timestamp.  The Tag is an integer (always the value 3).  It is an artifact of the way we enqueue operations like append, seal, merge, etc) within the Segment Container.  Essentially these are garbage bytes that should be ignored.  The Length field is the length of the payload.  The Timestamp contains the wall clock time on the client when the Event was submitted to the publish() operation.  The client is responsible for then deserializing the payload into whatever domain-specific objects are appropriate for his/her application.
-
- [\[sgg1\]](#_msoanchor_1)Section needs work
-
- [\[sgg1\]](#_msoanchor_1)Review email, add text on why
