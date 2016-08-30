@@ -8,21 +8,15 @@ Publishing Events
 
 The following code shows how to create a Stream object by using API on a StreamController object.  The Stream object is used to create a Producer object and that Producer object provides the means by which an Event can be published into the Stream.
 
-**Publish Event**
 
-…
-
-Stream s1 = stream\_controller.createStream(“stream1”, stream\_config);
-
-…
-
-Producer&lt;T&gt; p = s1.createProducer(t\_serializer, producer\_config);
-
-…
-
-p.publish(routing\_key, event);
-
-…
+`**Publish Event**`
+`…`
+`Stream s1 = stream\_controller.createStream(“stream1”, stream\_config);`
+`…`
+`Producer&lt;T&gt; p = s1.createProducer(t\_serializer, producer\_config);`
+`…`
+`p.publish(routing\_key, event);`
+`…`
 
 Lets examine what happens in the publish operation.  The ultimate goal of the publish operation is to efficiently persist the Event data into the appropriate structure in the Streaming Storage system.
 
