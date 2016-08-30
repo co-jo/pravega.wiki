@@ -1,5 +1,3 @@
-Overview
-
 This document is an overview of the basic flow surrounding how data is published into Streaming Storage and how data is consumed from the system.  The reader should already be familiar with the [concepts of Streaming Storage.]
 (Pravega-Concepts)
 
