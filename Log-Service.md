@@ -23,12 +23,12 @@
     -   [Cache](#cache)
     -   [Log Writer](#log-writer)
     -   [Pravega Node](#pravega-node)
--   [Streaming Node Organization](#streaming-node-organization)
+-   [Pravega Node Organization](#pravega-node-organization)
     -   [Infrastructure](#infrastructure)
     -   [Membership](#membership)
     -   [Leadership Management](#leadership-management)
         -   [Streaming Coordinator](#streaming-coordinator)
-        -   [Streaming Node Participation](#streaming-node-participation)
+        -   [Pravega Node Participation](#pravega-node-participation)
         -   [StreamContainer Manager](#stream-container-manager)
         -   [Cluster Organization API](#cluster-organization-api)
     -   [Replicated Transaction Log Data Recovery](#replicated-transaction-log-data-recovery)
@@ -108,12 +108,12 @@ Architecture
 
 The Pravega is made up of the following components:
 
--   **Streaming Node**: a host running a Pravega process
+-   **Pravega Node**: a host running a Pravega process
     -   **StreamContainer**: A logical grouping of Streams. Containers handle all operations for the streams that it owns.
     -   **Durable Log**: A Transaction Log that is used to serialize all incoming appends. For this project, we have chosen Apache BookKeeper as a backing implementation for that.
 -   **Streaming Client**: an API that can be used to communicate with the Pravega
 
-The Streaming Node store small writes by first writing to log on a fast storage (SSDs preferably) and immediately acking back to the client. They then can be aggregated into larger chunks and written in the background to permanent storage. Because the operations have already been ack-ed to the client, the data must be available for reads. So log's contents are held in ram.
+The Pravega Node store small writes by first writing to log on a fast storage (SSDs preferably) and immediately acking back to the client. They then can be aggregated into larger chunks and written in the background to permanent storage. Because the operations have already been ack-ed to the client, the data must be available for reads. So log's contents are held in ram.
 
 System Diagram
 --------------
@@ -379,20 +379,20 @@ Pravega Node
 -   Has an active connection to ZooKeeper to perform all StreamContainer leadership operations.
     -   It can use [Apache Curator](http://curator.apache.org/) as a ZooKeeper client. It hides away most of the low-level ZK concepts and has nice features, such as built-in leader election, etc.
 
-Streaming Node Organization
+Pravega Node Organization
 ===========================
 
 Infrastructure
 --------------
 
-A standard solution for Streaming Node Organization (Membership, Leadership, etc.) would involve using ZooKeeper. However, ZooKeeper exposes too low-level primitives for this. A better solution is[ Apache Curator](http://curator.apache.org), which allows one to do leader election among a set of participating nodes. However we can choose another solution that solves this, including EMC's vNest. All operations that relate to Cluster Membership and Leadership Management should be abstracted out in a pluggable module that exposes an interface which doesn't force any dependencies on underlying infrastructure.
+A standard solution for Pravega Node Organization (Membership, Leadership, etc.) would involve using ZooKeeper. However, ZooKeeper exposes too low-level primitives for this. A better solution is[ Apache Curator](http://curator.apache.org), which allows one to do leader election among a set of participating nodes. However we can choose another solution that solves this, including EMC's vNest. All operations that relate to Cluster Membership and Leadership Management should be abstracted out in a pluggable module that exposes an interface which doesn't force any dependencies on underlying infrastructure.
 
 For the remainder of this chapter, we will use ZooKeeper to refer to the underlying infrastructure, but bear in mind there is no commitment to using it right now.
 
 Membership
 ----------
 
-There can be several Streaming Clusters running in the same data center. To know which cluster a Streaming Node should join, it will need to read a **Streaming Group Id** from its configuration. This Id is shared across all Streaming Nodes that are related: Streaming Nodes that have the same Streaming Group Id (and point to the same ZooKeeper instance) will participate in the same Cluster, and no interaction will happen between Streaming Nodes in that have different Streaming Group Ids (or point to different ZooKeeper instances).
+There can be several Streaming Clusters running in the same data center. To know which cluster a Pravega Node should join, it will need to read a **Streaming Group Id** from its configuration. This Id is shared across all Pravega Nodes that are related: Pravega Nodes that have the same Streaming Group Id (and point to the same ZooKeeper instance) will participate in the same Cluster, and no interaction will happen between Pravega Nodes in that have different Streaming Group Ids (or point to different ZooKeeper instances).
 
 If ZooKeeper were to be used as a backing infrastructure, all data for a node would go in a path like this:
 -   *&lt;zk-root&gt;/streaming/&lt;streaming-group-id&gt;/*
@@ -405,8 +405,8 @@ Leadership Management
 ---------------------
 
 To implement proper StreamContainer leadership, we will need a mechanism that performs the following tasks:
--   Chooses 3 Streaming Nodes to host each StreamContainer.
--   Chooses 1 of the 3 Streaming Nodes to be a StreamContainer leader, while making sure that only one leader exists for a StreamContainer at any given time.
+-   Chooses 3 Pravega Nodes to host each StreamContainer.
+-   Chooses 1 of the 3 Pravega Nodes to be a StreamContainer leader, while making sure that only one leader exists for a StreamContainer at any given time.
 -   Chooses new nodes should one of these nodes fail (making sure there are always 3 nodes that host a StreamContainer).
 -   Bootstrapping a StreamContainer (either on cluster start or when needed).
 -   Node rebalancing (TBD: if some nodes become too hot, move some StreamContainers to other nodes).
@@ -415,10 +415,10 @@ To implement proper StreamContainer leadership, we will need a mechanism that pe
 
 One way to implement the Leadership Management scheme described above is to introduce the role of a Streaming Group Coordinator (or **Streaming Coordinator** in brief).
 
--   All participating Streaming Nodes are eligible for this role, however only one gets chosen to act as Coordinator (this is the most basic feature offered by Curator, and does not involve too much synchronization).
+-   All participating Pravega Nodes are eligible for this role, however only one gets chosen to act as Coordinator (this is the most basic feature offered by Curator, and does not involve too much synchronization).
 -   What it does
     -   Based on Streaming Config, determines how many StreamContainers are there in the system.
-    -   For each StreamContainer, (randomly) selects 3 Streaming Nodes that can participate in hosting the StreamContainer.
+    -   For each StreamContainer, (randomly) selects 3 Pravega Nodes that can participate in hosting the StreamContainer.
         -   If at any given time, a StreamContainer participation drops under 3, the Coordinator will find a new node to participate in hosting it.
     -   TBD: it could also "rebalance" StreamContainers if some machines have more StreamContainers (or more load) and others have less.
 -   How it can do it (ZooKeeper example only)
@@ -427,21 +427,21 @@ One way to implement the Leadership Management scheme described above is to intr
         -   The node will listen on this path and react to any changes that may happen on it (if StreamContainer nodes appear or disappear).
     -   Each StreamContainer will have a a ZooKeeper node on thus path: *&lt;streaming-root-path&gt;/StreamContainers/&lt;StreamContainer-id&gt;*
         -   This can have a sub-path/sub-node to store the [StreamContainer Metadata].
-        -   This can have a sub-path/sub-nodes that store all Streaming Nodes that participate in hosting this StreamContainer. These are ephemeral nodes that will vanish when those hosts die, lose connection or give up leadership.
+        -   This can have a sub-path/sub-nodes that store all Pravega Nodes that participate in hosting this StreamContainer. These are ephemeral nodes that will vanish when those hosts die, lose connection or give up leadership.
         -   This can have one or more sub-nodes that can be used to synchronize leadership between participating nodes.
 
-### Streaming Node Participation
+### Pravega Node Participation
 
-A Streaming Node will keep a watch on its node (on the path *&lt;streaming-root-path&gt;/nodes/&lt;node-name&gt;/*). When this node changes (it is changed by the Streaming Coordinator), it gets notified and takes action accordingly:
+A Pravega Node will keep a watch on its node (on the path *&lt;streaming-root-path&gt;/nodes/&lt;node-name&gt;/*). When this node changes (it is changed by the Streaming Coordinator), it gets notified and takes action accordingly:
 
 -   When an entry for StreamContainer is added, it starts processing the StreamContainer and requests leadership for it. If it acquires leadership, this node becomes leader for the StreamContainer. Otherwise it simply sits idle until it gets leadership or is instructed not to participate in that StreamContainer anymore.
 -   When an entry for a StreamContainer is removed, it instructs its in-memory instance of the StreamContainer to stop processing. If the node was a leader for the StreamContainer, it halts all processing immediately and surrenders leadership. If it was a follower, it just unregisters the StreamContainer internally.
 
 ### StreamContainer Manager
 
-Each instance of a Streaming Node will need a StreamContainer Manager. The role of this component is to manage the lifecycle of the StreamContainers that are assigned to that node. It performs the following duties:
+Each instance of a Pravega Node will need a StreamContainer Manager. The role of this component is to manage the lifecycle of the StreamContainers that are assigned to that node. It performs the following duties:
 
--   Connects to ZooKeeper (via the API described in the next section), and listens to all changes that pertain to the ZooKeeper node that is associated with the Streaming Node it runs on.
+-   Connects to ZooKeeper (via the API described in the next section), and listens to all changes that pertain to the ZooKeeper node that is associated with the Pravega Node it runs on.
 -   For each StreamContainer listed under that, it tries to acquire a LeaderHandle (see API)
     -   If acquired successfully, it creates the StreamContainer instance locally and starts it.
     -   If not acquired, it doesn't do anything - the API will block until leadership acquisition is successful or some other problem occurred.
@@ -577,7 +577,7 @@ Here are a few examples on how data flows in the Pravega.
 Streaming Client to Pravega Nodes
 -------------------------------------------
 
-1.  Upon initialization, Streaming Client issues metadata request to a Streaming Node to determine cluster configuration (i.e., Number of StreamContainers, etc.)
+1.  Upon initialization, Streaming Client issues metadata request to a Pravega Node to determine cluster configuration (i.e., Number of StreamContainers, etc.)
 2.  Streaming Client receives request from caller (Append, Read, Seal, Merge, etc. – steps are about the same for all)
 3.  Streaming Client shards Stream -&gt; StreamContainer Id
 4.  Streaming Client looks up StreamContainer Id owner in the local cache.
