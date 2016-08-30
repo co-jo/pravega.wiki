@@ -2,37 +2,35 @@ To standardize of the terminology used to talk about Pravega Streaming with vari
 
 Emboldened words refer to the team's preferred nomenclature. Struck out words were discarded after deliberation. 
 
-1.  ~~Streaming Service~~/~~Streaming Storage, Velox~~, ~~Messaging~~, **Pravega**
+1.  **Pravega**
     1.  This refer to the Streaming Service offering as a whole
-2.  ~~Topic ~~**Stream**
+2.  **Stream**
     1.  Unit of logical organization of events
-3.  **Tier 1** ~~Low Latency Storage~~
+3.  **Tier 1**
     1.  Sub-components of Streaming Storage
-4.  **Tier 2**, ~~Long Term Storage~~
-5.  ~~Streaming Node~~/ **Pravega Node**/~~Broker~~
+4.  **Tier 2**
+5.  **Pravega Node**
     1.  Application instance or process
-6.  ~~Message~~/**Events**/~~Entries~~
+6.  **Events**
 7.  **Tier 1** 
     1.  (Bookkeeper, DistLog is just an implementation detail.) 
 8.  **Consumer/Producer**
 9.  **Consumer Group** 
     1.  *Concept, but not in API. Similar to Kafka’s CG*
-10. **Pravega Client**, ~~Streaming Client ~~
+10. **Streaming Client**
     1.  Generic term for either Producer or Consumer
-11. ~~Stream Manager~~/**Stream Controller **
+11. **Stream Controller **
     1.  Control plane
-12. **Pravega API,** ~~Streaming API~~
+12. **Pravega Streaming Client API**
     1.  Generalization of Producer API/Consumer API
-13.  ~~Stream~~ **Segment**/~~Log/Segment/Shard/Partition~~
+13.  **Segment**
     1.  A Stream contains many of the above
-14. *~~Log Segment (aka Ledger). ~~*
-    1.  This is not expected to be user/client facing. Decided to not choose a specific name for this concept.
-15. ~~Topic Group/~~**Stream Group**/~~Stream Collection/Named Configurations~~
-16. ~~Batch~~/**Transaction**
-17. **Seal**/~~Close~~ 
+14. **Stream Group**
+15. **Transaction**
+16. **Seal** 
     1.  Internal, not at API level. Might bleed into logs/debug msgs.
-18. ~~Merge~~/**Commit**/~~Submit~~
-19. ~~Drop~~/**Delete** 
+17. **Commit**
+18. **Delete** 
     1.  ...a transaction
-20. ~~Log Synchronizer,~~  ~~Event Tiering Controller~~, **Tiering Controller**
+19. **Tiering Controller** (Writer)
     1.  Internal
