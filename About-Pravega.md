@@ -1,25 +1,19 @@
 Pravega is a new streaming storage primitive based on append only distributed commit log.
 
-### **Durable**
-Events are persisted on disk and replicated within the cluster to prevent data loss.
+### **No Data Loss**
+Pravega guarantees that data is immutable and never change or go missing, even in the presence of failures.
 
 ### **Exactly once delivery**
-Events are persisted on disk and replicated within the cluster to prevent data loss.
-
-### **Transaction support**
-Events are persisted on disk and replicated within the cluster to prevent data loss.
+Producers use transaction to ensure data is written exactly once even if they fail. 
 
 ### **Infinite**
-Pravega is designed to store streams for infinite period of time. This would allow
-
-### **Tiered**
-Pravega uses a combination of in memory cache (protected by Twitter’s Distributed Log and Apache BookKeeper) for low latency writes and reads at the tail, and HDFS (or other scale-out distributed file systems) for high throughput, high capacity, and low cost storage for the rest of the streams.
+Pravega is designed to store streams for infinite period of time. 
 
 ### **Elastic** 
-Due to the variable nature of volume, variety and velocity of data streams, Pravega adapts itself elastically to sustain same performance to handle incoming and outgoing events.
+Due to the variable nature of volume, variety and velocity of incoming and outgoing data streams, Pravega elastically splits and merges segments of streams to handle increasing/decreasing number of parallel consumers.
 
 ### **Scalable**
-Pravega is designed to have no acceptable limitation on number of streams, segments, or even stream length or retention. 
+Pravega is designed to have no acceptable limitation on number of streams, segments, or even stream length.
 
 ### **Resilient to Failures**
 Pravega self-detects failures and self recovers from these cases, ensuring business continuity.
