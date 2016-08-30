@@ -6,8 +6,8 @@
     -   [System Diagram](#system-diagram)
     -   [Node Affinity](#node-affinity)
 -   [Components](#components)
-    -   [StreamContainers](#stream-containers)
-        -   [StreamContainer Metadata](#stream-container-metadata)
+    -   [StreamContainers](#streamcontainers)
+        -   [StreamContainer Metadata](#streamcontainer-metadata)
             -   [StreamContainer-Wide Metadata](#streamcontainer-wide-metadata)
             -   [Per-Stream Metadata](#per-streametadata)
         -   [Log Entries](#log-entries)
@@ -147,11 +147,10 @@ StreamContainers
 ----------------
 
 StreamContainers can be viewed as containers for streams. They are responsible for a disparate group of streams and process all IO operations on those streams. A StreamContainer:
--   Supports the operations described [StreamContainer API](#BucketAPI).
--   Owns a [**Durable Log**](#DurableLog). It writes every operation it receives to this log and acks back only when the log says it has been accepted.
--   Has a [**Read Index**](#ReadIndex) (in-memory index of where data can be read from)
--   Has a [**Cache**](#Cache) to improve read performance.
--   Has a [**Log Synchronizer**](#LogSynchronizer) whose job is to process the durable log operations and apply them to Permanent Storage.
+-   Owns a [**Durable Log**](#durable-log). It writes every operation it receives to this log and acks back only when the log says it has been accepted.
+-   Has a [**Read Index**](#read-index) (in-memory index of where data can be read from)
+-   Has a [**Cache**](#cache) to improve read performance.
+-   Has a [**Log Writer**](#log-writer) whose job is to process the durable log operations and apply them to Permanent Storage.
 
 ### StreamContainer Metadata
 
@@ -161,8 +160,8 @@ StreamContainer Metadata is critical to the good functioning and synchronization
 
 Each StreamContainer needs to keep some StreamContainer-wide metadata that affects all operations inside the StreamContainer:
 
--   **Sequence Number:** The largest sequence number assigned by the [Durable Log](#DurableLog). Updates to the value are implicitly stored by the log. It is however needed to create a new ledger and is written to ZooKeeper on ledger creation. (Otherwise a host that fails after persisting all of its data and removing all of its ledgers would not know what sequence number to use upon recovery)
-    -   This value only need be persisted periodically (actual value can be recovered from [Durable Log](#DurableLog)).
+-   **Sequence Number:** The largest sequence number assigned by the [Durable Log](#durable-log). Updates to the value are implicitly stored by the log. It is however needed to create a new ledger and is written to ZooKeeper on ledger creation. (Otherwise a host that fails after persisting all of its data and removing all of its ledgers would not know what sequence number to use upon recovery)
+    -   This value only need be persisted periodically (actual value can be recovered from [Durable Log](#durable-log)).
 -   **Online flag**: some StreamContainers may become corrupted and should automatically take themselves offline (stop serving any requests or perform background tasks) until they are fixed. Such a state is needed in order to prevent data loss.
     -   This value needs to be persisted every time it changes.
 -   **Restart Counter**: used to determine if we have a runaway StreamContainer. It is possible that StreamContainers fail to start (due to a number of reasons), which could have ZooKeeper bounce them all over the place (since a start failure would imply giving up leadership). Having a Poison/Restart Counter can help us prevent situations like this by taking a StreamContainer offline if we tried to restart it too many times without success.
@@ -181,7 +180,7 @@ Each StreamContainer needs to keep per-stream metadata, which will help it keep 
 -   **Stream Name:** the name of the stream.
 -   **Stream Id:** nternally assigned stream Id (unless we can retrieve it from Permanent Storage).
 -   **Storage Offset** (Low Water Mark): the highest offset of the data in Permanent Storage.
--   **Durable Log Offset** (High Water Mark): the highest offset of the committed data in [Durable Log](#DurableLog)
+-   **Durable Log Offset** (High Water Mark): the highest offset of the committed data in [Durable Log](#durable-log)
 -   **Uncommitted Offset**: the highest offset of “in-flight” data (queued for committal in the Durable Log, but not yet acknowledged).
 -   **Last Modified**: the timestamp of the last processed (and acknowledged) append.
 -   **IsSealed:** whether the stream is closed for appends.
@@ -193,17 +192,16 @@ The following must **always** be true:
 
 ### Log Entries
 
-A Log Entry is the basic unit that is enqueued in the [Durable Log](#DurableLog). It does not represent an action, per se, but is the base for several serializable operations (we can serialize multiple types of operations, not just Appends).
+A Log Entry is the basic unit that is enqueued in the [Durable Log](#durable-log). It does not represent an action, per se, but is the base for several serializable operations (we can serialize multiple types of operations, not just Appends).
 
 Each Log Entry has the following elements:
 -   **Stream Id**: the unique id of the stream this entry pertains to.
 -   **Sequence Number**: the unique sequence number assigned to this entry.
 
-These are the supported log entries. See the [Log Entry Definitions](#LogEntryDefinitions) below for actual Java definitions.
-
+These are the supported log entries. 
 -   Storage Operation Entries represent Log Entries that need to be applied to the underlying Permanent Storage:
     -   **Stream Append** is the Log Entry used for Stream Appends.
-    -   **Stream Seal** represents a Stream Seal operation. When processed, it sets a flag in the in-memory metadata that no more appends can be received. When the [Log Synchronizer](#LogSynchronizer) processes it, it executes a Stream Seal operation on the underlying storage
+    -   **Stream Seal** represents a Stream Seal operation. When processed, it sets a flag in the in-memory metadata that no more appends can be received. When the [Log Writer](#log-writer) processes it, it executes a Stream Seal operation on the underlying storage
     -   **Merge Batch** is the Log Entry used to merge a batch into its parent stream.
 -   Metadata Operation Entries represent Log Entries that are used to recover un-persisted metadata (this avoids having to persist the entire metadata when needed - which adds latency on the hot path; it delays persisting until a background operation can do it).
     -   **Stream Map** maps a Stream Id to a Stream Name.
@@ -225,19 +223,19 @@ To Achieve this:
 Durable Log
 -----------
 
-A Durable Log can be regarded as a replicated transaction log. It is made of an ordered collection of [Log Entries](#LogEntry), where each entry represents an operation that the StreamContainer received and acknowledged to the client, as well as some identifying metadata. In the Streaming Service, the Durable Log is made of a few components, each serving a very well defined purpose.
+A Durable Log can be regarded as a replicated transaction log. It is made of an ordered collection of [Log Entries](#log-entry), where each entry represents an operation that the StreamContainer received and acknowledged to the client, as well as some identifying metadata. In the Streaming Service, the Durable Log is made of a few components, each serving a very well defined purpose.
 
 ### Replicated Transaction Log Queue
 
-When Log Entries come into the [Durable Log](#DurableLog) they are first assigned an Operation Sequence Number.  This is a strictly monotonically increasing number that assigns an order for all operations in a StreamContainer. (To preserve this property the value must be persisted (or recovered) across crashes or leadership changes.) Then entries are queued in order to be written to the [Replicated Transaction Log](#ReplicatedTransactionLog). The order of the queue is the same as the order of the sequence number.
+When Log Entries come into the [Durable Log](#durable-log) they are first assigned an Operation Sequence Number.  This is a strictly monotonically increasing number that assigns an order for all operations in a StreamContainer. (To preserve this property the value must be persisted (or recovered) across crashes or leadership changes.) Then entries are queued in order to be written to the [Replicated Transaction Log](#replicated-transaction-log). The order of the queue is the same as the order of the sequence number.
 
-From the queue they are written to the [Replicated Transaction Log](#ReplicatedTransactionLog). Once that is complete they are placed into the In-Memory transaction log and whatever callback is associated with them is invoked.
+From the queue they are written to the [Replicated Transaction Log](#replicated-transaction-log). Once that is complete they are placed into the In-Memory transaction log and whatever callback is associated with them is invoked.
 
 ### In-Memory Transaction Log
 
-The In-Memory Transaction Log (MTL) contains committed (and replicated) [Log Entries](#LogEntry) exactly the same as the [Replicated Transaction Log](#ReplicatedTransactionLog) (RTL).
+The In-Memory Transaction Log (MTL) contains committed (and replicated) [Log Entries](#log-entry) exactly the same as the [Replicated Transaction Log](#replicated-transaction-log) (RTL).
 
-The MTL can be viewed as a chain of [Log Entries](#LogEntry) ordered by the time when the [Log Entry](#LogEntry) was received. We always add at one end, and we remove from the other. It contains [Log Entries](#LogEntry) from all the objects that the [Durable Log](#DurableLog)’s StreamContainer owns, and it does not group by stream.
+The MTL can be viewed as a chain of [Log Entries](#log-entry) ordered by the time when the [Log Entry](#log-entry) was received. We always add at one end, and we remove from the other. It contains [Log Entries](#log-entry) from all the objects that the [Durable Log](#durable-log)’s StreamContainer owns, and it does not group by stream.
 
 ### Replicated Transaction Log
 
@@ -259,10 +257,10 @@ The implementation behind the RTL should provide an API with the following seman
 
 [Apache BookKeeper](http://bookkeeper.apache.org/) is very well suited to implement the durable part of the log. This open source technology has been tested and it provided the performance and reliability guarantees that we need to implement the system. This is how we can use BookKeeper to serve our needs:
 
--   Each [Durable Log](#DurableLog) can have a sequence of BookKeeper ledgers, and each ledger will be capped at a maximum predefined size (i.e., 64MB, 128MB).
+-   Each [Durable Log](#durable-log) can have a sequence of BookKeeper ledgers, and each ledger will be capped at a maximum predefined size (i.e., 64MB, 128MB).
 -   All ledgers except the last one are closed for writes and we only append new operations to the last ledger. When a ledger reaches its limit, it is closed and a new one is opened.
 -   Upon StreamContainer recovery, a new ledger is created and added to the list, regardless of whether the previous ledger reached its limit or not.
--   When the StreamContainer [Log Synchronizer](#LogSynchronizer) has fully synced all entries within a ledger, the ledger is marked as *fully sync-ed*, and become eligible to be dropped.
+-   When the StreamContainer [Log Writer](#log-writer) has fully synced all entries within a ledger, the ledger is marked as *fully sync-ed*, and become eligible to be dropped.
 -   We can store the Ledgers on fast SSDs which are not shared with any other service, especially Permanent Storage. We don't need too much of this, as they are only meant to store a "buffer data" on a rolling basis: enough to be able to aggregate into larger chunks for committal to Permanent Storage.
 -   Any ledger that has been synced to Permanent Storage can be deleted in order to reclaim disk space.
 
@@ -278,16 +276,16 @@ Regardless, the use of BookKeeper or DistributedLog is very nicely abstracted in
 
 The Durable Log can provide an API with the following semantics.
 
--   **Append **(Log Entry, Callback): Adds a new [Log Entry](#LogEntry) to the log.
-    1.  Atomically assign an Operation Sequence Number (based on the value from *[StreamContainerMetadata](#BucketWideMetadata).SequenceNumber*).
-    2.  Add the [Log Entry](#LogEntry) to the RTL queue (passing along the Callback).
+-   **Append **(Log Entry, Callback): Adds a new [Log Entry](#log-entry) to the log.
+    1.  Atomically assign an Operation Sequence Number (based on the value from *[StreamContainerMetadata](#stream-container-metadata).SequenceNumber*).
+    2.  Add the [Log Entry](#log-entry) to the RTL queue (passing along the Callback).
     3.  Return control to caller; the outcome of the operation will be set asynchronously via the given Callback.
 -   **Truncate** (Sequence Number): Deletes all entries up to and including the given Sequence Number.
     1.  If the Sequence Number is not an entry at the end of a Ledger, do nothing.
     2.  Otherwise:
         1.  Instruct the RTL to drop the Ledger that owns the entry.
         2.  Drop all entries in the MTL up to and including the given Sequence Number.
--   **Read **(Sequence Number, Count)**:** Reads a number of [Log Entries](#LogEntry) from the MTL starting from the given Sequence Number.
+-   **Read **(Sequence Number, Count)**:** Reads a number of [Log Entries](#log-entry) from the MTL starting from the given Sequence Number.
     1.  This helps the [Log Synchronizer](#LogSynchronizer) to replay the Transaction Log in order to persist the data to Permanent Storage.
 
 For completeness, the Durable Log, In-Memory Transaction Log and Replicated Transaction Log should all implement the [Transaction Log API](#TransactionLogAPI).
@@ -296,16 +294,16 @@ For completeness, the Durable Log, In-Memory Transaction Log and Replicated Tran
 
 The **Replicated Transaction Log Queue Processor** is a background task that runs continuously in a loop, performing the following operations:
 
-1.  Picks up all outstanding items ([Log Entries](#LogEntry)) from the RTL Queue.
-2.  Creates Write Frames which are then written into Ledger Entries (one Write Frame per entry) and writes those to the RTL. A Write Frame may contain any number of [Log Entries](#LogEntry), and it may even contain partial [Log Entries](#LogEntry) (BookKeeper has a cap of 1MB per Ledger Entry, so splitting may be necessary).
+1.  Picks up all outstanding items ([Log Entries](#log-entry)) from the RTL Queue.
+2.  Creates Write Frames which are then written into Ledger Entries (one Write Frame per entry) and writes those to the RTL. A Write Frame may contain any number of [Log Entries](#log-entry), and it may even contain partial [Log Entries](#log-entry) (BookKeeper has a cap of 1MB per Ledger Entry, so splitting may be necessary).
 3.  If the RTL call succeeds, the following happen:
-    1.  All [Log Entries](#LogEntry) in the successful batch are considered durably stored.
+    1.  All [Log Entries](#log-entry) in the successful batch are considered durably stored.
     2.  A Log Entry (which contains the sequence number) is added to the In-Memory Transaction Log.
     3.  Updates the *StreamMetadata.DurableLogOffset* for the and adds a pointer to the entry in the MTL to the Read Index.
     4.  The Callbacks associated with the Write Entries are invoked with a success code.
 4.  If the RTL call fails (after an adequate number of retries), the following happen:
-    1.  All [Log Entries](#LogEntry) in the batch are considered failed.
-    2.  The Callbacks associated with the [Log Entries](#LogEntry) are invoked with a failure code.
+    1.  All [Log Entries](#log-entry) in the batch are considered failed.
+    2.  The Callbacks associated with the [Log Entries](#log-entry) are invoked with a failure code.
     3.  A check is initiated to see if the host still owns the StreamContainer. If not the StreamContainer needs to suspend processing and give up leadership immediately.
 
 Read Index
@@ -322,7 +320,6 @@ The SRI should allow the following operations:
 -   **Update Entries: **Adds (or replaces) one or more items in a specified Stream Read Index. In the case of append this may be a pointer to a Stream Append Entry in the MTL, or when data is written to permanent storage, multiple values may be replaced with a pointer into the storage system.
 -   **Read** (Stream Id, Offset, Length): This will return a set of pointers for where the data is located, either in the MTL or an indication that the data may be in permanent storage.
 
-For a sample Java-like API, see [Read Index API](#ReadIndexAPI).
 
 Cache
 -----
@@ -429,7 +426,7 @@ One way to implement the Leadership Management scheme described above is to intr
         -   This can have a sub-path named StreamContainers/ which contains a node for each StreamContainer assigned to this node. This lists the StreamContainers that this node will participate in hosting.
         -   The node will listen on this path and react to any changes that may happen on it (if StreamContainer nodes appear or disappear).
     -   Each StreamContainer will have a a ZooKeeper node on thus path: *&lt;streaming-root-path&gt;/StreamContainers/&lt;StreamContainer-id&gt;*
-        -   This can have a sub-path/sub-node to store the [StreamContainer Metadata](#BucketWideMetadata).
+        -   This can have a sub-path/sub-node to store the [StreamContainer Metadata].
         -   This can have a sub-path/sub-nodes that store all Streaming Nodes that participate in hosting this StreamContainer. These are ephemeral nodes that will vanish when those hosts die, lose connection or give up leadership.
         -   This can have one or more sub-nodes that can be used to synchronize leadership between participating nodes.
 
@@ -462,7 +459,6 @@ Replicated Transaction Log Data Recovery
 ----------------------------------------
 
 -   This is the most important piece. We need to make sure the data we store in the Durable Log is available after a failure.
-
 -   The Apache BookKeeper service is a mature solution that handles node recovery seamlessly and makes it transparent to its users (our service). We only need to take care of the operational component of this process - configuring the service, actually starting processes after failures (common to all solutions actually) and monitoring its health.
 
 StreamContainer Recovery
@@ -497,7 +493,6 @@ These likely won't be necessary as given the speed we can already recover; espec
 Streaming Service API
 =====================
 
-The Streaming Service should implement the [StreamStore API](#StreamStoreAPI), which it exposes to the Wire Protocol sitting above it.
 
 Batches/Transactions
 --------------------
@@ -537,8 +532,6 @@ We need a client for our service which our callers can use to perform operations
 Its only smarts are that it knows how to figure out where a particular stream should go (by issuing a metadata request to one of the Service instances). It can cache this for future calls.
 
 We can do stream-&gt;StreamContainer sharding here and cache locations for StreamContainers (and only update those if we detect StreamContainers were moved). This should prevent us from having to do too many double operations (one for location, one for the actual op).
-
-See [Streaming Client API](#StreamingClientAPI) for API definition.
 
 Wire Protocol
 -------------
@@ -657,7 +650,7 @@ Streaming Service Merge Batch
 3.  Node delegates request to StreamContainer instance.
 4.  StreamContainer verifies that the Batch belongs to the StreamContainer. If not, it returns an appropriate error code to the client.
 5.  StreamContainer verifies the Batch is eligible for merging (TBD what the requirements are).
-6.  StreamContainer seals the Batch (see [Seal Stream](#StreamingServiceSealStream) above).
+6.  StreamContainer seals the Batch (see [Seal Stream](#streaming-service-seal-stream) above).
 7.  StreamContainer creates a new Merge Batch Entry and enqueues it into the Durable Log.
     1.  Durable Log takes the Merge Batch Entry and processes it internally, but does not wait for the operation to be actually completed (it only waits for the op to be serialized into the RTL).
 8.  StreamContainer updates the Stream Metadata for the given stream indicating that the batch has been added (pretty much incrementing some offsets).
