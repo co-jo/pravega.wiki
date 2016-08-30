@@ -21,8 +21,8 @@
         -   [Durable Log API](#durable-log-api)
     -   [Read Index](#read-index)
     -   [Cache](#cache)
-    -   [Log Synchronizer](#log-synchronizer)
-    -   [Streaming Service Node](#streaming-servicenode)
+    -   [Log Writer](#log-writer)
+    -   [Pravega Node](#streaming-servicenode)
 -   [Streaming Node Organization](#streaming-node-organization)
     -   [Infrastructure](#infrastructure)
     -   [Membership](#membership)
@@ -35,22 +35,22 @@
     -   [StreamContainer Recovery](#streamcontainer-recovery)
 -   -   [Bookkeeper recovery](#bookkeeper-recovery)
     -   [Recovery Speed](#recovery-speed)
--   [Streaming Service API](#streaming-service-api)
+-   [Pravega API](#streaming-service-api)
     -   [Batches/Transactions](#batchestransactions)
     -   [Streaming Client](#streaming-client)
     -   [Wire Protocol](#wire-protocol)
 -   [Data Flow](#data-flow)
-    -   [Streaming Client to Streaming Service Nodes](#streaming-client-to-streaming-service-nodes)
-    -   [Streaming Service Appends](#streaming-service-appends)
-    -   [Streaming Service Reads](#streaming-service-reads)
-    -   [Streaming Service Seal Stream](#streaming-service-seal-stream)
-    -   [Streaming Service Merge Batch](#streaming-service-merge-batch)
+    -   [Streaming Client to Pravega Nodes](#streaming-client-to-streaming-service-nodes)
+    -   [Pravega Appends](#streaming-service-appends)
+    -   [Pravega Reads](#streaming-service-reads)
+    -   [Pravega Seal Stream](#streaming-service-seal-stream)
+    -   [Pravega Merge Batch](#streaming-service-merge-batch)
 
 This document is describing part of a larger system. 
 
 ![Layers](https://github.com/emccode/pravega/blob/master/doc/img/LayerCake.png)
 
-Specifically the "Streaming Service" box in this diagram:
+Specifically the "Pravega" box in this diagram:
 
 For details on the ["Messaging Client" see it's wiki.](Streaming-Service)
 
@@ -80,7 +80,7 @@ Object stores do not support these three characteristics out of the box. Our goa
 
 In order to improve performance as much as possible, we need to avoid doing as many slow write operations as possible. Slowness in object stores is mainly due to the fact that, for each IO operation, a number of steps need to be performed within the system to ensure the operation succeeded. This includes several table lookups, updates, as well as actually writing data to disk. While thoroughly optimized, all these operations (because they need to be serialized), add up to a lot of latency, especially on heavily used systems.
 
-While it might be possible to integrate the Streaming within an object store to improve the its performance for small appends, that is not the goal of the project. Instead our goal is to support running high performance analytics on our platform. Specifically including open source projects such as Apache Flink. To this end we want to only depend on published APIs. As such the streaming service will live on its own.
+While it might be possible to integrate the Streaming within an object store to improve the its performance for small appends, that is not the goal of the project. Instead our goal is to support running high performance analytics on our platform. Specifically including open source projects such as Apache Flink. To this end we want to only depend on published APIs. As such the Pravega will live on its own.
 
 Fundamental Requirements for a Stream Processing Storage System
 ---------------------------------------------------------------
@@ -100,18 +100,18 @@ Throughout the rest of this document, we will use the following terminology:
 -   **Stream**: A contiguous sequence of bytes. Similar to a file with no size limit.
 -   **Permanent Storage (AKA Tier-2 storage)**: The final resting place of the data
 -   **Tier-1 storage**: Fast append storage. (Distributed log in this case.)
--   **Streaming Service**: The Service that this document describes.
+-   **Pravega**: The Service that this document describes.
 -   **Batch:** A sequence of appends that are related to a Stream, which, if persisted, would make up a contiguous range of bytes within it. This is used for ingesting very large records.
 
 Architecture
 ============
 
-The Streaming Service is made up of the following components:
+The Pravega is made up of the following components:
 
--   **Streaming Node**: a host running a Streaming Service process
+-   **Streaming Node**: a host running a Pravega process
     -   **StreamContainer**: A logical grouping of Streams. Containers handle all operations for the streams that it owns.
     -   **Durable Log**: A Transaction Log that is used to serialize all incoming appends. For this project, we have chosen Apache BookKeeper as a backing implementation for that.
--   **Streaming Client**: an API that can be used to communicate with the Streaming Service
+-   **Streaming Client**: an API that can be used to communicate with the Pravega
 
 The Streaming Node store small writes by first writing to log on a fast storage (SSDs preferably) and immediately acking back to the client. They then can be aggregated into larger chunks and written in the background to permanent storage. Because the operations have already been ack-ed to the client, the data must be available for reads. So log's contents are held in ram.
 
@@ -120,7 +120,7 @@ System Diagram
 
 ![System Diagram](https://github.com/emccode/pravega/blob/master/doc/img/system_diagram.png)
 
-In this example, we represent 3 nodes running a Streaming Service process on each. Each of these processes has multiple **StreamContainers** (1, 2, 3). 
+In this example, we represent 3 nodes running a Pravega process on each. Each of these processes has multiple **StreamContainers** (1, 2, 3). 
 -   StreamContainer 1 has Leader on Node 1 and Followers on Nodes 2 and 3 
 -   StreamContainer 2 has Leader on Node 2 and Followers on Nodes 1 and 3
 -   StreamContainer 3 Has Leader on Node 1 and Followers on Nodes 2 and 3
@@ -223,7 +223,7 @@ To Achieve this:
 Durable Log
 -----------
 
-A Durable Log can be regarded as a replicated transaction log. It is made of an ordered collection of [Log Entries](#log-entry), where each entry represents an operation that the StreamContainer received and acknowledged to the client, as well as some identifying metadata. In the Streaming Service, the Durable Log is made of a few components, each serving a very well defined purpose.
+A Durable Log can be regarded as a replicated transaction log. It is made of an ordered collection of [Log Entries](#log-entry), where each entry represents an operation that the StreamContainer received and acknowledged to the client, as well as some identifying metadata. In the Pravega, the Durable Log is made of a few components, each serving a very well defined purpose.
 
 ### Replicated Transaction Log Queue
 
@@ -286,7 +286,7 @@ The Durable Log can provide an API with the following semantics.
         1.  Instruct the RTL to drop the Ledger that owns the entry.
         2.  Drop all entries in the MTL up to and including the given Sequence Number.
 -   **Read **(Sequence Number, Count)**:** Reads a number of [Log Entries](#log-entry) from the MTL starting from the given Sequence Number.
-    1.  This helps the [Log Synchronizer](#LogSynchronizer) to replay the Transaction Log in order to persist the data to Permanent Storage.
+    1.  This helps the [Log Writer](#log-writer) to replay the Transaction Log in order to persist the data to Permanent Storage.
 
 For completeness, the Durable Log, In-Memory Transaction Log and Replicated Transaction Log should all implement the [Transaction Log API](#TransactionLogAPI).
 
@@ -328,19 +328,19 @@ To speed up reads from permanent storage, there is a cache component. It may pro
 
 The Cache can implement eviction policies tuned for stream behavior.
 
-Log Synchronizer
+Log Writer
 ----------------
 
-The Streaming Service is by no means the final resting place of the data. The Permanent Storage is where we want data to be in the long term and the Streaming Service is only used to store a very short tail-end of it, enough to make appends fast and aggregate them into bigger chunks for committal to Permanent Storage. In order to perform this, it needs a Log Synchronizer that reads data from the Durable Log, aggregates it, and sends it to Permanent Storage in larger groups.
+The Pravega is by no means the final resting place of the data. The Tier-2 Storage is where we want data to be in the long term and the Pravega is only used to store a very short tail-end of it, enough to make appends fast and aggregate them into bigger chunks for committal to Permanent Storage. In order to perform this, it needs a Log Synchronizer that reads data from the Durable Log, aggregates it, and sends it to Permanent Storage in larger groups.
 
 **General Notes**
--   There is one Log Synchronizer per StreamContainer.
--   Each Log Synchronizer reads Log Entries from the In-Memory Transaction Log in the order they were logged.
+-   There is one Log Writer per StreamContainer.
+-   Each Log Writer reads Log Entries from the In-Memory Transaction Log in the order they were logged.
     -   Keeps track of the last read item from the Durable Log, by means of its Sequence Number. This state is not persisted, and upon recovery, it can just start from the beginning of the available Durable Log (see below for how it handles already committed data).
 
 **Major Loop Steps**
 1.  Reads next N Log Entries from Durable Log using the API described above.
-2.  Processes each Log Entry and only takes action for Storage Operation Entries (since Log Synchronizer only deals with Storage Operations).
+2.  Processes each Log Entry and only takes action for Storage Operation Entries (since Log Writer only deals with Storage Operations).
     1.  For Stream Append Entries
         1.  Creates a list of pointers of buffers corresponding to the Stream Append Entries, by looking at the corresponding entry in Stream Read Index.
         2.  Each Stream Append Entry is carefully validated for consistency (offsets match). Offsets can be initially read from Permanent Storage, and then they are kept in memory.
@@ -366,7 +366,7 @@ The Streaming Service is by no means the final resting place of the data. The Pe
 
 ![StreamContainer](https://github.com/emccode/pravega/blob/master/doc/img/stream.container.png)
 
-Streaming Service Node
+Pravega Node
 ----------------------
 
 -   Exposes all IO operations that StreamContainers expose, as well as metadata operations.
@@ -490,20 +490,20 @@ Currently we see recovery speeds from BookKeeper at hundreds of MB/s, but if pro
 
 These likely won't be necessary as given the speed we can already recover; especially in the case of a graceful shutdown.
 
-Streaming Service API
+Pravega API
 =====================
 
 
 Batches/Transactions
 --------------------
 
-The Streaming Service guarantees that, as soon as it acks an append, that append has been written to the end of the stream (in some order) and that it was written as a whole unit. This is a key guarantee that it provides. However, in certain scenarios, the user may want to do one of the following two things:
+The Pravega guarantees that, as soon as it acks an append, that append has been written to the end of the stream (in some order) and that it was written as a whole unit. This is a key guarantee that it provides. However, in certain scenarios, the user may want to do one of the following two things:
 -   Ingest a data record that is too large to fit in one append without degrading system performance (i.e., hundreds of megabytes).
 -   Append some data, but decide later whether to persist it into the object (and thus make it available for consumption) or drop it completely.
 
 In both of the above cases, the object should not be locked. That is, while the user is trying to ingest such a large append, the object should still be able to accept appends/reads to it in a normal fashion.
 
-The Streaming Service can provide the above functionality by means of Batches (see Terminology for definition). The Streaming Service can provide the following features with respect to batches:
+The Pravega can provide the above functionality by means of Batches (see Terminology for definition). The Pravega can provide the following features with respect to batches:
 -   Multiple concurrent batches from different producers are allowed at any given time for an object.
 -   If the producer loses the reference to a batch (i.e., it crashes) it loses the batch. However, if the producer loses connection (but doesn't loose internal state), it doesn’t lose the batch.
 -   Pretty much we don't offer any means to recover a batch once it's lost.
@@ -572,9 +572,9 @@ If a 1MB record was written on a new connection, the first 32kb is written follo
 Data Flow
 =========
 
-Here are a few examples on how data flows in the Streaming Service.
+Here are a few examples on how data flows in the Pravega.
 
-Streaming Client to Streaming Service Nodes
+Streaming Client to Pravega Nodes
 -------------------------------------------
 
 1.  Upon initialization, Streaming Client issues metadata request to a Streaming Node to determine cluster configuration (i.e., Number of StreamContainers, etc.)
@@ -588,7 +588,7 @@ Streaming Client to Streaming Service Nodes
     1.  Returns Success (along with any relevant data) to the caller.
     2.  Raises Exception with appropriate code to caller in case of failure.
 
-Streaming Service Appends
+Pravega Appends
 -------------------------
 
 1.  Node receives append request with params: *Stream Id/Name*, *StreamContainer Id* and *Payload*.
@@ -606,7 +606,7 @@ Streaming Service Appends
 
 ![Stream Container](https://github.com/emccode/pravega/blob/master/doc/img/stream.container.3.png)
 
-Streaming Service Reads
+Pravega Reads
 -----------------------
 
 1.  Node receives read request with *Stream Id/Name*, *StreamContainer Id*, *Read Offset*, *Max-Length*.
@@ -630,7 +630,7 @@ Streaming Service Reads
 
 ![](https://github.com/emccode/pravega/blob/master/doc/img/stream.container.4.png)
 
-Streaming Service Seal Stream
+Pravega Seal Stream
 -----------------------------
 
 1.  Node receives read request with *Stream Id/Name*, *StreamContainer Id*.
@@ -643,7 +643,7 @@ Streaming Service Seal Stream
     1.  This sequence of events needs to be carefully implemented: we want to make sure that no race conditions will cause appends (for the same stream) to be accepted right after we sealed it. Perhaps this will be better implemented in the Append path (TBD).
 7.  Returns the length of the stream (from metadata) to the caller.
 
-Streaming Service Merge Batch
+Pravega Merge Batch
 -----------------------------
 1.  Node receives read request with *Batch Id*, *StreamContainer Id*.
 2.  Node verifies if it is Leader for given StreamContainer. If not, returns an appropriate error code to client.
