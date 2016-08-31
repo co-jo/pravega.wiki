@@ -171,7 +171,7 @@ Process Chaining in a Streaming Pipeline
 
 Stream processing engines, like Flink, deploy applications as a graph of processes (often called jobs) distributed across a cluster.  Jobs have source(s) and sink(s) providing input and output respectively to the job.   One example application using Flink to address a factory automation use case is shown in the following figure:
 
-![Process Chaining](https://github.com/emccode/pravega/blob/f7ccfc05a9555b5e0720b3c5408b2417673d5b7f/doc/img/stream.processing.example.png)
+![Process Chaining](https://github.com/emccode/pravega/raw/master/doc/img/stream.processing.example.png)
 
 A set of sensor data from the factory floor is consumed into the stream processing application and converted into a messaging system (queue/Topic/Stream) called a “Raw Sensor Stream”.  The engine deploys a set of jobs, such as a “Sessionize job”, “Temperature Threshold Alerting” job, etc.  The “Sessionize job”, for example, consumes from the “Raw Sensor Stream” (source) and groups the individual data items into a “session” on a window of time or some other criteria.  These sessions are then output to a sink (“Sessionized Sensor Stream”).
 
