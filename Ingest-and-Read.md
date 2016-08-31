@@ -91,7 +91,7 @@ The Segment Container is not exclusive to a single Segment, in fact a Segment Co
 
 Consider the following figure:
 
-![Segment Container](https://github.com/emccode/pravega/blob/f7ccfc05a9555b5e0720b3c5408b2417673d5b7f/doc/img/segment.container.multiplexing.png)
+![Segment Container](https://github.com/emccode/pravega/raw/master/doc/img/segment.container.multiplexing.png)
 
 Writes to StreamA (Segments 3 and 4), Stream B (Segment 2) and StreamC (Segment 3) are all mapped to Stream Container 7.  This means that when data is written to Tier 1 storage, each IO contains data from multiple different Stream Segments.
 
@@ -103,7 +103,7 @@ We don’t do a separate write to storage for each append operation.  Rather, o
 
 It is difficult to tune Kafka to meet different applications, each with its own combination of frequency of append operations as well as size of each data item. 
 
-![Frequency of Payload](https://github.com/emccode/pravega/blob/f7ccfc05a9555b5e0720b3c5408b2417673d5b7f/doc/img/freq.payload.png)
+![Frequency of Payload](https://github.com/emccode/pravega/raw/master/doc/img/freq.payload.png)
 
 Because we multiplex appends from different Streams, we can have as good performance with high frequency small payload applications (eg IoT) as with low frequency large payload applications (such as animation rendering).
 
@@ -142,7 +142,7 @@ Just like with the Producer, the Consumer object is created from a method on a S
 
 The position object indicates which subset of Segments in the Stream the Consumer will consume from and what offset in each Segment to consume from.  The position object is often determined by the Consumer’s relationship within a ConsumerGroup.
 
-![Consumer Group](https://github.com/emccode/pravega/blob/f7ccfc05a9555b5e0720b3c5408b2417673d5b7f/doc/img/rk.segment.consumergroup.png)
+![Consumer Group](https://github.com/emccode/pravega/raw/master/doc/img/rk.segment.consumergroup.png)
 
 Details of how the ConsumerGroup is formed, and how Segments are mapped to individual Consumers within a ConsumerGroup is beyond the scope of this document.  The system guarantees that each Event published into the Stream will be consumed by at most 1 Consumer within the ConsumerGroup.
 
@@ -164,7 +164,7 @@ When a Pravega node receives a read request, it does the usual check to make su
 
 The read request asks for a certain number of bytes starting at a given offset in the Segment.  The read operation is fulfilled by gathering Events from some combination of Tier 1, Tier 2 or Events that may come in the future.
 
-![Segment parts in Tier1 and Tier 2](https://github.com/emccode/pravega/blob/f7ccfc05a9555b5e0720b3c5408b2417673d5b7f/doc/img/read.t1.t2.future.png)
+![Segment parts in Tier1 and Tier 2](https://github.com/emccode/pravega/raw/master/doc/img/read.t1.t2.future.png)
 
 In the above example, consider a situation in which each Event is 100 bytes.  E7 is an Event in Tier2 that starts at offset 700.
 
@@ -219,10 +219,10 @@ Streams are stored in Tier-2 as directories/buckets and Segments appear as files
 
 The following figure shows the directory/bucket structure for a Stream named “stream1” comprised of 4 Segments:
 
-![Stream File Format](https://github.com/emccode/pravega/blob/f7ccfc05a9555b5e0720b3c5408b2417673d5b7f/doc/img/tier2.stream.format.png)
+![Stream File Format](https://github.com/emccode/pravega/raw/master/doc/img/tier2.stream.format.png)
 
 The actual format of the file/objects corresponds to the way Events in a Segment are placed in storage:
 
-![Segment File Content Format](https://github.com/emccode/pravega/blob/f7ccfc05a9555b5e0720b3c5408b2417673d5b7f/doc/img/events.segments.png)
+![Segment File Content Format](https://github.com/emccode/pravega/raw/master/doc/img/events.segments.png)
 
 The Segment file/object should be treated as a sequence of bytes, the bytes are organized into a set of Event objects.  We will supply a Java class to deserialize this structure into Event objects.  Each Event object has a header and payload.  The header contains a Tag, Length and Timestamp.  The Tag is an integer (always the value 0).  It is an artifact of the way we enqueue operations like append, seal, merge, etc) within the Segment Container.  Essentially these are garbage bytes that should be ignored.  The Length field is the length of the payload.  The Timestamp contains the wall clock time on the client when the Event was submitted to the publish() operation.  The client is responsible for then deserializing the payload into whatever domain-specific objects are appropriate for his/her application.
