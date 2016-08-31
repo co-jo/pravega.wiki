@@ -1,14 +1,13 @@
--   Motivation
--   [Advantages](#Brokerlessclientdesign-Advantages)
--   [Disadvantages](#Brokerlessclientdesign-Disadvantages)
-    -   [Virtualizing Streams](#Brokerlessclientdesign-VirtualizingStre)
-    -   [Ordering](#Brokerlessclientdesign-Ordering)
-        -   [Additional Ordering Guarantees](#Brokerlessclientdesign-AdditionalOrderi)
-    -   [Compatibility ](#Brokerlessclientdesign-Compatibility)
--   [Components](#Brokerlessclientdesign-Components)
-    -   [Stream Controller](#Brokerlessclientdesign-StreamManager)
-    -   [Producer](#Brokerlessclientdesign-Producer)
-    -   [Consumer](#Brokerlessclientdesign-Consumer)
+-   [Motivation](#motivation)
+-   [High Level Design](#high-level-design)
+    -   [Virtualizing Streams](#virtualizing-streams)
+    -   [Ordering](#ordering)
+        -   [Additional Ordering Guarantees](#additional-ordering-guarantees)
+    -   [Compatibility ](#compatibility)
+-   [Components](#components)
+    -   [Stream Controller](#stream-controller)
+    -   [Producer](#producer)
+    -   [Consumer](#consumer)
 
 Motivation
 ----------
@@ -30,7 +29,7 @@ We want to create a client design that supports:
 -   A consumer should be able to configure itself so that it simulates processing each event exactly once, even in the event of failure
 -   A producer should be able to configure itself so that it writes every event it needs to produce will be seen exactly once, even if the producer fails
 
-Overview
+High Level Design
 --------
 
 The document describes how consumers and producers communicate with Pravega. For terminology, please refer to [Pravega Concepts](Pravega-Concepts).
