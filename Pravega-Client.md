@@ -1,0 +1,1 @@
+This document describes how producers and consumers interact with Pravega in high level. 
