@@ -15,8 +15,7 @@ Motivation
 We want to create a client design that supports:
 -   Sending events of up to a bounded size
 -   Separation of the producer and consumer
--   Ability to scale the producers and consumers independently. There should not be any correlation between the producer and consumer.
-    -   Locations that different consumer can divide between them. I.e. have half of their events go to consumer \#1 and the other half go to consumer \#2.
+-   Ability to scale the producers and consumers independently.
 -   High throughput
 -   Multiple concurrent producers to the same stream
 -   Low producer to consumer latency
@@ -38,17 +37,13 @@ The document describes how consumers and producers communicate with Pravega. Fo
 
 #### Virtualizing Streams
 
-In order to support multiple consumers consuming from a stream, event is written to multiple underlying segments, each of which is assigned to a consumer. If one consumer group has fewer higher capacity members they assign each consumers more than one segments. The number of segments may change over time, with the goal of having each steam contain fixed capacity of data. This implicitly models the need to scale up and down in the system. Consumers can react to changes in the read rate, scaling up or down as needed. 
+In order to support multiple consumers consuming from a stream, event is written to multiple underlying segments, each of which is assigned to a consumer. If one consumer group has fewer higher capacity members they assign each consumers more than one segments. The number of segments may change over time, with the goal of having each segment contain fixed capacity of data. Consumers can react to changes in the read rate, scaling up or down as needed. 
 
 #### Ordering
 
 Order is achieved by having the producer decide to which events are published. This is done by creating an identifier called "eventRoutingKey" the system guarantees that any two events with the same eventRoutingKey will be received in the same order they were sent. To do this, eventRoutingKey is hashed, and ranges of the resulting hash are mapped to different segments. When the event rate changes the current set of segments can be replaced by either more or fewer segments. So this means that the same eventRoutingKey will map to different segments depending on when it is published. The transition between which segments an event should go to is atomic. This is done by sealing the original segment. Any further attempts to publish to it will fail, so subsequent events must go to the new segment. Consumers mirror this behavior by first reading all of the event from the original segment before reading the data in the subsequent one.
 
 When consumers back up, they still see the same events in the same order within a segment. Related events are always properly ordered, because later events with the same eventRoutingKey will either end up in the same segment, or in a subsequent one.
-
-##### Additional Ordering Guarantees
-
-To know where to consume from, which segments are part of a stream needs to be stored. This information can be stored into its own segment. An intelligent client can use this info can be used to obtain even stronger ordering guarantees. They can do this by ordering events between two segments using a consistent function. This however requires that if they reach the head of one of their segments they not consume events from another if they can't be sure they won't come after the event they wish to read. To resolve this, and prevent blocking indefinitely, they can either wait for an event to be written naturally, or they can force one to appear by publishing a dummy event themselves.
 
 Components 
 -----------
@@ -102,11 +97,10 @@ public interface Transaction<Type> {
 
 Works as follows:
 
--   Wraps multiple segment consumers
 -   Events from different segments are delivered in a defined order.
 -   Upon reaching the end of a segment queries a Stream Controller host to see which segments make up a stream and re-configures itself
--   When one of the segments merges or splits it issues a callback to the client that can use the above method to reconfigure where it is reading from.
-    -   The client can use a Utility function to take the positions (offsets) of N consumers recreates equivalent positions for M consumers.
+-   When one of the segments merges or splits it issues a callback to the client internally reconfigures where it is reading from.
+    -   The client internally uses a Utility function to take the positions (offsets) of N consumers recreates equivalent positions for M consumers.
         List&lt;Position&gt; rebalance(List&lt;Position&gt; consumers, int newNumber);
         -   This function can be used to scale up or down by dividing up segments in a consistent way
 
