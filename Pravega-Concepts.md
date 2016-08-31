@@ -9,7 +9,7 @@ Streaming Storage is a new software defined storage primitive based on the appen
 
 EMC is building Streaming Storage using open source.
 
-![pravega high level architecture](https://github.com/emccode/pravega/blob/f7ccfc05a9555b5e0720b3c5408b2417673d5b7f/doc/img/pravega.arch.png)
+![pravega high level architecture](https://github.com/emccode/pravega/raw/master/doc/img/pravega.arch.png)
 
 A Streaming Client Java library is provided for building client-side applications such as analytics applications using Flink, Kafka applications using a bespoke Kafka-compliant API and other applications such as a TSDB.
 
@@ -22,7 +22,7 @@ Software Deployment
 
 The following is a representation of the software deployed in a Streaming Storage system:
 
-![pravega deployment architecture](https://github.com/emccode/pravega/blob/f7ccfc05a9555b5e0720b3c5408b2417673d5b7f/doc/img/deployment.arch.png)
+![pravega deployment architecture](https://github.com/emccode/pravega/raw/master/doc/img/deployment.arch.png)
 
 Streaming Storage is a distributed system deployed to a cluster.  Client applications are deployed with a Streaming Client library containing the client-side implementation of the Streaming Storage API. 
 
@@ -44,23 +44,23 @@ Stream, Events and Segments
 
 The key data structure in our system is the **Stream**.   A Stream is a named collection of data items (Events).  A Stream is *roughly* analogous to a Topic in Apache Kafka.  A Stream can theoretically be infinite in size.
 
-![Event Segments](https://github.com/emccode/pravega/blob/f7ccfc05a9555b5e0720b3c5408b2417673d5b7f/doc/img/events.segments.png) 
+![Event Segments](https://github.com/emccode/pravega/raw/master/doc/img/events.segments.png) 
 
 An **Event** is the fundamental atom of data in our system.  It consists of a Payload and Event Metadata.  The Payload is the application-specific information item like an IoT sensor reading or web data associated with a user click on a website.  It is a sequence of bytes corresponding to a serialized object.  Event metadata is information about the event itself consisting of a Tag, a Length field and a Timestamp.  The Tag contains an opaque control signal used internally in our system.  The Length is the number of bytes in the Payload. The Timestamp contains the value on the client’s clock when the Event was published into Streaming Storage.  Every Event has a Routing Key.  A Routing Key is a String that allows our system to determine which Events are related.  A Routing Key is often derived from data naturally occurring in the Event, something like "customer-id" or "machine-id", but it could also be some artificial String such as a UUID or a monotonically increasing number.
 
 A Stream is decomposed into a set of **Segments**. The Segment is the container for Events within the Stream.   You can think of Segments as a mapping between a Routing Key and time.  At any given time, Events published to a Stream within a given value of Routing Key will all appear in the same Segment.
 
-![Segments](https://github.com/emccode/pravega/blob/f7ccfc05a9555b5e0720b3c5408b2417673d5b7f/doc/img/rk.segment.png)
+![Segments](https://github.com/emccode/pravega/raw/master/doc/img/rk.segment.png)
 
 The number of Segments determines the upper bound of parallelism of consumers within a ConsumerGroup. 
 
-![Segment Consumer Group](https://github.com/emccode/pravega/blob/f7ccfc05a9555b5e0720b3c5408b2417673d5b7f/doc/img/rk.segment.consumergroup.png)
+![Segment Consumer Group](https://github.com/emccode/pravega/raw/master/doc/img/rk.segment.consumergroup.png)
 
 We will discuss Consumers and ConsumerGroups below, but for now, we can think of Segments as a way to change the parallelism in the system: the more Segments, the more separate, parallel sets of Consumers we can have consuming the Stream.
 
 A Segment is roughly analogous to a Partition in Apache Kafka, but there are many differences.  Unlike Kafka Partitions, the set of Segments in a Stream can grow *and shrink* over time as load increases and decreases. 
 
-![Segments Split Merge](https://github.com/emccode/pravega/blob/f7ccfc05a9555b5e0720b3c5408b2417673d5b7f/doc/img/segment.split.merge.overtime.png)
+![Segments Split Merge](https://github.com/emccode/pravega/raw/master/doc/img/segment.split.merge.overtime.png)
 
 Event Routing Keys are hashed to form a "key space" that logically can be represented as a number between 0 and 1.  The key space is then divided into a number of Segments. The number of Segments can vary over time.
 
@@ -77,7 +77,7 @@ Producer, Consumer, ConsumerGroup
 
 A Producer is a Streaming Storage Client that creates Events and publishes them into Streams.  A Consumer is a Streaming Storage Client that Consumes events from Streams.
 
-![Consumer Client](https://github.com/emccode/pravega/blob/f7ccfc05a9555b5e0720b3c5408b2417673d5b7f/doc/img/producer.consumer.client.png)
+![Consumer Client](https://github.com/emccode/pravega/raw/master/doc/img/producer.consumer.client.png)
 
 We provide a Java library, called a Streaming Client, which implements a convenient API for Producer and Consumer applications to use.  The Streaming Client library encapsulates the wire protocol that is used to convey requests and responses between Streaming Storage Clients and the Streaming Storage system.
 
@@ -107,7 +107,7 @@ Pravega supports Transactions.  The idea of a Transaction is that a Producer ca
 
 A key difference between our Transactions and producer-side batching, is related to durability.  Events added to a Transaction are durable when the Event is ack'd back to the Producer.  However, the Events in the Transaction are NOT visible to consumers until the Transaction is committed by the Producer.  A Transaction is a lot like a Stream; a Transaction is associated with multiple Segments.  When an Event is published into a Transaction, the Event itself is appended to a Segment of the Transaction.  Say a Stream had 23 Segments, when a Transaction is created on that Stream, conceptually that Transaction also has 23 Segments.  When an Event is published into the Transaction, it is routed to the same numbered Segment as if it were published to the Stream itself (if the Event would have been placed in Segment 12 in the "real" Stream, then it will appear in Segment 12 of the Transaction).  When the Transaction is committed, each of the Transaction's Segments is automatically appended to the corresponding Segment in the real Stream.  If the Stream is dropped, the Transaction, all its Segments and all the Events published into the Transaction are removed from the system.
 
-![Transaction Commit](https://github.com/emccode/pravega/blob/f7ccfc05a9555b5e0720b3c5408b2417673d5b7f/doc/img/trx.commit.png)
+![Transaction Commit](https://github.com/emccode/pravega/raw/master/doc/img/trx.commit.png)
 
 Events published into a Transaction are never visible to the Consumer until that Transaction is committed.
 
@@ -116,7 +116,7 @@ Putting the Concepts all together
 
 The concepts in the programming model are summarized in the following figure:
 
-![Pravega-All-Components](https://github.com/emccode/pravega/blob/f7ccfc05a9555b5e0720b3c5408b2417673d5b7f/doc/img/putting.all.together.png)
+![Pravega-All-Components](https://github.com/emccode/pravega/raw/master/doc/img/putting.all.together.png)
 
 -   Streaming Storage clients are Producers and Consumers.  Producers produce Events into a Stream.  Consumers consume Events from a Stream.  Consumers are grouped into ConsumerGroups to consume a Stream in parallel.
 -   Streams contain a set of Events.  Events are appended to the “tail” of the Stream by Producers.  Consumers can consume Events from anywhere in the Stream
@@ -131,7 +131,7 @@ To deliver an efficient implementation of Streams, our system is based on a tier
 
 Streaming Storage is based on an append-only Log data structure.  As Leigh Stewart [observed](https://blog.twitter.com/2015/building-distributedlog-twitter-s-high-performance-replicated-log-service), there are really three data access mechanisms in a Log:
 
-![Log Anatomy](https://github.com/emccode/pravega/blob/f7ccfc05a9555b5e0720b3c5408b2417673d5b7f/doc/img/anatomy.of.png)
+![Log Anatomy](https://github.com/emccode/pravega/raw/master/doc/img/anatomy.of.png)
 
 All of the write activity, and much of the read activity happens at the tail of the Log.  Writes are appended to the Log and many clients want to read data as fast as it arrives in the Log.  These two data access mechanisms are dominated by the need for low-latency – low latency writes by producers and near real time access to the published data by consumers. 
 
