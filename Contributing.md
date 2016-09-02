@@ -1,10 +1,10 @@
 # Pull Requests
 All submissions to the master are done through pull requests. If you'd like to make a change:
 1. [Create an issue|https://github.com/emccode/pravega/issues/new] describing the problem / feature.
-2. Fork a branch.
-3. Make your change.
-4. Verify all tests are passing and checkstyle is happy.
-5. Submit a pull request.
+1. Fork a branch.
+1. Make your change.
+1. Verify all tests are passing and checkstyle is happy.
+1. Submit a pull request.
 
 # Code Style
 There are style config files located [here|https://github.com/emccode/pravega/tree/master/checkstyle] for checkstyle, intelij, and eclipse. Use them.
