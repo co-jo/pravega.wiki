@@ -5,6 +5,7 @@
 - [[Ingest and Read|Ingest-and-Read]]
 - [[Pravega Service|Pravega-Service]]
 - [[Pravega Client|Pravega-Client]]
+- [[Contributing|Contributing]]
 
 ###Using Pravega###
 - Installing Pravega
