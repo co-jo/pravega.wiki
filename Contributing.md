@@ -18,18 +18,18 @@ All top level and non-private classes should be thread safe.
 
 This is accomplished as follows:
 * If a class can be made immutable; it should be. 
-        * This is the easiest way to ensure thread safety.
+    * This is the easiest way to ensure thread safety.
 * If a class has members that change; they should be protected by a lock.
-	* When this lock is held, calls to 'external' objects that are not 'wholly owned' by the class with the lock should not be performed. This generally implies, but does not strictly require that blocking operations not be performed while a lock is held. 
-        * If a blocking operation is performed under lock, it should be very obvious and clear that it is absolutely necessary.
+    * When this lock is held, calls to 'external' objects that are not 'wholly owned' by the class with the lock should not be performed. This generally implies, but does not strictly require that blocking operations not be performed while a lock is held. 
+    * If a blocking operation is performed under lock, it should be very obvious and clear that it is absolutely necessary.
 * Classes passed into or returned from methods should not be used to circumvent ownership, lock ordering etc. IE: Passing a mutable map to a setter is not ok, even if the map itself is threadsafe as the caller could retain a copy of it and modify it later to the surprise of the class holding it.
-	* This is generally not a problem for "top level" classes being "wired together", but other mutable class being passed into or returned from a method should be viewed with suspicion, and avoided if possible. 
+    * This is generally not a problem for "top level" classes being "wired together", but other mutable class being passed into or returned from a method should be viewed with suspicion, and avoided if possible. 
 
 Within the Pravega host there are some more specific rules:
 * Multiple operations can occur in parallel to each of the components of the system, even involving the same stream.
 * All modifications to stream data should have a strictly defined order. 
-	* Updates to the state for a stream should be atomic and involve no IO.
-	* Each read should see data from one version. (IE: If events 1, 2, 3 are written it is unacceptable for 1 and 3 to be visible but not 2)
+    * Updates to the state for a stream should be atomic and involve no IO.
+    * Each read should see data from one version. (IE: If events 1, 2, 3 are written it is unacceptable for 1 and 3 to be visible but not 2)
 * All IO proceeds in parallel and is performed by dedicated pools.
 * Callbacks should not perform blocking operations. They may update in-memory objects and queue blocking operations to be done later.
 
