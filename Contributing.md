@@ -1,3 +1,9 @@
+# Lombok
+Pravega uses [[lombok|https://projectlombok.org/]] to reduce boiler plate code. If you use an IDE you'll need to install a plugin to make the IDE understand it. See [[their instruction|https://projectlombok.org/download.html]] on how to do that.
+
+# Code Style
+There are style config files located [[here|https://github.com/emccode/pravega/tree/master/checkstyle]] for checkstyle, intelij, and eclipse. Use them.
+
 # Pull Requests
 All submissions to the master are done through pull requests. If you'd like to make a change:
 
@@ -6,12 +12,6 @@ All submissions to the master are done through pull requests. If you'd like to m
 1. Make your change.
 1. Verify all tests are passing and checkstyle is happy.
 1. Submit a pull request.
-
-# Code Style
-There are style config files located [[here|https://github.com/emccode/pravega/tree/master/checkstyle]] for checkstyle, intelij, and eclipse. Use them.
-
-# Lombok
-Pravega uses [[lombok|https://projectlombok.org/]] to reduce boiler plate code. If you use an IDE you'll need to install a plugin to make the IDE understand it. See [[their instruction|https://projectlombok.org/download.html]] on how to do that.
 
 # Threading
 All top level and non-private classes should be thread safe.
