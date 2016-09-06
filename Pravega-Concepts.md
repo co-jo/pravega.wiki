@@ -42,7 +42,7 @@ The key data structure in our system is the **Stream**.   A Stream is a named 
 
 An **Event** is the fundamental atom of data in our system.  It consists of a Payload and Event Metadata.  The Payload is the application-specific information item like an IoT sensor reading or web data associated with a user click on a website.  It is a sequence of bytes corresponding to a serialized object.  Event metadata is information about the event itself consisting of a Tag, a Length field and a Timestamp.  The Tag contains an opaque control signal used internally in our system.  The Length is the number of bytes in the Payload. The Timestamp contains the value on the client’s clock when the Event was published into Streaming Storage.  Every Event has a Routing Key.  A Routing Key is a String that allows our system to determine which Events are related.  A Routing Key is often derived from data naturally occurring in the Event, something like "customer-id" or "machine-id", but it could also be some artificial String such as a UUID or a monotonically increasing number.
 
-A Stream is decomposed into a set of **Segments**. The Segment is the container for Events within the Stream.   You can think of Segments as a mapping between a Routing Key and time.  At any given time, Events published to a Stream within a given value of Routing Key will all appear in the same Segment.
+A Stream is decomposed into a set of **Segments**. The Segment is the container for Events within the Stream.   You can think of Segments as a bucketing of Routing Key and time.  At any given time, Events published to a Stream within a given value of Routing Key will all appear in the same Segment.
 
 ![Segments](https://github.com/emccode/pravega/raw/master/doc/img/rk.segment.png)
 
