@@ -18,7 +18,9 @@ p.publish(routing_key, event);
 …
 ~~~~
 
-Lets examine what happens in the publish operation.  The ultimate goal of the publish operation is to efficiently persist the Event data into the appropriate structure in the Streaming Storage system.
+**How it work internally**
+
+Lets examine what happens in the background during the publish operation.  The ultimate goal of the publish operation is to efficiently persist the Event data into the appropriate structure in the Streaming Storage system.
 
 There are several key problems that need to be solved by the implementation of the publish() method:
 
@@ -137,6 +139,8 @@ Consumer<T> c = s1.createConsumer(t_serializer, consumer_config, position, rateC
 Event t = c.getNextEvent(timeoutInMillis);
 …
 ~~~~
+
+**How it work internally**
 
 Just like with the Producer, the Consumer object is created from a method on a Stream object.  The creation includes a serializer that tells the system how to convert an Event from a stream of bytes into an object; a configuration for the consumer to set various configurable properties (such as which ConsumerGroup it is associated with), a position object and a rate change listener call back.
 
