@@ -470,22 +470,6 @@ StreamContainer Recovery
 
 ===========================================================
 
-### Bookkeeper recovery
-
-If a BookKeeper node fails and it is automatically handled by BookKeeper internally, and any journals with less than their configured redundancy are re-replicated. No work is required in our layer.
-
-### Recovery Speed
-
-There are more StreamContainers than hosts, so when any given host fails different hosts take over different StreamContainers. So if F hosts fail and there are N hosts in the cluster then each the recovery time will be proportional to how long it takes to reconstruct the fraction F/N of the data stored on any given host that is not yet persisted to permanent storage.
-
-Currently we see recovery speeds from BookKeeper at hundreds of MB/s, but if process is too slow it could be accelerated in several ways if need be:
-
-1.  Starting recovery of the log while still waiting for confirmation the old host is dead. (There needs to be a bit of a delay before declaring a host dead, as we don't want to switch leaders simply because a host had a GC.)
-2.  Maintaining separate ledgers for data and metadata. Recovery can be completed by replaying only the metadata and loading the data lazily.
-3.  Having a hot standby. If the next host in line to be leader reads the log in advance of a failure and stores the data in it's memory or disk, recovery can be near instant.
-
-These likely won't be necessary as given the speed we can already recover; especially in the case of a graceful shutdown.
-
 Pravega API
 =====================
 
