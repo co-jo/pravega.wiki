@@ -69,11 +69,11 @@ Streaming Storage provides policy to help developers control how and when Segmen
 Producer, Consumer, ConsumerGroup
 ---------------------------------
 
-A Producer is a Streaming Storage Client that creates Events and publishes them into Streams.  A Consumer is a Streaming Storage Client that Consumes events from Streams.
+A Producer is a client that creates Events and publishes them into Streams.  A Consumer is a client that Consumes events from Streams.
 
 ![Consumer Client](https://github.com/emccode/pravega/raw/master/doc/img/producer.consumer.client.png)
 
-We provide a Java library, called a Streaming Client, which implements a convenient API for Producer and Consumer applications to use.  The Streaming Client library encapsulates the wire protocol that is used to convey requests and responses between Streaming Storage Clients and the Streaming Storage system.
+We provide a Java library, which implements a convenient API for Producer and Consumer applications to use.  The client library encapsulates the wire protocol that is used to convey requests and responses between Pravega Clients and the Pravega service.
 
 Consumers can consume from any point in the Stream.  Many Consumers will be consuming Events from the tail of the Stream.  These Events will be delivered to consumers as quickly as possible (within 10s of milliseconds of when they were published).  Some Consumers will read from earlier parts of the Stream (called catch-up reads).  The application developer has control over where in the Stream the Consumer starts reading.
 
@@ -81,16 +81,16 @@ Just like in Kafka, developers can organize Consumers into ConsumerGroups.  A C
 
 ### Ordering Guarantees
 
-Streaming Storage provides the following ordering guarantees:
+Pravega provides the following ordering guarantees:
 
-1.  Events with the same Routing Key are consumed in the order they were published into Streaming Storage
+1.  Events with the same Routing Key are consumed in the order they were published
 2.  Events with different Routing Keys sent to a specific Consumer will always be seen in the same order even if the Consumer backs up and re-reads them.
-3.  If there are multiple Consumers reading a Stream and they all back up and replay the Stream, they will each see the same Events in the same order each time. 
+3.  If there are multiple Consumers reading a Stream and they all backup and replay the Stream, they will each see the same Events in the same order each time. 
 
 StreamController
 ----------------
 
-The StreamController is a server side component of the Streaming Storage System that provides an API for control plane operations such as creating and altering Streams and retrieving information about the Streams in the System.
+The StreamController is a server side component that provides an API for control plane operations such as creating and altering Streams and retrieving information about the Streams in the System.
 
 There are usually multiple (recommended at least 3) instances of Stream Controller running in a cluster for high availability.  Information about the Streams in the system is kept in Zookeeper.
 
@@ -112,7 +112,7 @@ The concepts in the programming model are summarized in the following figure:
 
 ![Pravega-All-Components](https://github.com/emccode/pravega/raw/master/doc/img/putting.all.together.png)
 
--   Streaming Storage clients are Producers and Consumers.  Producers produce Events into a Stream.  Consumers consume Events from a Stream.  Consumers are grouped into ConsumerGroups to consume a Stream in parallel.
+-   Pravega clients are Producers and Consumers.  Producers produce Events into a Stream.  Consumers consume Events from a Stream.  Consumers are grouped into ConsumerGroups to consume a Stream in parallel.
 -   Streams contain a set of Events.  Events are appended to the “tail” of the Stream by Producers.  Consumers can consume Events from anywhere in the Stream
 -   The StreamController is a server-side component that manages the control plane of the Streaming Storage system.  Streams are created, updated and listed using the StreamController API.
 -   Streams are decomposed into Segments.  Each sub-range of RoutingKeys in a given Stream is mapped to a separate Segment.  The number of Segments is a measure of parallelism in the Stream.  Over time, the number of Segments scales up and down to match changes in the rate of Event production into the Stream.
