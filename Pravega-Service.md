@@ -33,8 +33,6 @@
         -   [Cluster Organization API](#cluster-organization-api)
     -   [Replicated Transaction Log Data Recovery](#replicated-transaction-log-data-recovery)
     -   [StreamContainer Recovery](#streamcontainer-recovery)
--   -   [Bookkeeper recovery](#bookkeeper-recovery)
-    -   [Recovery Speed](#recovery-speed)
 -   [Pravega API](#pravega-api)
     -   [Batches/Transactions](#batchestransactions)
     -   [Streaming Client](#streaming-client)
