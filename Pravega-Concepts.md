@@ -3,41 +3,35 @@ Stream
 
 We use the term Stream to refer to a theoretically infinite stream of bytes based on append-only logs.  Streams can be appended to at the tail (front) of the Stream and consumed from any point in the Stream. Streams can be consumed in parallel by any number of consumers.
 
-Streaming Storage then, describes the system that allows developers to manipulate these streams.  This document is an overview of the key concepts in the Streaming Storage Programming model. 
+Pravega is based on an append-only log data structure. This allows implementing applications that rapidly ingest information into durable storage, as well as messaging usecases similar to Apache Kafka, NoSQL databases such as a Time Series Database (TSDB), workflow engines, event-oriented applications and many other systems. Jay Kreps speculates on some of the many  uses for append-only logs [here](https://engineering.linkedin.com/distributed-systems/log-what-every-software-engineer-should-know-about-real-time-datas-unifying).
 
-Streaming Storage is a new software defined storage primitive based on the append-only log data structure. Streaming Storage can implement applications that rapidly ingest information into Tier-2, messaging systems similar to Apache Kafka, NoSQL databases such as a Time Series Database (TSDB), workflow engines, event-oriented applications and many other systems. Jay Kreps speculates on some of the many  uses for append-only logs [here](https://engineering.linkedin.com/distributed-systems/log-what-every-software-engineer-should-know-about-real-time-datas-unifying).
-
-EMC is building Streaming Storage using open source.
+EMC is building Pravega open source.
 
 ![pravega high level architecture](https://github.com/emccode/pravega/raw/master/doc/img/pravega.arch.png)
 
-A Streaming Client Java library is provided for building client-side applications such as analytics applications using Flink, Kafka applications using a bespoke Kafka-compliant API and other applications such as a TSDB.
+A Pravega Client library in Java is provided for building client-side applications such as analytics applications using Flink, Kafka applications using a bespoke Kafka-compliant API and other applications such as a TSDB.
 
-The Streaming Storage Service itself provides a data plane API (Pravega Node) for publishing and consuming Streams as well as a control plane API (Stream Controller) for creating and updating Streams.
+The Pravega Service itself provides a data plane API for publishing and consuming Streams as well as a control plane API (Stream Controller) for creating and updating Streams.
 
 We optimize the way Stream data is stored by combining and tiering two different types of storage: Tier 1 storage (low latency) and Tier 2 storage (highly scalable, cheap, high throughput).
 
 Software Deployment
 ===================
 
-The following is a representation of the software deployed in a Streaming Storage system:
+The following is a representation of the software deployed in Pravega:
 
 ![pravega deployment architecture](https://github.com/emccode/pravega/raw/master/doc/img/deployment.arch.png)
 
-Streaming Storage is a distributed system deployed to a cluster.  Client applications are deployed with a Streaming Client library containing the client-side implementation of the Streaming Storage API. 
+Pravega is a distributed system deployed to a cluster. The client library manages the interaction between client code and the Pravega service via TCP sockets and a wire protocol.
 
-The Streaming Client library manages the interaction between client code and the Streaming Storage system via TCP sockets and a wire protocol.
+A Pravega cluster is comprised of a set of Pravega Nodes, a cluster of Stream Controllers and a Zookeeper cluster.  To persist data there is a Tier-1 Storage System (Twitter's Distributed Log and Apache BookKeeper) and a Tier 2 Storage system (usually HDFS or similar). Storage may be co-deployed on the same hardware or it may be deployed remotely.
 
-The server side consists of one or more Streaming Storage Clusters deployed into a data center. A Streaming Storage Cluster is comprised of a set of Pravega Nodes, a cluster of Stream Controllers and a Zookeeper cluster.  Also associated with the Streaming Storage Cluster are a Tier-1 Storage System (Twitter's Distributed Log and Apache BookKeeper) and a Tier 2 Storage system (usually HDFS or similar kind).  Tier-2 Storage may be co-deployed on the same hardware or it may be deployed remotely.
-
-A Stream Controller manages the control plane of the system, keeping information about which Streams exist in the system, how many Segments there are per Stream etc.  A Stream Controller provides an API to create Streams and other control plane operations.  Streaming Storage cluster state is maintained in a combination of Zookeeper and Tier-2; the Stream Controller itself is essentially stateless.
-
-Stream Controllers are organized into a quorum of an odd number of instances.  One Stream Controller is the “leader” that processes requests from clients; other instances are passive followers. 
+The Stream Controller service manages the control plane of the system, keeping information about which Streams exist in the system, how many Segments there are per Stream etc.  The Stream Controller service provides an API to create Streams and other control plane operations.  State is maintained in a combination of Zookeeper and Tier-2 storage; the Stream Controller process is stateless.
 
 Key Concepts
 ============
 
-The following is a description of the key concepts in Streaming Storage.
+The following is a description of the key concepts in Pravega.
 
 Stream, Events and Segments
 ---------------------------
