@@ -1,4 +1,4 @@
-## Pravega ##
+# Pravega #
 Pravega is a distributed storage service offering a new storage abstraction called a Stream
 
 ### **Durable**
@@ -22,7 +22,7 @@ Pravega self-detects failures and self-recovers from these cases, ensuring conti
 ### **Global**
 Pravega replicates streams globally, enabling allowing producers and consumers access streams across the globe and fail over among sites for high availability in the event of site wide disaster.
 
-##Getting Started##
+#Getting Started#
 - [[About Pravega|About-Pravega]]
 - [[Pravega Concepts|Pravega-Concepts]]
 - [[Comparing with Kafka|Comparing-with-Apache-Kafka]]
