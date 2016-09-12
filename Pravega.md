@@ -1,4 +1,4 @@
-# Pravega #
+# What is Pravega #
 Pravega is a distributed storage service offering a new storage abstraction called a Stream
 
 ### **Durable**
