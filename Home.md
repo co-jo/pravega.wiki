@@ -1,4 +1,4 @@
-Pravega is a distributed storage service offering a new storage abstraction called a Stream
+**Pravega** is a distributed storage service offering a new storage abstraction called a Stream
 
 ### **Durable**
 Data is replicated and persisted to disk before being acknowledged.
