@@ -74,7 +74,7 @@ Each Segment Container needs to keep per-segment metadata, which it uses to keep
 -   **IsMerged**: whether this Segment has been merged into another one (but this has not yet been persisted in Tier-2 Storage). This only applies for Transactions. Once the merger is persisted into Tier-2, the Transaction Segment does not exist anymore (so _IsDeleted_ will become true).
 -   **IsDeleted:** whether the Segment is deleted or has recently been merged into another Segment. This only applies for recently deleted Segments, and not for Segments that never existed.
 
-The following is **always** true for any Segment:  ***Storage Length** <= **Durable Log Offset**.
+The following is **always** true for any Segment:  **Storage Length** <= **Durable Log Offset**.
 
 #### Log Operations
 
