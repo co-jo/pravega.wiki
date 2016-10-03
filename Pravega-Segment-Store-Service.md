@@ -86,7 +86,7 @@ Every Log Operation has the following elements:
 These are the various types of Log Operations: 
 -   **Storage Operations** represent operations that need to be applied to the underlying Tier-2 Storage:
  -   **StreamSegmentAppendOperation**: Represents an Append to a particular Segment.
- -   **CachedStreamSegmentAppendOperation**: Same as _StreamSegmentAppendOperation__, but this is for internal use (instead of having an actual data payload, it points to a location in the cache from where the data can be retrieved).
+ -   **CachedStreamSegmentAppendOperation**: Same as _StreamSegmentAppendOperation_, but this is for internal use (instead of having an actual data payload, it points to a location in the cache from where the data can be retrieved).
  -   **StreamSegmentSealOperation**: When processed, it sets a flag in the in-memory metadata that no more appends can be received. When the _Storage Writer_ processes it, it marks the Segment as read-only in Tier-2 Storage.
  -   **MergeTransactionOperation**: Indicates that a Transaction is to be merged into its parent Segment.
 -   **Metadata Operations** are auxiliary operations that indicate a change to the Container Metadata. They can be the result of an external operation (we received an request for a Segment we never knew about before, so we must assign a unique Id to it) or to snapshot the entire Metadata (which helps with recovery and cleaning up Tier-1 Storage). The purpose of the _Metadata Operations_ is to reduce the amount of time needed for failover recovery (when needed):
@@ -96,7 +96,6 @@ These are the various types of Log Operations:
 
 
 #### Durable Log
-
 
 A Durable Log can be regarded as a replicated transaction log. It is made of an ordered collection of [Log Entries](#log-entry), where each entry represents an operation that the StreamContainer received and acknowledged to the client, as well as some identifying metadata. In the Pravega, the Durable Log is made of a few components, each serving a very well defined purpose.
 
