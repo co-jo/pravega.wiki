@@ -1,108 +1,25 @@
--   [Introduction](#introduction)
-    -   [Motivation](#motivation)
-    -   [Fundamental Requirements for a Stream Processing Storage System](#fundamental-requirements-for-a-stream-processing-storage-system)
-    -   [Terminology](#terminology)
--   [Architecture](#architecture)
-    -   [System Diagram](#system-diagram)
-    -   [Node Affinity](#node-affinity)
--   [Components](#components)
-    -   [StreamContainers](#streamcontainers)
-        -   [StreamContainer Metadata](#streamcontainer-metadata)
-            -   [StreamContainer-Wide Metadata](#streamcontainer-wide-metadata)
-            -   [Per-Stream Metadata](#per-streametadata)
-        -   [Log Entries](#log-entries)
-    -   [Thread Model](#thread-model)
-    -   [Durable Log](#durable-log)
-        -   [Replicated Transaction Log Queue](#replicated-transaction-log-queue)
-        -   [In-Memory Transaction Log](#in-memory-transaction-log)
-        -   [Replicated Transaction Log](#replicated-transaction-log)
-            -   [Apache BookKeeper](#apache-Bookkeeper)
-            -   [Twitter DistributedLog](#twitter-distributedlog)
-        -   [Durable Log API](#durable-log-api)
-    -   [Read Index](#read-index)
-    -   [Cache](#cache)
-    -   [Log Writer](#log-writer)
-    -   [Pravega Node](#pravega-node)
--   [Pravega Node Organization](#pravega-node-organization)
-    -   [Infrastructure](#infrastructure)
-    -   [Membership](#membership)
-    -   [Leadership Management](#leadership-management)
-        -   [Streaming Coordinator](#streaming-coordinator)
-        -   [Pravega Node Participation](#pravega-node-participation)
-        -   [StreamContainer Manager](#stream-container-manager)
-        -   [Cluster Organization API](#cluster-organization-api)
-    -   [Replicated Transaction Log Data Recovery](#replicated-transaction-log-data-recovery)
-    -   [StreamContainer Recovery](#streamcontainer-recovery)
--   [Pravega API](#pravega-api)
-    -   [Batches/Transactions](#batchestransactions)
-    -   [Streaming Client](#streaming-client)
-    -   [Wire Protocol](#wire-protocol)
--   [Data Flow](#data-flow)
-    -   [Streaming Client to Pravega Nodes](#streaming-client-to-streaming-service-nodes)
-    -   [Pravega Appends](#pravega-appends)
-    -   [Pravega Reads](#pravega-reads)
-    -   [Pravega Seal Stream](#pravega-seal-stream)
-    -   [Pravega Merge Batch](#pravega-merge-batch)
+The Pravega Segment Store Service is a subsystem that lies at the heart of the entire Pravega deployment. It is the main access point for managing Stream Segments, providing the ability to create, delete, append to, etc. to them. The Pravega Client communicates with the Pravega Stream Controller to figure out which Segments need to be used (for a Stream), and both the Stream Controller and the Client deal with the Segment Store Service to actually operate on them.
 
-This document is describing part of a larger system. Specifically the "Log Service", which Pravega uses internally to store streams. 
+The basic idea behind the Segment Store Service is that it buffers incoming data in a very fast and durable medium (Tier 1), and syncs it to a high-throughput (but not necessarily low latency) system (Tier 2) in the background, while aggregating multiple operations to a Segment into a single one.
 
-![Layers](https://github.com/emccode/pravega/blob/master/doc/img/LayerCake.png)
-TODO: This diagram is to be updated.
+The Pravega Segment Store Service can provide the following guarantees:
+- Stream Segments that are unlimited in length, with append-only semantics, yet supporting arbitrary-offset reads.
+- No throughput degradation when performing small appends, regardless of the performance of the underlying Tier-2 storage system.
+- Multiple concurrent writers to the same Segment.
+ - Order is guaranteed within the context of a single writer, but appends from multiple concurrent writers will be added in the order in which they were received (appends are atomic; no interleaving is done).
+- Reading and writing data from a Segment concurrently with relatively low latency between writing and reading
 
-A description of the distributed log is [here](https://blog.twitter.com/2015/building-distributedlog-twitter-s-high-performance-replicated-log-service). It's Github will eventually be [here](https://github.com/twitter/distributedlog).
-Here are the homepages for Flink, BookKeeper, kafka and [zookeeper](https://zookeeper.apache.org/).
-
-Introduction
-============
-
-Pravega is a service that can process append-only writes and arbitrary reads with high throughput and low latency. 
-
-The basic idea behind it is that it buffers incoming data in a very fast and durable medium, and syncs it to a high-throughput (but not necessarily low latency) system in the background, while aggregating multiple operations to a file into a single one.
-
-Motivation
-----------
-
-We want to have a service that supports:
-
--   Streams of data essentially unlimited in length
-    -   Reading and appending data only - Updates or writes at an offset are non-goals
--   No throughput degradation when performing small appends
--   Multiple concurrent writers to the same stream of data
--   Reading and writing data from a stream concurrently with relatively low latency between writing and reading
-
-Object stores do not support these three characteristics out of the box. Our goal is to build a system that scales horizontally with these features using an object store for aggregated data.
-
-In order to improve performance as much as possible, we need to avoid doing as many slow write operations as possible. Slowness in object stores is mainly due to the fact that, for each IO operation, a number of steps need to be performed within the system to ensure the operation succeeded. This includes several table lookups, updates, as well as actually writing data to disk. While thoroughly optimized, all these operations (because they need to be serialized), add up to a lot of latency, especially on heavily used systems.
-
-While it might be possible to integrate the Streaming within an object store to improve the its performance for small appends, that is not the goal of the project. Instead our goal is to support running high performance analytics on our platform. Specifically including open source projects such as Apache Flink. To this end we want to only depend on published APIs. As such the Pravega will live on its own.
-
-Fundamental Requirements for a Stream Processing Storage System
----------------------------------------------------------------
-
--   **High-Throughput***:* Stream processing systems are used in widely varying applications such as operational metrics pipelines to log aggregation to website activity tracking to reacting to high priority events. Most of these applications require a storage system that supports high throughput ingestion that scales elastically. Ideally it should match the throughput of the underlying storage system.
--   **Low latency**: For most write operations, and for reading recently written or heavily accessed files, storage.
--   **Persistent and Durable***:* Real business value can be derived from the streamed data, so data loss should never occur.
--   **Strong consistency:** Data, once written, should be immutable and never change or go missing, even in the presence of failures.
--   **Real-time***:* Streamed data should be available to the consumers in near real time. By possibly employing a write-through cache, the service should allow the consumers to read the tail of the stream with very low latency and without reads from storage.
--   **No scalability limits***: *The only acceptable limits are on the throughput of a single stream.
-
-Terminology
------------
-
+# Terminology
 Throughout the rest of this document, we will use the following terminology:
+-   **Stream Segment** or **Segment**: A contiguous sequence of bytes. Similar to a file with no size limit.
+-   **Tier-2 storage** or **Permanent Storage**: The final resting place of the data.
+-   **Tier-1 storage**: Fast append storage, used for durably buffering incoming appends before distribution to Tier-2 Storage.
+-   **Pravega Segment Store Service** or **Segment Store**: The Service that this document describes. 
+-   **Transaction**: A sequence of appends that are related to a Segment, which, if persisted, would make up a contiguous range of bytes within it. This is used for ingesting very large records or for accumulating data that may or may not be persisted into the Segment (but its fate cannot be determined until later in the future).
 
--   **Stream**: A contiguous sequence of bytes. Similar to a file with no size limit.
--   **Permanent Storage (AKA Tier-2 storage)**: The final resting place of the data
--   **Tier-1 storage**: Fast append storage. (Distributed log in this case.)
--   **Pravega**: The Service that this document describes.
--   **Batch:** A sequence of appends that are related to a Stream, which, if persisted, would make up a contiguous range of bytes within it. This is used for ingesting very large records.
-
-Architecture
-============
-
-The Pravega is made up of the following components:
-
--   **Pravega Node**: a host running a Pravega process
+# Architecture
+The **Segment Store** is made up of the following components:
+- **Pravega Node**: a host running a Pravega Process
     -   **StreamContainer**: A logical grouping of Streams. Containers handle all operations for the streams that it owns.
     -   **Durable Log**: A Transaction Log that is used to serialize all incoming appends. For this project, we have chosen Apache BookKeeper as a backing implementation for that.
 -   **Streaming Client**: an API that can be used to communicate with the Pravega
