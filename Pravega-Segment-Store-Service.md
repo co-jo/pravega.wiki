@@ -1,21 +1,21 @@
-The Pravega Segment Store Service is a subsystem that lies at the heart of the entire Pravega deployment. It is the main access point for managing Stream Segments, providing the ability to create, delete, append to, etc. to them. The Pravega Client communicates with the Pravega Stream Controller to figure out which Segments need to be used (for a Stream), and both the Stream Controller and the Client deal with the Segment Store Service to actually operate on them.
+The Pravega Segment Store Service is a subsystem that lies at the heart of the entire Pravega deployment. It is the main access point for managing Stream Segments, providing the ability to create, delete and modify/access their contents. The Pravega Client communicates with the Pravega Stream Controller to figure out which Segments need to be used (for a Stream), and both the Stream Controller and the Client deal with the Segment Store Service to actually operate on them.
 
-The basic idea behind the Segment Store Service is that it buffers incoming data in a very fast and durable medium (Tier 1), and syncs it to a high-throughput (but not necessarily low latency) system (Tier 2) in the background, while aggregating multiple operations to a Segment into a single one.
+The basic idea behind the Segment Store Service is that it buffers incoming data in a very fast and durable append-only medium (Tier 1), and syncs it to a high-throughput (but not necessarily low latency) system (Tier 2) in the background, while aggregating multiple (smaller) operations to a Segment into a fewer (but larger) ones.
 
 The Pravega Segment Store Service can provide the following guarantees:
 - Stream Segments that are unlimited in length, with append-only semantics, yet supporting arbitrary-offset reads.
 - No throughput degradation when performing small appends, regardless of the performance of the underlying Tier-2 storage system.
 - Multiple concurrent writers to the same Segment.
- - Order is guaranteed within the context of a single writer, but appends from multiple concurrent writers will be added in the order in which they were received (appends are atomic; no interleaving is done).
-- Reading and writing data from a Segment concurrently with relatively low latency between writing and reading
+ - Order is guaranteed within the context of a single writer, but appends from multiple concurrent writers will be added in the order in which they were received (appends are atomic without interleaving their contents).
+- Writing to and reading from a Segment concurrently with relatively low latency between writing and reading.
 
 # Terminology
 Throughout the rest of this document, we will use the following terminology:
--   **Stream Segment** or **Segment**: A contiguous sequence of bytes. Similar to a file with no size limit. This is a part of a Stream, limited both temporally and laterally (by key). The scope of Streams and Stream Segments is beyond the purpose of this document.
--   **Tier-2 storage** or **Permanent Storage**: The final resting place of the data.
--   **Tier-1 storage**: Fast append storage, used for durably buffering incoming appends before distribution to Tier-2 Storage.
--   **Pravega Segment Store Service** or **Segment Store**: The Service that this document describes. 
--   **Transaction**: A sequence of appends that are related to a Segment, which, if persisted, would make up a contiguous range of bytes within it. This is used for ingesting very large records or for accumulating data that may or may not be persisted into the Segment (but its fate cannot be determined until later in the future).
+- **Stream Segment** or **Segment**: A contiguous sequence of bytes. Similar to a file with no size limit. This is a part of a Stream, limited both temporally and laterally (by key). The scope of Streams and mapping Stream Segments to such Streams is beyond the purpose of this document.
+- **Tier-2 storage** or **Permanent Storage**: The final resting place of the data.
+- **Tier-1 storage**: Fast append storage, used for durably buffering incoming appends before distribution to Tier-2 Storage.
+- **Pravega Segment Store Service** or **Segment Store**: The Service that this document describes. 
+- **Transaction**: A sequence of appends that are related to a Segment, which, if persisted, would make up a contiguous range of bytes within it. This is used for ingesting very large records or for accumulating data that may or may not be persisted into the Segment (but its fate cannot be determined until later in the future).
 
 # Architecture
 The **Segment Store** is made up of the following components:
@@ -43,51 +43,40 @@ In this example, we represent 3 nodes running a Pravega process on each. Each of
 # Components
 
 ## Segment Containers
-StreamContainers can be viewed as containers for streams. They are responsible for a disparate group of streams and process all IO operations on those streams. A StreamContainer:
--   Owns a [**Durable Log**](#durable-log). It writes every operation it receives to this log and acks back only when the log says it has been accepted.
--   Has a [**Read Index**](#read-index) (in-memory index of where data can be read from)
--   Has a [**Cache**](#cache) to improve read performance.
--   Has a [**Log Writer**](#log-writer) whose job is to process the durable log operations and apply them to Permanent Storage.
+Segment Containers are a logical grouping of Segments, and are responsible for all operations on those Segments within their span. A Segment Container is made of multiple sub-components:
+- **Segment Container Metadata**: A collection of Segment-specific metadata that describe the current state of each Segment (how much data in Tier-2, how much in Tier-1, whether it is sealed, etc.), as well as other misc info about each Container.
+- **Durable Log**: The Container writes every operation it receives to this log and acks back only when the log says it has been accepted and durably persisted..
+- **Read Index**: An in-memory index of where data can be read from. The Container delegates all read requests to it, and it is responsible for fetching the data from wherever it is currently located (Cache, Tier-1 Storage or Tier-2 Storage).
+- **Cache**: Used to store data for appends that exist in Tier-1 only (not yet in Tier-2), as well as blocks of data that support reads.
+- **Storage Writer**: Processes the durable log operations and applies them to Tier-2 storage (in the order in which they were received). This component is also the one that coalesces multiple operations together, for better back-end throughput.
 
-### StreamContainer Metadata
+### Segment Container Metadata
+The Segment Container Metadata is critical to the good functioning and synchronization of its components. This metadata is shared across all components and it comes at two levels: Container-wide Metadata and per-Segment Metadata. Each serves a different purpose and is described below.
 
-StreamContainer Metadata is critical to the good functioning and synchronization of its components. This metadata is shared across all components and it comes at two levels: StreamContainer-wide metadata and per-stream metadata. Each serves a different purpose and is described below.
+#### Container Metadata
+Each Segment Container needs to keep some general-purpose metadata that affects all operations inside the container:
 
-#### StreamContainer-Wide Metadata
+- **Operation Sequence Number**: The largest sequence number assigned by the _Durable Log_. Every time a new Operation is received and successfully processed by the _Durable Log_, this number is incremented (its value never decreases or otherwise roll back, even if an operation failed to be persisted).
+ - The Operation Sequence Number is guaranteed to be strict-monotonic increasing (no two Operations have the same value, and an Operation will always have a larger Sequence Number than all Operations before it).
+- **Online flag**: A value that indicates whether a Container is healthy. Sometimes, due to internal or external factors, a possible data corruption may be detected from which it is impossible to recover automatically. In such cases the container enters a hybrid On-Off state, where it is running, but will not process any operation, whether externally visible or in the background - doing so may actually lead to data loss.
+- **Restart Counter**: A value used to determine if we have a runaway Container. It is possible that Containers fail to start (due to a number of reasons), in which case the Stream Controller may have them infinitely bounce over a larger number of Nodes (making any sort of debugging very hard). Having a Poison/Restart Counter can help us prevent situations like this by taking a Container offline if it restart it too many times without success.
 
-Each StreamContainer needs to keep some StreamContainer-wide metadata that affects all operations inside the StreamContainer:
+#### Segment Metadata
+Each Segment Container needs to keep per-segment metadata, which it uses to keep track of the state of each segment as it processes operations for it. The metadata can be volatile (it can be fully rebuilt upon recovery) and contains the following properties for each segment that is currently in use:
 
--   **Sequence Number:** The largest sequence number assigned by the [Durable Log](#durable-log). Updates to the value are implicitly stored by the log. It is however needed to create a new ledger and is written to ZooKeeper on ledger creation. (Otherwise a host that fails after persisting all of its data and removing all of its ledgers would not know what sequence number to use upon recovery)
-    -   This value only need be persisted periodically (actual value can be recovered from [Durable Log](#durable-log)).
--   **Online flag**: some StreamContainers may become corrupted and should automatically take themselves offline (stop serving any requests or perform background tasks) until they are fixed. Such a state is needed in order to prevent data loss.
-    -   This value needs to be persisted every time it changes.
--   **Restart Counter**: used to determine if we have a runaway StreamContainer. It is possible that StreamContainers fail to start (due to a number of reasons), which could have ZooKeeper bounce them all over the place (since a start failure would imply giving up leadership). Having a Poison/Restart Counter can help us prevent situations like this by taking a StreamContainer offline if we tried to restart it too many times without success.
-    -   This value needs to be persisted every time it changes.
--   **Durable Log Metadata**: this is metadata that the Durable Log (or Replicated Transaction Log part) will use to figure out which ledgers it owns, etc.
-    -   This value needs to be persisted every time it changes.
--   **Stream Id to Name mapping**: metadata that maps Stream Ids to their names
-    -   This value should either be persisted every time it changes or it can be persisted periodically, provided we serialize the operations in the DurableLog (for recovery).
--   **Batch to Stream mapping**: metadata that maps Batches to their parent streams
-    -   This value should either be persisted every time it changes or it can be persisted periodically, provided we serialize the operations in the DurableLog (for recovery).
-
-#### Per-Stream Metadata
-
-Each StreamContainer needs to keep per-stream metadata, which will help it keep track of the state of each stream as it processes operations for it. The metadata can be volatile (it can be fully rebuilt upon recovery) and should contain at least the following properties for each stream with data uncommitted to permanent storage in the StreamContainer:
-
--   **Stream Name:** the name of the stream.
--   **Stream Id:** nternally assigned stream Id (unless we can retrieve it from Permanent Storage).
--   **Storage Offset** (Low Water Mark): the highest offset of the data in Permanent Storage.
--   **Durable Log Offset** (High Water Mark): the highest offset of the committed data in [Durable Log](#durable-log)
--   **Uncommitted Offset**: the highest offset of “in-flight” data (queued for committal in the Durable Log, but not yet acknowledged).
+-   **Name** the name of the Segment.
+-   **Id**: Internally assigned unique Segment Id. This is used to refer to Segments, which is preferred to the Name.
+-   **Storage Length**: the highest offset of the data that exists in Tier-2 Storage.
+-   **Durable Log Length**: the highest offset of the committed data in Tier-1 Storage.
 -   **Last Modified**: the timestamp of the last processed (and acknowledged) append.
--   **IsSealed:** whether the stream is closed for appends.
--   **IsDeleted:** whether the stream is deleted (this is needed if we receive a Delete operation or if we recovered, and upon recovery, the underlying stream has been deleted).
+-   **IsSealed:** whether the Segment is closed for appends (this value may not have been applied to Tier-2 Storage yet).
+-   **IsSealedInStorage**: whether the Segment is closed for appends (and this has been persisted in Tier-2 Storage).
+-   **IsMerged**: whether this Segment has been merged into another one (but this has not yet been persisted in Tier-2 Storage). This only applies for Transactions. Once the merger is persisted into Tier-2, the Transaction Segment does not exist anymore (so _IsDeleted_ will become true).
+-   **IsDeleted:** whether the Segment is deleted or has recently been merged into another Segment. This only applies for recently deleted Segments, and not for Segments that never existed.
 
-The following must **always** be true:
+The following is **always** true:  ***Storage Length <= Durable Log Offset**.
 
-                  Storage Offset &lt;= Durable Log Offset &lt;= Uncommitted Offset.
-
-### Log Entries
+### Log Operations
 
 A Log Entry is the basic unit that is enqueued in the [Durable Log](#durable-log). It does not represent an action, per se, but is the base for several serializable operations (we can serialize multiple types of operations, not just Appends).
 
