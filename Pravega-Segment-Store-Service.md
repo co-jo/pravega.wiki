@@ -97,7 +97,10 @@ These are the various types of Log Operations:
 
 #### Durable Log
 
-A Durable Log can be regarded as a replicated transaction log. It is made of an ordered collection of [Log Entries](#log-entry), where each entry represents an operation that the StreamContainer received and acknowledged to the client, as well as some identifying metadata. In the Pravega, the Durable Log is made of a few components, each serving a very well defined purpose.
+The Durable Log the central component that handles all Log Operations. All Operations (which are created by the Container) are added to the Durable Log, which processes them in the order in which they were received. 
+TODO: continue from here.
+
+can be regarded as a replicated transaction log. It is made of an ordered collection of [Log Entries](#log-entry), where each entry represents an operation that the StreamContainer received and acknowledged to the client, as well as some identifying metadata. In the Pravega, the Durable Log is made of a few components, each serving a very well defined purpose.
 
 ### Replicated Transaction Log Queue
 
