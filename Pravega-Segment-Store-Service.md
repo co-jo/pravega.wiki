@@ -11,7 +11,7 @@ The Pravega Segment Store Service can provide the following guarantees:
 
 # Terminology
 Throughout the rest of this document, we will use the following terminology:
--   **Stream Segment** or **Segment**: A contiguous sequence of bytes. Similar to a file with no size limit.
+-   **Stream Segment** or **Segment**: A contiguous sequence of bytes. Similar to a file with no size limit. This is a part of a Stream, limited both temporally and laterally (by key). The scope of Streams and Stream Segments is beyond the purpose of this document.
 -   **Tier-2 storage** or **Permanent Storage**: The final resting place of the data.
 -   **Tier-1 storage**: Fast append storage, used for durably buffering incoming appends before distribution to Tier-2 Storage.
 -   **Pravega Segment Store Service** or **Segment Store**: The Service that this document describes. 
@@ -19,44 +19,30 @@ Throughout the rest of this document, we will use the following terminology:
 
 # Architecture
 The **Segment Store** is made up of the following components:
-- **Pravega Node**: a host running a Pravega Process
-    -   **StreamContainer**: A logical grouping of Streams. Containers handle all operations for the streams that it owns.
-    -   **Durable Log**: A Transaction Log that is used to serialize all incoming appends. For this project, we have chosen Apache BookKeeper as a backing implementation for that.
--   **Streaming Client**: an API that can be used to communicate with the Pravega
+- **Pravega Node**: a host running a Pravega Process.
+- **Stream Segment Container** (or **Segment Container**): A logical grouping of Stream Segments. The mapping of Segments to Containers is deterministic and does not require any persistent store; Segments are mapped to Containers via a hash function (based on the Segment's name).
+- **Durable Data Log Adapter**: an abstraction layer for Tier-1 Storage.
+- **Storage Adapter**: an abstraction layer for Tier-2 Storage.
+- **Cache**: an abstraction layer for append data caching.
+- **Streaming Client**: an API that can be used to communicate with the Pravega Segment Store. 
 
-The Pravega Node store small writes by first writing to log on a fast storage (SSDs preferably) and immediately acking back to the client. They then can be aggregated into larger chunks and written in the background to permanent storage. Because the operations have already been ack-ed to the client, the data must be available for reads. So log's contents are held in ram.
+The **Segment Store** handles writes by first writing them to a log (Durable Data Log) on a fast storage (SSDs preferably) and immediately acking back to the client, after they have been persisted there. Subsequently, those writes are then aggregated into larger chunks and written in the background to Tier-2 storage. Data for appends that have been acknowledged (and are in Tier-1) but not yet in Tier-2 is stored in the Cache (in addition to Tier-1). Once such data has been written to Tier-2 Storage, it may or may not be kept in the Cache, depending on a number of factors, such as Cache utilization/pressure and access patterns.
 
-System Diagram
---------------
+More details about each component described above can be found in the **Components** section (below).
+
+## System Diagram
 
 ![System Diagram](https://github.com/emccode/pravega/blob/master/doc/img/system_diagram.png)
 
-In this example, we represent 3 nodes running a Pravega process on each. Each of these processes has multiple **StreamContainers** (1, 2, 3). 
--   StreamContainer 1 has Leader on Node 1 and Followers on Nodes 2 and 3 
--   StreamContainer 2 has Leader on Node 2 and Followers on Nodes 1 and 3
--   StreamContainer 3 Has Leader on Node 1 and Followers on Nodes 2 and 3
--   Only Leader StreamContainer are active (perform all operations). Followers sit idle until they become leaders.
+In this example, we represent 3 nodes running a Pravega process on each. Each of these processes has multiple **Segment Containers** (1, 2, 3). 
+-   Segment Container 1 has Leader on Node 1 and Followers on Nodes 2 and 3 
+-   Segment Container 2 has Leader on Node 2 and Followers on Nodes 1 and 3
+-   Segment Container 3 Has Leader on Node 1 and Followers on Nodes 2 and 3
+-   Only Leader Segment Containers are active (perform all operations). Followers sit idle until they become leaders.
 
-Node Affinity
--------------
+# Components
 
-In order to provide strong consistency. There needs to be a single leader for any given stream. All operations on that stream are routed to that node.
-
-This can be achieved in more or less the following manner:
-
--   **Streams are sharded** to a fixed number of StreamContainer via a sharding function (i.e., SHA). The number of StreamContainers can be set when the cluster is deployed based on the projected traffic (this could change afterwards, but support for that feature is not considered a must).
-    -   Sharding can be based on the Stream, so the same stream will always end up in the same StreamContainer
--   **StreamContainers are assigned** to nodes via ZooKeeper.
-    -   Each StreamContainer will have one Leader, which performs all operations, and two Followers, which do nothing, but will take over the duties when becoming leaders.
-    -   At any given time, exactly one Leader will exist for any given StreamContainer.
-    -   StreamContainers will be assigned to available nodes, and may be moved from time to time for load balancing. ZooKeeper can be used to orchestrate this.
-
-Components
-==========
-
-StreamContainers
-----------------
-
+## Segment Containers
 StreamContainers can be viewed as containers for streams. They are responsible for a disparate group of streams and process all IO operations on those streams. A StreamContainer:
 -   Owns a [**Durable Log**](#durable-log). It writes every operation it receives to this log and acks back only when the log says it has been accepted.
 -   Has a [**Read Index**](#read-index) (in-memory index of where data can be read from)
