@@ -74,40 +74,29 @@ Each Segment Container needs to keep per-segment metadata, which it uses to keep
 -   **IsMerged**: whether this Segment has been merged into another one (but this has not yet been persisted in Tier-2 Storage). This only applies for Transactions. Once the merger is persisted into Tier-2, the Transaction Segment does not exist anymore (so _IsDeleted_ will become true).
 -   **IsDeleted:** whether the Segment is deleted or has recently been merged into another Segment. This only applies for recently deleted Segments, and not for Segments that never existed.
 
-The following is **always** true:  ***Storage Length <= Durable Log Offset**.
+The following is **always** true for any Segment:  ***Storage Length** <= **Durable Log Offset**.
 
-### Log Operations
+#### Log Operations
 
-A Log Entry is the basic unit that is enqueued in the [Durable Log](#durable-log). It does not represent an action, per se, but is the base for several serializable operations (we can serialize multiple types of operations, not just Appends).
+A Log Operation is the basic unit that is enqueued in the _Durable Log_. It does not represent an action, per se, but is the base for several serializable operations (we can serialize multiple types of operations, not just Appends). Each Operation is the result of an external action (which denote the alteration of a Segment), or an internal trigger, such as Metadata maintenance operations.
 
-Each Log Entry has the following elements:
--   **Stream Id**: the unique id of the stream this entry pertains to.
--   **Sequence Number**: the unique sequence number assigned to this entry.
+Every Log Operation has the following elements:
+-   **Sequence Number**: the unique sequence number assigned to this entry (see more under _Container Metadata_).
 
-These are the supported log entries. 
--   Storage Operation Entries represent Log Entries that need to be applied to the underlying Permanent Storage:
-    -   **Stream Append** is the Log Entry used for Stream Appends.
-    -   **Stream Seal** represents a Stream Seal operation. When processed, it sets a flag in the in-memory metadata that no more appends can be received. When the [Log Writer](#log-writer) processes it, it executes a Stream Seal operation on the underlying storage
-    -   **Merge Batch** is the Log Entry used to merge a batch into its parent stream.
--   Metadata Operation Entries represent Log Entries that are used to recover un-persisted metadata (this avoids having to persist the entire metadata when needed - which adds latency on the hot path; it delays persisting until a background operation can do it).
-    -   **Stream Map** maps a Stream Id to a Stream Name.
-    -   **Stream Batch Map** maps a Batch to its parent Stream.
-    -   **Metadata Persisted** indicates that a Metadata Persist has occurred. This can be useful when recovering metadata - we know that everything up to this point has been persisted so no need to re-apply it (reapplying may actually revert metadata to a previous version, which is undesirable).
+These are the various types of Log Operations: 
+-   **Storage Operations** represent operations that need to be applied to the underlying Tier-2 Storage:
+ -   **StreamSegmentAppendOperation**: Represents an Append to a particular Segment.
+ -   **CachedStreamSegmentAppendOperation**: Same as _StreamSegmentAppendOperation__, but this is for internal use (instead of having an actual data payload, it points to a location in the cache from where the data can be retrieved).
+ -   **StreamSegmentSealOperation**: When processed, it sets a flag in the in-memory metadata that no more appends can be received. When the _Storage Writer_ processes it, it marks the Segment as read-only in Tier-2 Storage.
+ -   **MergeTransactionOperation**: Indicates that a Transaction is to be merged into its parent Segment.
+-   **Metadata Operations** are auxiliary operations that indicate a change to the Container Metadata. They can be the result of an external operation (we received an request for a Segment we never knew about before, so we must assign a unique Id to it) or to snapshot the entire Metadata (which helps with recovery and cleaning up Tier-1 Storage). The purpose of the _Metadata Operations_ is to reduce the amount of time needed for failover recovery (when needed):
+    -   **StreamSegmentMapOperation**: maps an Id to a Segment Name.
+    -   **TransactionMapOperation**: maps an Id to a Transaction and to its Parent Segment.
+    -   **Metadata Checkpoint** includes an entire snapshot of the Metadata. This can be useful when during recovery - this contains all metadata up to this point, which is a sufficient base for all operations after it.
 
-Thread Model
-------------
 
-The following goals are implicit in the design:
--   Multiple operations occur in parallel to each of the components of the system, even involving the same stream.
--   All modifications are versioned and have a defined order. Each read call reads from exactly one version. Each append or persist call increments the version.
+#### Durable Log
 
-To Achieve this:
--   All IO precedes in parallel and is preformed by dedicated pools.
--   Callbacks don't perform blocking operations. They simply update the in memory state or queue operations to be done.
--   Updates to the in memory representation of a stream are atomic and involve no IO.
-
-Durable Log
------------
 
 A Durable Log can be regarded as a replicated transaction log. It is made of an ordered collection of [Log Entries](#log-entry), where each entry represents an operation that the StreamContainer received and acknowledged to the client, as well as some identifying metadata. In the Pravega, the Durable Log is made of a few components, each serving a very well defined purpose.
 
