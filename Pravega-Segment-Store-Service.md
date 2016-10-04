@@ -76,7 +76,7 @@ Each Segment Container needs to keep per-segment metadata, which it uses to keep
 
 The following is **always** true for any Segment:  **Storage Length** <= **Durable Log Offset**.
 
-#### Log Operations
+### Log Operations
 
 A Log Operation is the basic unit that is enqueued in the _Durable Log_. It does not represent an action, per se, but is the base for several serializable operations (we can serialize multiple types of operations, not just Appends). Each Operation is the result of an external action (which denote the alteration of a Segment), or an internal trigger, such as Metadata maintenance operations.
 
@@ -94,11 +94,11 @@ These are the various types of Log Operations:
     -   **TransactionMapOperation**: maps an Id to a Transaction and to its Parent Segment.
     -   **Metadata Checkpoint** includes an entire snapshot of the Metadata. This can be useful when during recovery - this contains all metadata up to this point, which is a sufficient base for all operations after it.
 
-#### Durable Log
+### Durable Log
 
 The Durable Log is the central component that handles all Log Operations. All Operations (which are created by the Container) are added to the Durable Log, which processes them in the order in which they were received. It is made up of a few other components, all of which are working towards a single goal of processing all incoming operations as quickly as possible, without compromising data integrity.
 
-##### Information Flow in the Durable Log
+#### Information Flow in the Durable Log
 
 1. All received operations are added to an Operation Queue (the caller receives a Future which will be completed when the operation is durably persisted)
 2. The Operation Processor picks all operations currently available in the queue (if the queue is empty, it will wait until at least one Operation is added).
@@ -108,50 +108,36 @@ The Durable Log is the central component that handles all Log Operations. All Op
  3. Write the operations to a DataFrameBuilder, which serializes and packs the operations in DataFrames. Once a DataFrame is complete (full or no more operations to add), the DataFrameBuilder sends the DataFrame to the DurableDataLog. Note that an Operation may span multiple DataFrames - the goal is to make best use of the DurableDataLog throughput capacity by making writes as large as possible (but also taking into account that there may be a maximum size limit per write).
  4. When a DataFrame has been durably persisted in a DurableDataLog, the OperationProcessor post-processes all operations that were fully written so far (adds them to in-memory structures, updates indices, etc.) and completes the Futures associated with them.
 
-##### Truncation
+#### Truncation
 Based on supplied configuration, the _Durable Log_ auto-adds a special kind of operation, named _MetadataCheckpointOperation_. This operation, when processed by the _Operation Processor_, collects a snapshot of the entire _Container Metadata_ and serializes it to the _Durable Data Log_. This special Operation marks a **Truncation Point** - a place in the stream of _Log Operations_ where we can issue Truncate operations. It is very important that after every truncation, the first operation to be found in the log is a _MetadataCheckpointOperation_, because without the prior operations to reconstruct metadata, this is the only way to be able to process subsequent operations.
 
-##### Operation Processor
+#### Operation Processor
 The Operation Processor is a sub-component of the _Durable Log_ that deals with incoming _Log Operations_. Its purpose is to validate, persist, and update Metadata and other internal structures based on the contents of each operation.
 
-##### Operation Metadata Updater
+#### Operation Metadata Updater
 The Operation Metadata Updater is a sub-component of the _Durable Log_ that is responsible with validating operations based on the current state of the metadata, as well as update the Metadata after a successful committal of an operation. Internally it has various mechanisms to cope with failures, and it can rollback certain changes in failure situations.
 
-##### Durable Data Log
+#### Durable Data Log
 The Durable Data Log is an abstraction layer to an external component that provides append-only semantics. It is supposed to be a system which provides very fast appends to a log, that guarantees the durability and consistency of the written data. The read performance is not so much a factor, because we do not read directly from this component - we only read from it when we need to recover the contents of the _Durable Log_.
 
 As explained above, _Log Operations_ are serialized into Data Frames (with a single Operation able to span multiple such Frames if needed), and these Frames are then serialized as entries into this Durable Data Log. This is used only as a fail-safe, and we only need to read these Frames back if we need to perform recovery (in which case we need to deserialize all _Log Operations_ contained in them, in the same order in which they were received).
 
-##### In-Memory Operation Log
+#### In-Memory Operation Log
 The In-Memory Operation Log (ML) contains committed (and replicated) _Log Operations_ in the exact same order as they were added to the Durable Data Log. While the Durable Data Log contains a sequence of DataFrames (which contain serializations of Operations), the ML contains the actual Operations, which can be used throughout the Durable Log (and the _Storage Writer_).
 
 The ML is essentially a chain of _Log Operations_ ordered by the time when the Operation was received. We always add at one end, and we remove from the other. When we truncate the _Durable Data Log_ the ML is also truncated at the same location.
 
+### Read Index
+The Read Index helps the _Segment Container_ perform reads from streams at arbitrary offsets. While the _Durable Log_ records (and can only replay) data in the order in which it is received, the Read Index can access the data in a random fashion. The Read Index is made of multiple Segment Read Indices (one per live stream).
 
+The **Segment Read Index** (SRI) is a data structure that is used to serve reads from memory, as well as pull data from Tier-2 Storage and provide _Future Reads_ (tail reads). When a read request is received, the SRI returns a read iterator, that will return data as long as the read request parameters have not yet been satisfied. The iterator will either fetch data that is immediately available in memory, or request data from Tier-2 storage (and bring it to memory) or, if it reached the current end of the Segment, return a Future that will be completed when new data is added (thus providing tailing or future reads).
 
-Read Index
-----------
+### Cache
+The Cache is a component where all data (whether from new appends or that was pulled from Tier-2 storage) is stored. It is a key-value store, and both the _Read Index_ and any other consumer of _Durable Log_ operations (via its _read_ method) will be accessing it to fetch data. 
 
-The Read Index helps the StreamContainer perform random reads from streams at arbitrary offsets. While the Durable Log records (and replays) data in the order in which it is received, the Read Index can access the data in a random fashion. The Read Index is made of multiple Stream Read Indices (one per live stream).
+The Cache is defined as an abstraction layer, and currently there is only an in-memory implementation (via a HashMap) of it. In the future, we might consider replacing that with a memory-disk hybrid component, which will not be bound by the limitations of available memory.
 
-The **Stream Read Index** (SRI) is a data structure that is used to serve reads from memory (i.e., the “Read” operation will use this). Internally it should have an optimized data structure that allows very fast additions (O(1)) and fast reads (O(log*n*) or better – *n* is number of entries).
-
-The SRI mostly cares about Stream Append Entries and not necessarily Stream Seal or Merge Batch. After further design is done, we might decide to have it process those too, in order to properly serve its purpose (i.e., Merge Batch may be used to redirect reads to different streams (batches) for certain offsets).
-
-The SRI should allow the following operations:
-
--   **Update Entries: **Adds (or replaces) one or more items in a specified Stream Read Index. In the case of append this may be a pointer to a Stream Append Entry in the MTL, or when data is written to permanent storage, multiple values may be replaced with a pointer into the storage system.
--   **Read** (Stream Id, Offset, Length): This will return a set of pointers for where the data is located, either in the MTL or an indication that the data may be in permanent storage.
-
-
-Cache
------
-
-To speed up reads from permanent storage, there is a cache component. It may provide storage for recently written items that the server anticipates will be read soon, data that was recently read, or read-ahead for various readers connected to the host.
-
-The Cache can implement eviction policies tuned for stream behavior.
-
-Log Writer
+### Storage Writer
 ----------------
 
 The Pravega is by no means the final resting place of the data. The Tier-2 Storage is where we want data to be in the long term and the Pravega is only used to store a very short tail-end of it, enough to make appends fast and aggregate them into bigger chunks for committal to Permanent Storage. In order to perform this, it needs a Log Synchronizer that reads data from the Durable Log, aggregates it, and sends it to Permanent Storage in larger groups.
