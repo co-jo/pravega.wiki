@@ -202,8 +202,6 @@ Here are a few examples on how data flows inside the Pravega Segment Store Servi
     1.  **Success**: Append Operation is added to the _Read Index_ and any Future reads for the Segment are activated, if they meet the trigger criteria.
     2.  **Failure**: The call is failed with an appropriate error code.
 
-![Stream Container](https://github.com/emccode/pravega/blob/master/doc/img/stream.container.3.png)
-
 ## Reads
 
 1.  Segment Store receives read request with **Segment Name**, **Read Offset**, **Max-Length**.
@@ -212,10 +210,7 @@ Here are a few examples on how data flows inside the Pravega Segment Store Servi
 4.  Segment Container verifies that the Segment belongs to that Container and that it actually exists. If not, it returns an appropriate error code to the client.
 5.  Segment Container delegates the request to its _Read Index_, which processes the read as described in the _Read Index_ section.
 
-![](https://github.com/emccode/pravega/blob/master/doc/img/stream.container.4.png)
-
 ## Seal Segment
------------------------------
 
 1.  Segment Store receives read request with **Segment Name**.
 2.  Segment Store determines the ContainerId for the given Segment and verifies if it is Leader for given Segment Container. If not, it returns an appropriate error code.
@@ -227,7 +222,7 @@ Here are a few examples on how data flows inside the Pravega Segment Store Servi
 6.  Returns the length of the stream (from metadata) to the caller.
 
 ## Merge Transaction
------------------------------
+
 1.  Segment Store receives read request with **Transaction Name**.
 2.  Segment Store determines the ContainerId for the given Transaction and verifies if it is Leader for given Segment Container. If not, it returns an appropriate error code.
 3.  Segment Store delegates request to the Segment Container instance.
