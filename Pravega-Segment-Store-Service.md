@@ -169,72 +169,71 @@ Each instance of a _Pravega Segment Store Service_ will need a Segment Container
 - When it receives a notification that it needs to stop a _Segment Container_ for a particular Container Id, it initiates the process of shutting it down. It does not notify the requesting client of success until the operation completes without error.
 - If the _Segment Container_ shuts down unexpectedly (whether during Start, or during its normal operation), it will not attempt to restart it locally; instead it will notify the Stream Controller Client of the fact.
 
+# Storage Abstractions
+The _Segment Store_ was not designed with particular implementations for Tier-1 or Tier-2 in mind. Instead, both Tier-1 and Tier-2 have been abstracted out in simple, well-defined interfaces, which can be implemented against any standard filesystem (Tier-2) or append-only log system (Tier-1). 
+
+Possible candidates for Tier-1 storage:
+- Apache BookKeeper
+- Twitter DistributedLog
+- Non-durable, non-replicated solutions:
+ - Local Filesystem (Single node deployment only - Pravega becomes a semi-durable buffer for Tier-2 storage; data loss is unavoidable and unrecoverable from in the case of complete node failure)
+ - In-Memory (Single node deployment only - Pravega becomes a volatile buffer for Tier-2 storage; data loss is unavoidable and unrecoverable from in the case of process crash or system restart).
+
+Possible candidates for Tier-2 storage:
+- HDFS
+- S2 (+ext)
+- NFS (but not really desired)
+- Non-durable, non-replicated solutions:
+ - Local Filesystem (Single node deployment only; data loss is unavoidable and unrecoverable from in the case of complete node failure)
+ - In-Memory (Single node deployment only - limited usefulness; data loss is unavoidable and unrecoverable from in the case of process crash or system restart) 
+
 # Data Flow
 Here are a few examples on how data flows inside the Pravega Segment Store Service.
 
 ## Appends
 
-1.  Node receives append request with params: *Stream Id/Name*, *StreamContainer Id* and *Payload*.
-2.  Node verifies if it is Leader for given StreamContainer. If not, it returns an appropriate error code to client.
-3.  Node delegates request to StreamContainer instance.
-4.  StreamContainer verifies that the Stream belongs to the StreamContainer. If not, it returns an appropriate error code to the client.StreamContainer verifies that the Stream exists by checking Stream Metadata and raises an exception if not.
-    1.  This may involve a round-trip to Permanent Storage if the object is not already known.
-5.  StreamContainer creates a Write Entry for the append
-6.  StreamContainer sends Write Entry to the Durable Log with a callback for operation completion.
-7.  Durable Log atomically assigns Write Entry offset based on *StreamMetadata.UncommittedLength* and updates the *StreamMetadata.UncommittedLength* by the length of the payload.
-8.  Durable Log takes the Write Entry and processes it according to the algorithm described in the Sections "Appends" and "Replicated Transaction Log Queue Processor"
-9.  Upon completion:
-    1.  **Success**: Entry is added to the Read Index and any Long-Poll reads for the object are activated, if they meet the trigger criteria.
-    2.  **Failure**: The call is failed. If multiple pending appends for the same object were queued, those will need to be failed too.
+1.  Segment Store receives append request with params: **Segment Name**, **Payload** and **AppendContext** .
+2.  Segment Store determines the ContainerId for the given Segment and verifies if it is Leader for given Segment Container. If not, it returns an appropriate error code.
+3.  Segment Store delegates request to the Segment Container instance.
+4.  Segment Container verifies that the Segment belongs to the Segment Container and that the Segment actually exists. If not, it returns an appropriate error code.
+5.  Segment Container creates a _StreamSegmentAppendOperation_ with the input data and sends it to the _Durable Log_.
+6.  _Durable Log_ takes the Append Operation and processes it according to the algorithm described in the _Durable Log_ section.
+7.  Upon completion:
+    1.  **Success**: Append Operation is added to the _Read Index_ and any Future reads for the Segment are activated, if they meet the trigger criteria.
+    2.  **Failure**: The call is failed with an appropriate error code.
 
 ![Stream Container](https://github.com/emccode/pravega/blob/master/doc/img/stream.container.3.png)
 
 ## Reads
 
-1.  Node receives read request with *Stream Id/Name*, *StreamContainer Id*, *Read Offset*, *Max-Length*.
-2.  Node verifies if it is Leader for given StreamContainer. If not, returns an appropriate error code to client.
-3.  Node delegates request to StreamContainer instance.
-4.  StreamContainer verifies that the Stream belongs to the StreamContainer. If not, it returns an appropriate error code to the client.
-5.  StreamContainer verifies that the Stream exists by checking Stream Metadata and raises an exception if not.
-    1.  This may involve a round-trip to Permanent Storage if the object is not already known.
-6.  If (*Read Offset* + *Min-Count*) &lt;= *StreamMetadata.DurableLogOffset*
-    1.  StreamContainer issues request to Read Index
-    2.  Read Index processes request following the steps described in the section "Reads".
-    3.  If Read Index indicates it has all the data, is is simply returned, and the next steps are not executed.
-    4.  If Read Index indicates it doesn’t have all the data, additional read request(s) will be issued to the Cache to request the data.
-    5.  If not all the data requested is available in the Cache, additional read request(s) will be issues to the Permanent Storage to retrieve the missing data.
-    6.  The retrieved data will be put into the Cache.
-    7.  The final response will be assembled based on entries from the Read Index and Cache.
-7.  If (*Read Offset* + *Min-Count*) &gt; *StreamMetadata.DurableLogOffset* (we are requesting data from the future)
-    1.  StreamContainer adds request to a queue of long-poll reads.
-    2.  A background process, triggered by appends to the object, will activate a dormant long-poll read request if the trigger condition is met (Read Offset + *Min-Count &lt;= StreamMetadata.DurableLogOffset*).
-    3.  Once triggered, step 7 is executed.
+1.  Segment Store receives read request with **Segment Name**, **Read Offset**, **Max-Length**.
+2.  Segment Store determines the ContainerId for the given Segment and verifies if it is Leader for given Segment Container. If not, it returns an appropriate error code.
+3.  Segment Store delegates request to the Segment Container instance.
+4.  Segment Container verifies that the Segment belongs to that Container and that it actually exists. If not, it returns an appropriate error code to the client.
+5.  Segment Container delegates the request to its _Read Index_, which processes the read as described in the _Read Index_ section.
 
 ![](https://github.com/emccode/pravega/blob/master/doc/img/stream.container.4.png)
 
 ## Seal Segment
 -----------------------------
 
-1.  Node receives read request with *Stream Id/Name*, *StreamContainer Id*.
-2.  Node verifies if it is Leader for given StreamContainer. If not, returns an appropriate error code to client.
-3.  Node delegates request to StreamContainer instance.
-4.  StreamContainer verifies that the Stream belongs to the StreamContainer. If not, it returns an appropriate error code to the client.
-5.  StreamContainer creates a new Stream Seal Entry and enqueues it into the Durable Log.
+1.  Segment Store receives read request with **Segment Name**.
+2.  Segment Store determines the ContainerId for the given Segment and verifies if it is Leader for given Segment Container. If not, it returns an appropriate error code.
+3.  Segment Store delegates request to the Segment Container instance.
+4.  Segment Container verifies that the Segment belongs to that Container and that it actually exists. If not, it returns an appropriate error code to the client.
+5.  Segment Container creates a new **StreamSegmentSealOperation** and adds it into the Durable Log.
     1.  Durable Log takes the Stream Seal Entry and processes it internally, but does not wait for the operation to be actually completed (it only waits for the op to be serialized into the RTL).
-6.  StreamContainer updates the Stream Metadata for the given stream indicating that the it is sealed (after this, no more appends are accepted).
-    1.  This sequence of events needs to be carefully implemented: we want to make sure that no race conditions will cause appends (for the same stream) to be accepted right after we sealed it. Perhaps this will be better implemented in the Append path (TBD).
-7.  Returns the length of the stream (from metadata) to the caller.
+    2. The Segment Metadata for the given segment is updated to reflect the _Seal_ status (after this, no more appends are accepted).
+6.  Returns the length of the stream (from metadata) to the caller.
 
 ## Merge Transaction
 -----------------------------
-1.  Node receives read request with *Batch Id*, *StreamContainer Id*.
-2.  Node verifies if it is Leader for given StreamContainer. If not, returns an appropriate error code to client.
-3.  Node delegates request to StreamContainer instance.
-4.  StreamContainer verifies that the Batch belongs to the StreamContainer. If not, it returns an appropriate error code to the client.
-5.  StreamContainer verifies the Batch is eligible for merging (TBD what the requirements are).
-6.  StreamContainer seals the Batch (see [Seal Stream](#pravega-seal-stream) above).
-7.  StreamContainer creates a new Merge Batch Entry and enqueues it into the Durable Log.
-    1.  Durable Log takes the Merge Batch Entry and processes it internally, but does not wait for the operation to be actually completed (it only waits for the op to be serialized into the RTL).
-8.  StreamContainer updates the Stream Metadata for the given stream indicating that the batch has been added (pretty much incrementing some offsets).
-    1.  This sequence of events needs to be carefully implemented: we want to make sure that concurrent appends (with this operation) will not cause mismatches between the append offsets and the batch itself.
-9.  Returns the length of the stream + batch (from metadata) to the caller.
+1.  Segment Store receives read request with **Transaction Name**.
+2.  Segment Store determines the ContainerId for the given Transaction and verifies if it is Leader for given Segment Container. If not, it returns an appropriate error code.
+3.  Segment Store delegates request to the Segment Container instance.
+4.  Segment Container verifies that the Transaction belongs to the SegmentContainer and that it actually exists. If not, it returns an appropriate error code to the client.
+5.  Segment Container creates a **MergeTransactionOperation** and adds it to the _Durable Log_.
+6.  _Durable Log_ processes the operation as described in the _Durable Log_ section above.
+ 1.  After completion, the Metadata for the Transaction Segment is marked as 'Merged' (no further direct access to it), and the Metadata for the Parent Segment is updated as well to reflect the new length.
+ 2. The _Read Index_ will also be updated with the information about the merger.
+7.  Returns the length of the stream + batch (from metadata) to the caller.
