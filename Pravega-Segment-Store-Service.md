@@ -94,94 +94,40 @@ These are the various types of Log Operations:
     -   **TransactionMapOperation**: maps an Id to a Transaction and to its Parent Segment.
     -   **Metadata Checkpoint** includes an entire snapshot of the Metadata. This can be useful when during recovery - this contains all metadata up to this point, which is a sufficient base for all operations after it.
 
-
 #### Durable Log
 
-The Durable Log the central component that handles all Log Operations. All Operations (which are created by the Container) are added to the Durable Log, which processes them in the order in which they were received. 
-TODO: continue from here.
+The Durable Log is the central component that handles all Log Operations. All Operations (which are created by the Container) are added to the Durable Log, which processes them in the order in which they were received. It is made up of a few other components, all of which are working towards a single goal of processing all incoming operations as quickly as possible, without compromising data integrity.
 
-can be regarded as a replicated transaction log. It is made of an ordered collection of [Log Entries](#log-entry), where each entry represents an operation that the StreamContainer received and acknowledged to the client, as well as some identifying metadata. In the Pravega, the Durable Log is made of a few components, each serving a very well defined purpose.
+##### Information Flow in the Durable Log
 
-### Replicated Transaction Log Queue
+1. All received operations are added to an Operation Queue (the caller receives a Future which will be completed when the operation is durably persisted)
+2. The Operation Processor picks all operations currently available in the queue (if the queue is empty, it will wait until at least one Operation is added).
+3. The Operation Processor runs as a continuous loop (in a background thread), and has four main stages.
+ 1. Dequeue all outstanding Operations from the Operation Queue (described above)
+ 2. Pre-process the Operations (validate that they are correct and would not cause undesired behavior, assign offsets (where needed), assign _Operation Sequence Numbers_, etc.)
+ 3. Write the operations to a DataFrameBuilder, which serializes and packs the operations in DataFrames. Once a DataFrame is complete (full or no more operations to add), the DataFrameBuilder sends the DataFrame to the DurableDataLog. Note that an Operation may span multiple DataFrames - the goal is to make best use of the DurableDataLog throughput capacity by making writes as large as possible (but also taking into account that there may be a maximum size limit per write).
+ 4. When a DataFrame has been durably persisted in a DurableDataLog, the OperationProcessor post-processes all operations that were fully written so far (adds them to in-memory structures, updates indices, etc.) and completes the Futures associated with them.
 
-When Log Entries come into the [Durable Log](#durable-log) they are first assigned an Operation Sequence Number.  This is a strictly monotonically increasing number that assigns an order for all operations in a StreamContainer. (To preserve this property the value must be persisted (or recovered) across crashes or leadership changes.) Then entries are queued in order to be written to the [Replicated Transaction Log](#replicated-transaction-log). The order of the queue is the same as the order of the sequence number.
+##### Truncation
+Based on supplied configuration, the _Durable Log_ auto-adds a special kind of operation, named _MetadataCheckpointOperation_. This operation, when processed by the _Operation Processor_, collects a snapshot of the entire _Container Metadata_ and serializes it to the _Durable Data Log_. This special Operation marks a **Truncation Point** - a place in the stream of _Log Operations_ where we can issue Truncate operations. It is very important that after every truncation, the first operation to be found in the log is a _MetadataCheckpointOperation_, because without the prior operations to reconstruct metadata, this is the only way to be able to process subsequent operations.
 
-From the queue they are written to the [Replicated Transaction Log](#replicated-transaction-log). Once that is complete they are placed into the In-Memory transaction log and whatever callback is associated with them is invoked.
+##### Operation Processor
+The Operation Processor is a sub-component of the _Durable Log_ that deals with incoming _Log Operations_. Its purpose is to validate, persist, and update Metadata and other internal structures based on the contents of each operation.
 
-### In-Memory Transaction Log
+##### Operation Metadata Updater
+The Operation Metadata Updater is a sub-component of the _Durable Log_ that is responsible with validating operations based on the current state of the metadata, as well as update the Metadata after a successful committal of an operation. Internally it has various mechanisms to cope with failures, and it can rollback certain changes in failure situations.
 
-The In-Memory Transaction Log (MTL) contains committed (and replicated) [Log Entries](#log-entry) exactly the same as the [Replicated Transaction Log](#replicated-transaction-log) (RTL).
+##### Durable Data Log
+The Durable Data Log is an abstraction layer to an external component that provides append-only semantics. It is supposed to be a system which provides very fast appends to a log, that guarantees the durability and consistency of the written data. The read performance is not so much a factor, because we do not read directly from this component - we only read from it when we need to recover the contents of the _Durable Log_.
 
-The MTL can be viewed as a chain of [Log Entries](#log-entry) ordered by the time when the [Log Entry](#log-entry) was received. We always add at one end, and we remove from the other. It contains [Log Entries](#log-entry) from all the objects that the [Durable Log](#durable-log)’s StreamContainer owns, and it does not group by stream.
+As explained above, _Log Operations_ are serialized into Data Frames (with a single Operation able to span multiple such Frames if needed), and these Frames are then serialized as entries into this Durable Data Log. This is used only as a fail-safe, and we only need to read these Frames back if we need to perform recovery (in which case we need to deserialize all _Log Operations_ contained in them, in the same order in which they were received).
 
-### Replicated Transaction Log
+##### In-Memory Operation Log
+The In-Memory Operation Log (ML) contains committed (and replicated) _Log Operations_ in the exact same order as they were added to the Durable Data Log. While the Durable Data Log contains a sequence of DataFrames (which contain serializations of Operations), the ML contains the actual Operations, which can be used throughout the Durable Log (and the _Storage Writer_).
 
-The Replicated Transaction Log (RTL) is a transaction log that guarantees the durability of entries once they have been acknowledged. The purpose of the RTL is to ensure that we can properly recover data in case of system failure or other crashes.
+The ML is essentially a chain of _Log Operations_ ordered by the time when the Operation was received. We always add at one end, and we remove from the other. When we truncate the _Durable Data Log_ the ML is also truncated at the same location.
 
-The implementation behind the RTL should provide an API with the following semantics:
--   **CreateLogSegment** (Log Name) -&gt; Log Segment
-    -   Create a new Log Segment in write mode that is part of the Log with given Log Name. Only one Log Segment of a Log can be open for writing at any given time
--   **GetLogSegments** (Log Name)
-    -   Gets an ordered list of all Log Segments (in read mode) that are part of the Log with given Log Name.
--   **DeleteSegment** (Log Segment)
-    -   Permanently deletes the given Log Segment.
--   **AddEntry** (Log Segment, Data) -&gt; entry id
-    -   Adds a new piece of data at the end of the Log Segment.
--   **ReadEntries** (Log Segment, Start Seq, Count)
-    -   Read a number of entries starting with the given one from the given Log Segment.
 
-#### Apache BookKeeper
-
-[Apache BookKeeper](http://bookkeeper.apache.org/) is very well suited to implement the durable part of the log. This open source technology has been tested and it provided the performance and reliability guarantees that we need to implement the system. This is how we can use BookKeeper to serve our needs:
-
--   Each [Durable Log](#durable-log) can have a sequence of BookKeeper ledgers, and each ledger will be capped at a maximum predefined size (i.e., 64MB, 128MB).
--   All ledgers except the last one are closed for writes and we only append new operations to the last ledger. When a ledger reaches its limit, it is closed and a new one is opened.
--   Upon StreamContainer recovery, a new ledger is created and added to the list, regardless of whether the previous ledger reached its limit or not.
--   When the StreamContainer [Log Writer](#log-writer) has fully synced all entries within a ledger, the ledger is marked as *fully sync-ed*, and become eligible to be dropped.
--   We can store the Ledgers on fast SSDs which are not shared with any other service, especially Permanent Storage. We don't need too much of this, as they are only meant to store a "buffer data" on a rolling basis: enough to be able to aggregate into larger chunks for committal to Permanent Storage.
--   Any ledger that has been synced to Permanent Storage can be deleted in order to reclaim disk space.
-
-#### Twitter DistributedLog
-
-[Twitter DistributedLog](https://blog.twitter.com/2015/building-distributedlog-twitter-s-high-performance-replicated-log-service) is pretty much an enhancement to BookKeeper. They provide a few features that make BookKeeper management better. Semantically speaking, it behaves the same way as BookKeeper, but requires less maintenance.
-
-As of this writing, there isn't much more public information about DistributedLog (or any Open-Source Project for that matter). Once the source is made available, we can analyze it in more details and see how we can make use of it.
-
-Regardless, the use of BookKeeper or DistributedLog is very nicely abstracted inside the Replicated Transaction Log, and if we want to use one over the other, we just need to provide a different implementation of this and plug it in.
-
-### Durable Log API
-
-The Durable Log can provide an API with the following semantics.
-
--   **Append **(Log Entry, Callback): Adds a new [Log Entry](#log-entry) to the log.
-    1.  Atomically assign an Operation Sequence Number (based on the value from *[StreamContainerMetadata](#stream-container-metadata).SequenceNumber*).
-    2.  Add the [Log Entry](#log-entry) to the RTL queue (passing along the Callback).
-    3.  Return control to caller; the outcome of the operation will be set asynchronously via the given Callback.
--   **Truncate** (Sequence Number): Deletes all entries up to and including the given Sequence Number.
-    1.  If the Sequence Number is not an entry at the end of a Ledger, do nothing.
-    2.  Otherwise:
-        1.  Instruct the RTL to drop the Ledger that owns the entry.
-        2.  Drop all entries in the MTL up to and including the given Sequence Number.
--   **Read **(Sequence Number, Count)**:** Reads a number of [Log Entries](#log-entry) from the MTL starting from the given Sequence Number.
-    1.  This helps the [Log Writer](#log-writer) to replay the Transaction Log in order to persist the data to Permanent Storage.
-
-For completeness, the Durable Log, In-Memory Transaction Log and Replicated Transaction Log should all implement the [Transaction Log API](#TransactionLogAPI).
-
-**Background Operations**
-
-The **Replicated Transaction Log Queue Processor** is a background task that runs continuously in a loop, performing the following operations:
-
-1.  Picks up all outstanding items ([Log Entries](#log-entry)) from the RTL Queue.
-2.  Creates Write Frames which are then written into Ledger Entries (one Write Frame per entry) and writes those to the RTL. A Write Frame may contain any number of [Log Entries](#log-entry), and it may even contain partial [Log Entries](#log-entry) (BookKeeper has a cap of 1MB per Ledger Entry, so splitting may be necessary).
-3.  If the RTL call succeeds, the following happen:
-    1.  All [Log Entries](#log-entry) in the successful batch are considered durably stored.
-    2.  A Log Entry (which contains the sequence number) is added to the In-Memory Transaction Log.
-    3.  Updates the *StreamMetadata.DurableLogOffset* for the and adds a pointer to the entry in the MTL to the Read Index.
-    4.  The Callbacks associated with the Write Entries are invoked with a success code.
-4.  If the RTL call fails (after an adequate number of retries), the following happen:
-    1.  All [Log Entries](#log-entry) in the batch are considered failed.
-    2.  The Callbacks associated with the [Log Entries](#log-entry) are invoked with a failure code.
-    3.  A check is initiated to see if the host still owns the StreamContainer. If not the StreamContainer needs to suspend processing and give up leadership immediately.
 
 Read Index
 ----------
