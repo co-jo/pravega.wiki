@@ -140,40 +140,11 @@ The Cache is defined as an abstraction layer, and currently there is only an in-
 ### Storage Writer
 ----------------
 
-The Pravega is by no means the final resting place of the data. The Tier-2 Storage is where we want data to be in the long term and the Pravega is only used to store a very short tail-end of it, enough to make appends fast and aggregate them into bigger chunks for committal to Permanent Storage. In order to perform this, it needs a Log Synchronizer that reads data from the Durable Log, aggregates it, and sends it to Permanent Storage in larger groups.
+Pravega is by no means the final resting place of the data, nor is it meant to be a storage service. The Tier-2 Storage is where we want data to be in the long term and Pravega is only used to store a very short tail-end of it (using Tier-1 Storage), enough to make appends fast and aggregate them into bigger chunks for committal to Tier-2 Storage. In order to perform this, it needs another component (Storage Writer) that reads data from the _Durable Log_ in the order in which it was received, aggregates it, and sends it to Tier-2 Storage.
 
-**General Notes**
--   There is one Log Writer per StreamContainer.
--   Each Log Writer reads Log Entries from the In-Memory Transaction Log in the order they were logged.
-    -   Keeps track of the last read item from the Durable Log, by means of its Sequence Number. This state is not persisted, and upon recovery, it can just start from the beginning of the available Durable Log (see below for how it handles already committed data).
+Just like the _Durable Log_, there is one Storage Writer per _Segment Container_. Each Writer reads Log Operations from the In-Memory Operation Log (exposed via the _read_ method in the _Durable Log_) in the order they were processed. It keeps track of the last read item by means of its Sequence Number. This state is not persisted, and upon recovery, it can just start from the beginning of the available _Durable Log_.
 
-**Major Loop Steps**
-1.  Reads next N Log Entries from Durable Log using the API described above.
-2.  Processes each Log Entry and only takes action for Storage Operation Entries (since Log Writer only deals with Storage Operations).
-    1.  For Stream Append Entries
-        1.  Creates a list of pointers of buffers corresponding to the Stream Append Entries, by looking at the corresponding entry in Stream Read Index.
-        2.  Each Stream Append Entry is carefully validated for consistency (offsets match). Offsets can be initially read from Permanent Storage, and then they are kept in memory.
-
-    2.  For Stream Seal Entries
-        1.  Updates the internal state for the stream so that it does not allow any new Stream Append Entries. 
-        2.  Immediately makes the stream "ready" for flushing (see next step)
-
-    3.  For Merge Batch Entries (Merge Batch *B* into Stream *S*)
-        1.  Validates that Batch B is 'Sealed' and completely flushed to Permanent Storage. If not, forces a *Seal* *+* *Flush.*
-        2.  Issues a Concat operation in Permanent Storage to attach *B* at the end of *S*.
-        3.  Marks B as deleted (since it no longer exists).
-
-3.  Identifies which buffers are ready for flushing to Permanent Storage (based on factors such as size, time or sealed status) and flushes those to Permanent Storage.
-    1.  If successful, update *StreamMetadata.StorageOffset* and the *Read Index* to reflect the new values.
-    2.  If unsuccessful, goes back to step 1 above.
-
-4.  Acknowledges all Log Entries that were synced to Permanent Storage back to the Durable Log (Truncate) and clears the buffers of committed data.
-
-5.  Goes back to step 1.
-
-    1.  If no data was read in this loop and no data is eligible for flushing, sleeps a predetermined amount of time before resuming.
-
-![StreamContainer](https://github.com/emccode/pravega/blob/master/doc/img/stream.container.png)
+The Storage Writer can process any _Storage Log Operation_ (Append, Seal, Merge), and since Pravega is the sole actor modifying such data in Tier-2, it applies them without restraint. It has several mechanisms to detect and recover from possible data loss or external actors modifying data concurrently.
 
 Pravega Node
 ----------------------
@@ -188,201 +159,20 @@ Pravega Node
 -   Has an active connection to ZooKeeper to perform all StreamContainer leadership operations.
     -   It can use [Apache Curator](http://curator.apache.org/) as a ZooKeeper client. It hides away most of the low-level ZK concepts and has nice features, such as built-in leader election, etc.
 
-Pravega Node Organization
-===========================
+# Integration with Stream Controller
+Actual methods for how _Segment Containers_ are mapped to hosts and what rules are used for moving from from one to another are beyond the scope of this document. Here, we just describe how the _Segment Store Service_ interacts with the _Stream Controller_ and how it manages the lifecycle of _Segment Containers_ based on external events.
 
-Infrastructure
---------------
+## Segment Container Manager
+Each instance of a _Pravega Segment Store Service_ will need a Segment Container Manager. The role of this component is to manage the lifecycle of the Segment Containers that are assigned to that node (service). It performs the following duties:
+-   Connects to the Pravega Stream Controller Service-Side Client (i.e., a client that deals only with _Segment Container_ events, and not with the management of Streams and listens to all changes that pertain to Containers that pertain to its own instance.
+-   When it receives a notification that it needs to start a _Segment Container_ for a particular Container Id, it initiates the process of bootstrapping such an object. It does not notify the requesting client of success until the operation completes without error.
+- When it receives a notification that it needs to stop a _Segment Container_ for a particular Container Id, it initiates the process of shutting it down. It does not notify the requesting client of success until the operation completes without error.
+- If the _Segment Container_ shuts down unexpectedly (whether during Start, or during its normal operation), it will not attempt to restart it locally; instead it will notify the Stream Controller Client of the fact.
 
-A standard solution for Pravega Node Organization (Membership, Leadership, etc.) would involve using ZooKeeper. However, ZooKeeper exposes too low-level primitives for this. A better solution is[ Apache Curator](http://curator.apache.org), which allows one to do leader election among a set of participating nodes. However we can choose another solution that solves this, including EMC's vNest. All operations that relate to Cluster Membership and Leadership Management should be abstracted out in a pluggable module that exposes an interface which doesn't force any dependencies on underlying infrastructure.
+# Data Flow
+Here are a few examples on how data flows inside the Pravega Segment Store Service.
 
-For the remainder of this chapter, we will use ZooKeeper to refer to the underlying infrastructure, but bear in mind there is no commitment to using it right now.
-
-Membership
-----------
-
-There can be several Streaming Clusters running in the same data center. To know which cluster a Pravega Node should join, it will need to read a **Streaming Group Id** from its configuration. This Id is shared across all Pravega Nodes that are related: Pravega Nodes that have the same Streaming Group Id (and point to the same ZooKeeper instance) will participate in the same Cluster, and no interaction will happen between Pravega Nodes in that have different Streaming Group Ids (or point to different ZooKeeper instances).
-
-If ZooKeeper were to be used as a backing infrastructure, all data for a node would go in a path like this:
--   *&lt;zk-root&gt;/streaming/&lt;streaming-group-id&gt;/*
-    -   *&lt;zk-root&gt;* is a user-chosen common root for that cluster (i.e. this can include tenant or other kinds of information).
-    -   *&lt;streaming-group-id&gt;* represents the Streaming Group Id of the cluster to join.
-
-The path above is called **Streaming Root Path** for purposes of this chapter.
-
-Leadership Management
----------------------
-
-To implement proper StreamContainer leadership, we will need a mechanism that performs the following tasks:
--   Chooses 3 Pravega Nodes to host each StreamContainer.
--   Chooses 1 of the 3 Pravega Nodes to be a StreamContainer leader, while making sure that only one leader exists for a StreamContainer at any given time.
--   Chooses new nodes should one of these nodes fail (making sure there are always 3 nodes that host a StreamContainer).
--   Bootstrapping a StreamContainer (either on cluster start or when needed).
--   Node rebalancing (TBD: if some nodes become too hot, move some StreamContainers to other nodes).
-
-### Streaming Coordinator
-
-One way to implement the Leadership Management scheme described above is to introduce the role of a Streaming Group Coordinator (or **Streaming Coordinator** in brief).
-
--   All participating Pravega Nodes are eligible for this role, however only one gets chosen to act as Coordinator (this is the most basic feature offered by Curator, and does not involve too much synchronization).
--   What it does
-    -   Based on Streaming Config, determines how many StreamContainers are there in the system.
-    -   For each StreamContainer, (randomly) selects 3 Pravega Nodes that can participate in hosting the StreamContainer.
-        -   If at any given time, a StreamContainer participation drops under 3, the Coordinator will find a new node to participate in hosting it.
-    -   TBD: it could also "rebalance" StreamContainers if some machines have more StreamContainers (or more load) and others have less.
--   How it can do it (ZooKeeper example only)
-    -   Each participating node will have a ZooKeeper node on this path: *&lt;streaming-root-path&gt;/nodes/&lt;node-name&gt;/*
-        -   This can have a sub-path named StreamContainers/ which contains a node for each StreamContainer assigned to this node. This lists the StreamContainers that this node will participate in hosting.
-        -   The node will listen on this path and react to any changes that may happen on it (if StreamContainer nodes appear or disappear).
-    -   Each StreamContainer will have a a ZooKeeper node on thus path: *&lt;streaming-root-path&gt;/StreamContainers/&lt;StreamContainer-id&gt;*
-        -   This can have a sub-path/sub-node to store the [StreamContainer Metadata].
-        -   This can have a sub-path/sub-nodes that store all Pravega Nodes that participate in hosting this StreamContainer. These are ephemeral nodes that will vanish when those hosts die, lose connection or give up leadership.
-        -   This can have one or more sub-nodes that can be used to synchronize leadership between participating nodes.
-
-### Pravega Node Participation
-
-A Pravega Node will keep a watch on its node (on the path *&lt;streaming-root-path&gt;/nodes/&lt;node-name&gt;/*). When this node changes (it is changed by the Streaming Coordinator), it gets notified and takes action accordingly:
-
--   When an entry for StreamContainer is added, it starts processing the StreamContainer and requests leadership for it. If it acquires leadership, this node becomes leader for the StreamContainer. Otherwise it simply sits idle until it gets leadership or is instructed not to participate in that StreamContainer anymore.
--   When an entry for a StreamContainer is removed, it instructs its in-memory instance of the StreamContainer to stop processing. If the node was a leader for the StreamContainer, it halts all processing immediately and surrenders leadership. If it was a follower, it just unregisters the StreamContainer internally.
-
-### StreamContainer Manager
-
-Each instance of a Pravega Node will need a StreamContainer Manager. The role of this component is to manage the lifecycle of the StreamContainers that are assigned to that node. It performs the following duties:
-
--   Connects to ZooKeeper (via the API described in the next section), and listens to all changes that pertain to the ZooKeeper node that is associated with the Pravega Node it runs on.
--   For each StreamContainer listed under that, it tries to acquire a LeaderHandle (see API)
-    -   If acquired successfully, it creates the StreamContainer instance locally and starts it.
-    -   If not acquired, it doesn't do anything - the API will block until leadership acquisition is successful or some other problem occurred.
-    -   If the StreamContainer indicates it stopped processing (either normally or via some fault), it will immediately give up leadership.
-
-### Cluster Organization API
-
-See [Cluster Management API](#ClusterManagementAPI) for proposed Java-like API.
-
-Recovery
-
-As with any system that stores data (even for a small amount) and markets itself as reliable (or durable), it needs to handle node failures and promptly recover from that. In our proposed implementation we have divided the recovery into two major parts.
-
-Replicated Transaction Log Data Recovery
-----------------------------------------
-
--   This is the most important piece. We need to make sure the data we store in the Durable Log is available after a failure.
--   The Apache BookKeeper service is a mature solution that handles node recovery seamlessly and makes it transparent to its users (our service). We only need to take care of the operational component of this process - configuring the service, actually starting processes after failures (common to all solutions actually) and monitoring its health.
-
-StreamContainer Recovery
-------------------------
-
--   When a host fails, a new host is selected to be the leader for a given StreamContainer.
-    -   The existence of a single leader is guaranteed by ZooKeeper.
-    -   The new host, when becoming leader for a StreamContainer, opens a new ledger, and the Fencing Technology within BookKeeper will ensure that only one instance of a StreamContainer is able to write to this ledger (this is a key feature that BookKeeper provides, which is paramount to making sure we don’t write to a ledger from two places – thus corrupting data).
--   The new leader can recover the state of the StreamContainer by replaying the Replicated Transaction Log from ledgers that the StreamContainer owns which have not yet been synchronized. All replayed events are then added to the In-Memory Transaction Log and Stream Read Index, so the Ledgers will never have to be read from again (as long as the StreamContainer lives).
-    -   We don’t need to replay sync-ed ledgers, because the contents of those logs has already been applied to Permanent Storage, so it is not needed any more. Doing this will also speed up recovery by only replaying what is actually necessary.
-
-![](https://github.com/emccode/pravega/blob/master/doc/img/stream.container.2.png)
-
-===========================================================
-
-Pravega API
-=====================
-
-
-Batches/Transactions
---------------------
-
-The Pravega guarantees that, as soon as it acks an append, that append has been written to the end of the stream (in some order) and that it was written as a whole unit. This is a key guarantee that it provides. However, in certain scenarios, the user may want to do one of the following two things:
--   Ingest a data record that is too large to fit in one append without degrading system performance (i.e., hundreds of megabytes).
--   Append some data, but decide later whether to persist it into the object (and thus make it available for consumption) or drop it completely.
-
-In both of the above cases, the object should not be locked. That is, while the user is trying to ingest such a large append, the object should still be able to accept appends/reads to it in a normal fashion.
-
-The Pravega can provide the above functionality by means of Batches (see Terminology for definition). The Pravega can provide the following features with respect to batches:
--   Multiple concurrent batches from different producers are allowed at any given time for an object.
--   If the producer loses the reference to a batch (i.e., it crashes) it loses the batch. However, if the producer loses connection (but doesn't loose internal state), it doesn’t lose the batch.
--   Pretty much we don't offer any means to recover a batch once it's lost.
-
-Batches can be implemented in the following way:
--   Each batch is a full, stand-alone object in the storage system, which is linked to the parent stream.
-    -   A stream can have any number of batches at any given time, but a batch can only be a child of a stream (i.e., a batch cannot have sub-batches).
-    -   The batch stream and its parent must hash into the same StreamContainer.
--   Lifecycle
-    -   A batch stream is created when the producer asks for it.
-    -   If the producer drops the batch, it will be immediately deleted.
-    -   If the batch is inactive for a specified amount of time (a TTL), it will be garbage-collected
--   Direct access to the batch should not be allowed – it cannot be used as a standalone stream.
--   When a batch is merged into its parent stream, we do the following steps
-    -   We flush both the parent object and the batch stream
-    -   We put a lock on the parent stream (for appends) and we seal the batch stream.
-    -   We issue a *concat* operation on the underlying Storage System to append the batch object to its parent stream.
-    -   We release the lock on the parent stream and refresh whatever metadata we may have on it.
--   If the underlying Storage System doesn't support *concat*, we cannot support this.
-
-Streaming Client
-----------------
-
-We need a client for our service which our callers can use to perform operations IO operations. It only exposes IO operations on streams, and does not expose system internals (such as the existence of StreamContainers). 
-
-Its only smarts are that it knows how to figure out where a particular stream should go (by issuing a metadata request to one of the Service instances). It can cache this for future calls.
-
-We can do stream-&gt;StreamContainer sharding here and cache locations for StreamContainers (and only update those if we detect StreamContainers were moved). This should prevent us from having to do too many double operations (one for location, one for the actual op).
-
-Wire Protocol
--------------
-
-When a client opens a writer to a stream, a socket is created and any data sent over it is interpreted by the server as data to append to the stream.
-
-The following is the data format:
-
-~~~~
-TopicNameLength,
-TopicName,
-BoundaryPointer
-Data
-BoundaryPointer
-Data
-BoundaryPointer
-Data
-~~~~
-
-Where BoundaryPointer is a 4-byte relative pointer to a location where a stream can be split. Data occurs in minimum of 32KB segments.
-
-A client that calls append on a stream will not have their write subdivided. Instead a pointer will be inserted inside the data streams which points to the end of the record in which we are.
-
-If a user calls flush on a connection because they don't want to write any more data, the data block will be padded out to 32KB. Then a pointer is written with a negative value, pointing backwards at the end of the last record.
-
-This way all data can be persisted immediately if the client does not anticipate sending more.
-
-The server can then keep track of where 32KB boundaries fall on each stream writing to it. To find a good location to break a stream for interleaving it just has to read the number written at the 32KB boundary, and then break the stream at the location it points to.
-
-See [Wire Protocol](https://github.com/emccode/pravega/wiki/Streaming-Service-Wire-Protocol) page for more details.
-
-### Examples
-
-If small records are written there is one pointer every 32KB.
-
-If a 1MB record was written on a new connection, the first 32kb is written followed by a pointer whose value is (1MB-32KB) followed by the remaining data in the record.
-
-Data Flow
-=========
-
-Here are a few examples on how data flows in the Pravega.
-
-Streaming Client to Pravega Nodes
--------------------------------------------
-
-1.  Upon initialization, Streaming Client issues metadata request to a Pravega Node to determine cluster configuration (i.e., Number of StreamContainers, etc.)
-2.  Streaming Client receives request from caller (Append, Read, Seal, Merge, etc. – steps are about the same for all)
-3.  Streaming Client shards Stream -&gt; StreamContainer Id
-4.  Streaming Client looks up StreamContainer Id owner in the local cache.
-5.  If cache miss, issue metadata request to arbitrary Ingestion Node to request location of StreamContainer. Once received, it adds the result to its local cache.
-6.  Streaming Client issues request to the node owning the StreamContainer.
-    1.  If the node indicates it is not the owner of the StreamContainer, Streaming Client invalidates cache and goes back to 4 above. If this operation is retried more than N times, the operation is failed to the caller.
-7.  Streaming Client waits for response and either:
-    1.  Returns Success (along with any relevant data) to the caller.
-    2.  Raises Exception with appropriate code to caller in case of failure.
-
-Pravega Appends
--------------------------
+## Appends
 
 1.  Node receives append request with params: *Stream Id/Name*, *StreamContainer Id* and *Payload*.
 2.  Node verifies if it is Leader for given StreamContainer. If not, it returns an appropriate error code to client.
@@ -399,8 +189,7 @@ Pravega Appends
 
 ![Stream Container](https://github.com/emccode/pravega/blob/master/doc/img/stream.container.3.png)
 
-Pravega Reads
------------------------
+## Reads
 
 1.  Node receives read request with *Stream Id/Name*, *StreamContainer Id*, *Read Offset*, *Max-Length*.
 2.  Node verifies if it is Leader for given StreamContainer. If not, returns an appropriate error code to client.
@@ -423,7 +212,7 @@ Pravega Reads
 
 ![](https://github.com/emccode/pravega/blob/master/doc/img/stream.container.4.png)
 
-Pravega Seal Stream
+## Seal Segment
 -----------------------------
 
 1.  Node receives read request with *Stream Id/Name*, *StreamContainer Id*.
@@ -436,7 +225,7 @@ Pravega Seal Stream
     1.  This sequence of events needs to be carefully implemented: we want to make sure that no race conditions will cause appends (for the same stream) to be accepted right after we sealed it. Perhaps this will be better implemented in the Append path (TBD).
 7.  Returns the length of the stream (from metadata) to the caller.
 
-Pravega Merge Batch
+## Merge Transaction
 -----------------------------
 1.  Node receives read request with *Batch Id*, *StreamContainer Id*.
 2.  Node verifies if it is Leader for given StreamContainer. If not, returns an appropriate error code to client.
