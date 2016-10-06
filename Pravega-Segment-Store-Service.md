@@ -176,6 +176,8 @@ Here are a few examples on how data flows inside the Pravega Segment Store Servi
 ## Appends
 ![Segment Store Appends](https://github.com/emccode/pravega/blob/master/doc/img/Segment.Store.Appends.png)
 
+The diagram above depicts these steps (note the step numbers may not match, but the order is the same):
+
 0.  Segment Store receives append request with params: **Segment Name**, **Payload** and **AppendContext** .
  1.  Segment Store determines the ContainerId for the given Segment and verifies if it is Leader for given Segment Container. If not, it returns an appropriate error code.
  2.  Segment Store delegates request to the Segment Container instance.
@@ -193,6 +195,9 @@ Here are a few examples on how data flows inside the Pravega Segment Store Servi
 
 ## Reads
 
+![Segment Store Reads](https://github.com/emccode/pravega/blob/master/doc/img/Segment.Store.Reads.png)
+
+The diagram above depicts these steps (note the step numbers may not match, but the order is the same):
 1.  Segment Store receives read request with **Segment Name**, **Read Offset**, **Max-Length**.
 2.  Segment Store determines the ContainerId for the given Segment and verifies if it is Leader for given Segment Container. If not, it returns an appropriate error code.
 3.  Segment Store delegates request to the Segment Container instance.
