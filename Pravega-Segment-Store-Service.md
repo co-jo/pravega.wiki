@@ -198,31 +198,31 @@ The diagram above depicts these steps (note the step numbers may not match, but 
 ![Segment Store Reads](https://github.com/emccode/pravega/blob/master/doc/img/Segment.Store.Reads.png)
 
 The diagram above depicts these steps (note the step numbers may not match, but the order is the same):
-1.  Segment Store receives read request with **Segment Name**, **Read Offset**, **Max-Length**.
-2.  Segment Store determines the ContainerId for the given Segment and verifies if it is Leader for given Segment Container. If not, it returns an appropriate error code.
-3.  Segment Store delegates request to the Segment Container instance.
-4.  Segment Container verifies that the Segment belongs to that Container and that it actually exists. If not, it returns an appropriate error code to the client.
-5.  Segment Container delegates the request to its _Read Index_, which processes the read as described in the _Read Index_ section.
+0.  Segment Store receives read request with **Segment Name**, **Read Offset**, **Max-Length**.
+ 1.  Segment Store determines the ContainerId for the given Segment and verifies if it is Leader for given Segment Container. If not, it returns an appropriate error code.
+ 2.  Segment Store delegates request to the Segment Container instance.
+1.  Segment Container verifies that the Segment belongs to that Container and that it actually exists. If not, it returns an appropriate error code to the client. During this process, it also get an existing Segment Id or assigns a new one (by using the _Segment Mapper_ component).
+2.  Segment Container delegates the request to its _Read Index_, which processes the read as described in the _Read Index_ section, by issuing Reads from _Storage_ (for data that is not in the _Cache_), and getting/updating the _Cache_ as needed.
 
 ## Seal Segment
 
-1.  Segment Store receives read request with **Segment Name**.
-2.  Segment Store determines the ContainerId for the given Segment and verifies if it is Leader for given Segment Container. If not, it returns an appropriate error code.
-3.  Segment Store delegates request to the Segment Container instance.
-4.  Segment Container verifies that the Segment belongs to that Container and that it actually exists. If not, it returns an appropriate error code to the client.
-5.  Segment Container creates a new **StreamSegmentSealOperation** and adds it into the Durable Log.
-    1.  Durable Log takes the Stream Seal Entry and processes it internally, but does not wait for the operation to be actually completed (it only waits for the op to be serialized into the RTL).
+0.  Segment Store receives read request with **Segment Name**.
+ 1.  Segment Store determines the ContainerId for the given Segment and verifies if it is Leader for given Segment Container. If not, it returns an appropriate error code.
+ 2.  Segment Store delegates request to the Segment Container instance.
+1.  Segment Container verifies that the Segment belongs to that Container and that it actually exists. If not, it returns an appropriate error code to the client. During this process, it also get an existing Segment Id or assigns a new one (by using the _Segment Mapper_ component).
+2.  Segment Container creates a new **StreamSegmentSealOperation** and adds it into the Durable Log.
+    1.  Durable Log takes the Operation and processes it internally, similarly to how it processes an Append (see above).
     2. The Segment Metadata for the given segment is updated to reflect the _Seal_ status (after this, no more appends are accepted).
-6.  Returns the length of the stream (from metadata) to the caller.
+3.  Returns the length of the segment (from metadata) to the caller.
 
 ## Merge Transaction
 
-1.  Segment Store receives read request with **Transaction Name**.
-2.  Segment Store determines the ContainerId for the given Transaction and verifies if it is Leader for given Segment Container. If not, it returns an appropriate error code.
-3.  Segment Store delegates request to the Segment Container instance.
-4.  Segment Container verifies that the Transaction belongs to the SegmentContainer and that it actually exists. If not, it returns an appropriate error code to the client.
-5.  Segment Container creates a **MergeTransactionOperation** and adds it to the _Durable Log_.
-6.  _Durable Log_ processes the operation as described in the _Durable Log_ section above.
+0.  Segment Store receives read request with **Transaction Name**.
+ 1.  Segment Store determines the ContainerId for the given Transaction and verifies if it is Leader for given Segment Container. If not, it returns an appropriate error code.
+ 2.  Segment Store delegates request to the Segment Container instance.
+1.  Segment Container verifies that the Transaction belongs to the SegmentContainer and that it actually exists. If not, it returns an appropriate error code to the client. During this process, it also get an existing Segment Id or assigns a new one (by using the _Segment Mapper_ component) for both the Transaction Segment and for its Parent Segment.
+2.  Segment Container creates a **MergeTransactionOperation** and adds it to the _Durable Log_.
+3.  _Durable Log_ processes the operation as described in the _Durable Log_ section above (and very similar to how it also processes an Append).
  1.  After completion, the Metadata for the Transaction Segment is marked as 'Merged' (no further direct access to it), and the Metadata for the Parent Segment is updated as well to reflect the new length.
  2. The _Read Index_ will also be updated with the information about the merger.
-7.  Returns the length of the stream + batch (from metadata) to the caller.
+4.  Returns the length of the stream + batch (from metadata) to the caller.
