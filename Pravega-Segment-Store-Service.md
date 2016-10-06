@@ -32,13 +32,11 @@ More details about each component described above can be found in the **Componen
 
 ## System Diagram
 
-![System Diagram](https://github.com/emccode/pravega/blob/master/doc/img/system_diagram.png)
+![System Diagram](https://github.com/emccode/pravega/blob/master/doc/img/Segment.Store.Components.png)
 
-In this example, we represent 3 nodes running a Pravega process on each. Each of these processes has multiple **Segment Containers** (1, 2, 3). 
--   Segment Container 1 has Leader on Node 1 and Followers on Nodes 2 and 3 
--   Segment Container 2 has Leader on Node 2 and Followers on Nodes 1 and 3
--   Segment Container 3 Has Leader on Node 1 and Followers on Nodes 2 and 3
--   Only Leader Segment Containers are active (perform all operations). Followers sit idle until they become leaders.
+In this image, we show the major components of the _Segment Store_ (for simplicity, only one _Segment Container_ is depicted). All Container components and major links between them (how they interact with each other) are shown. The _Container Metadata_ component is not shown, because every other component communicates with it in one form or another, and adding it would only clutter the diagram.
+
+More detailed diagrams can be found under the _Data Flow_ section (below).
 
 # Components
 
@@ -138,45 +136,30 @@ The Cache is a component where all data (whether from new appends or that was pu
 The Cache is defined as an abstraction layer, and currently there is only an in-memory implementation (via a HashMap) of it. In the future, we might consider replacing that with a memory-disk hybrid component, which will not be bound by the limitations of available memory.
 
 ### Storage Writer
-----------------
-
 Pravega is by no means the final resting place of the data, nor is it meant to be a storage service. The Tier-2 Storage is where we want data to be in the long term and Pravega is only used to store a very short tail-end of it (using Tier-1 Storage), enough to make appends fast and aggregate them into bigger chunks for committal to Tier-2 Storage. In order to perform this, it needs another component (Storage Writer) that reads data from the _Durable Log_ in the order in which it was received, aggregates it, and sends it to Tier-2 Storage.
 
 Just like the _Durable Log_, there is one Storage Writer per _Segment Container_. Each Writer reads Log Operations from the In-Memory Operation Log (exposed via the _read_ method in the _Durable Log_) in the order they were processed. It keeps track of the last read item by means of its Sequence Number. This state is not persisted, and upon recovery, it can just start from the beginning of the available _Durable Log_.
 
 The Storage Writer can process any _Storage Log Operation_ (Append, Seal, Merge), and since Pravega is the sole actor modifying such data in Tier-2, it applies them without restraint. It has several mechanisms to detect and recover from possible data loss or external actors modifying data concurrently.
 
-Pravega Node
-----------------------
-
--   Exposes all IO operations that StreamContainers expose, as well as metadata operations.
-    -   Metadata operations can include APIs for “where is the node that handles this StreamContainer?".
-    -   Such metadata operations can aid the Service API Client in locating where to route operations for a file.
--   Shares the same nodes with the BookKeeper cluster.
-    -   This should work well, as each they use complementary resources on the system
--   May share the same nodes with Permanent Storage.
-    -   This will need to be determined on a case-by-case basis, depending on available system resources (NIC capacity, dedicated SSD availability, RAM availability).
--   Has an active connection to ZooKeeper to perform all StreamContainer leadership operations.
-    -   It can use [Apache Curator](http://curator.apache.org/) as a ZooKeeper client. It hides away most of the low-level ZK concepts and has nice features, such as built-in leader election, etc.
-
 # Integration with Stream Controller
-Actual methods for how _Segment Containers_ are mapped to hosts and what rules are used for moving from from one to another are beyond the scope of this document. Here, we just describe how the _Segment Store Service_ interacts with the _Stream Controller_ and how it manages the lifecycle of _Segment Containers_ based on external events.
+Actual methods for how _Segment Containers_ are mapped to hosts and what rules are used for moving from from one to another are beyond the scope of this document. Here, we just describe how the _Segment Store Service_ interacts with the _Stream Controller_ and how it manages the life cycle of _Segment Containers_ based on external events.
 
 ## Segment Container Manager
-Each instance of a _Pravega Segment Store Service_ will need a Segment Container Manager. The role of this component is to manage the lifecycle of the Segment Containers that are assigned to that node (service). It performs the following duties:
+Each instance of a _Pravega Segment Store Service_ will need a Segment Container Manager. The role of this component is to manage the life cycle of the Segment Containers that are assigned to that node (service). It performs the following duties:
 -   Connects to the Pravega Stream Controller Service-Side Client (i.e., a client that deals only with _Segment Container_ events, and not with the management of Streams and listens to all changes that pertain to Containers that pertain to its own instance.
 -   When it receives a notification that it needs to start a _Segment Container_ for a particular Container Id, it initiates the process of bootstrapping such an object. It does not notify the requesting client of success until the operation completes without error.
 - When it receives a notification that it needs to stop a _Segment Container_ for a particular Container Id, it initiates the process of shutting it down. It does not notify the requesting client of success until the operation completes without error.
 - If the _Segment Container_ shuts down unexpectedly (whether during Start, or during its normal operation), it will not attempt to restart it locally; instead it will notify the Stream Controller Client of the fact.
 
 # Storage Abstractions
-The _Segment Store_ was not designed with particular implementations for Tier-1 or Tier-2 in mind. Instead, both Tier-1 and Tier-2 have been abstracted out in simple, well-defined interfaces, which can be implemented against any standard filesystem (Tier-2) or append-only log system (Tier-1). 
+The _Segment Store_ was not designed with particular implementations for Tier-1 or Tier-2 in mind. Instead, both Tier-1 and Tier-2 have been abstracted out in simple, well-defined interfaces, which can be implemented against any standard file system (Tier-2) or append-only log system (Tier-1). 
 
 Possible candidates for Tier-1 storage:
 - Apache BookKeeper
 - Twitter DistributedLog
 - Non-durable, non-replicated solutions:
- - Local Filesystem (Single node deployment only - Pravega becomes a semi-durable buffer for Tier-2 storage; data loss is unavoidable and unrecoverable from in the case of complete node failure)
+ - Local File System (Single node deployment only - Pravega becomes a semi-durable buffer for Tier-2 storage; data loss is unavoidable and unrecoverable from in the case of complete node failure)
  - In-Memory (Single node deployment only - Pravega becomes a volatile buffer for Tier-2 storage; data loss is unavoidable and unrecoverable from in the case of process crash or system restart).
 
 Possible candidates for Tier-2 storage:
@@ -184,21 +167,27 @@ Possible candidates for Tier-2 storage:
 - S2 (+ext)
 - NFS (but not really desired)
 - Non-durable, non-replicated solutions:
- - Local Filesystem (Single node deployment only; data loss is unavoidable and unrecoverable from in the case of complete node failure)
+ - Local File System (Single node deployment only; data loss is unavoidable and unrecoverable from in the case of complete node failure)
  - In-Memory (Single node deployment only - limited usefulness; data loss is unavoidable and unrecoverable from in the case of process crash or system restart) 
 
 # Data Flow
 Here are a few examples on how data flows inside the Pravega Segment Store Service.
 
 ## Appends
+![Segment Store Appends](https://github.com/emccode/pravega/blob/master/doc/img/Segment.Store.Appends.png)
 
-1.  Segment Store receives append request with params: **Segment Name**, **Payload** and **AppendContext** .
-2.  Segment Store determines the ContainerId for the given Segment and verifies if it is Leader for given Segment Container. If not, it returns an appropriate error code.
-3.  Segment Store delegates request to the Segment Container instance.
-4.  Segment Container verifies that the Segment belongs to the Segment Container and that the Segment actually exists. If not, it returns an appropriate error code.
-5.  Segment Container creates a _StreamSegmentAppendOperation_ with the input data and sends it to the _Durable Log_.
-6.  _Durable Log_ takes the Append Operation and processes it according to the algorithm described in the _Durable Log_ section.
-7.  Upon completion:
+0.  Segment Store receives append request with params: **Segment Name**, **Payload** and **AppendContext** .
+ 1.  Segment Store determines the ContainerId for the given Segment and verifies if it is Leader for given Segment Container. If not, it returns an appropriate error code.
+ 2.  Segment Store delegates request to the Segment Container instance.
+1.  Segment Container verifies that the Segment belongs to the Segment Container and that the Segment actually exists. If not, it returns an appropriate error code. During this process, it also get an existing Segment Id or assigns a new one (by using the _Segment Mapper_ component).
+2.  Segment Container creates a _StreamSegmentAppendOperation_ with the input data and sends it to the _Durable Log_.
+3.  _Durable Log_ takes the Append Operation and processes it according to the algorithm described in the _Durable Log_ section.
+ 1. Puts it in its Operation Queue.
+ 2. Operation Processor pulls all operations off the Queue.
+ 3. Operation Processor uses the Frame Builder to construct Data Frames with the operations it has.
+ 4. Frame Builder writes the Data Frame to the _Durable Data Log_ (interface for Tier-1 Storage).
+ 5. Metadata is updated and the Operation is added to the _Memory Operation Log_.
+4.  Upon completion:
     1.  **Success**: Append Operation is added to the _Read Index_ and any Future reads for the Segment are activated, if they meet the trigger criteria.
     2.  **Failure**: The call is failed with an appropriate error code.
 
