@@ -181,7 +181,8 @@ The diagram above depicts these steps (note the step numbers may not match, but 
 0.  Segment Store receives append request with params: **Segment Name**, **Payload** and **AppendContext** .
  1.  Segment Store determines the ContainerId for the given Segment and verifies if it is Leader for given Segment Container. If not, it returns an appropriate error code.
  2.  Segment Store delegates request to the Segment Container instance.
-1.  Segment Container verifies that the Segment belongs to the Segment Container and that the Segment actually exists. If not, it returns an appropriate error code. During this process, it also get an existing Segment Id or assigns a new one (by using the _Segment Mapper_ component).
+1.  Segment Container verifies that the Segment belongs to the Segment Container and that the Segment actually exists. If not, it returns an appropriate error code. 
+ - During this process, it also get an existing Segment Id or assigns a new one (by using the _Segment Mapper_ component).
 2.  Segment Container creates a _StreamSegmentAppendOperation_ with the input data and sends it to the _Durable Log_.
 3.  _Durable Log_ takes the Append Operation and processes it according to the algorithm described in the _Durable Log_ section.
  1. Puts it in its Operation Queue.
@@ -201,7 +202,8 @@ The diagram above depicts these steps (note the step numbers may not match, but 
 0.  Segment Store receives read request with **Segment Name**, **Read Offset**, **Max-Length**.
  1.  Segment Store determines the ContainerId for the given Segment and verifies if it is Leader for given Segment Container. If not, it returns an appropriate error code.
  2.  Segment Store delegates request to the Segment Container instance.
-1.  Segment Container verifies that the Segment belongs to that Container and that it actually exists. If not, it returns an appropriate error code to the client. During this process, it also get an existing Segment Id or assigns a new one (by using the _Segment Mapper_ component).
+1.  Segment Container verifies that the Segment belongs to that Container and that it actually exists. If not, it returns an appropriate error code to the client. 
+ - During this process, it also get an existing Segment Id or assigns a new one (by using the _Segment Mapper_ component).
 2.  Segment Container delegates the request to its _Read Index_, which processes the read as described in the _Read Index_ section, by issuing Reads from _Storage_ (for data that is not in the _Cache_), and getting/updating the _Cache_ as needed.
 
 ## Seal Segment
@@ -209,7 +211,8 @@ The diagram above depicts these steps (note the step numbers may not match, but 
 0.  Segment Store receives read request with **Segment Name**.
  1.  Segment Store determines the ContainerId for the given Segment and verifies if it is Leader for given Segment Container. If not, it returns an appropriate error code.
  2.  Segment Store delegates request to the Segment Container instance.
-1.  Segment Container verifies that the Segment belongs to that Container and that it actually exists. If not, it returns an appropriate error code to the client. During this process, it also get an existing Segment Id or assigns a new one (by using the _Segment Mapper_ component).
+1.  Segment Container verifies that the Segment belongs to that Container and that it actually exists. If not, it returns an appropriate error code to the client. 
+ - During this process, it also get an existing Segment Id or assigns a new one (by using the _Segment Mapper_ component).
 2.  Segment Container creates a new **StreamSegmentSealOperation** and adds it into the Durable Log.
     1.  Durable Log takes the Operation and processes it internally, similarly to how it processes an Append (see above).
     2. The Segment Metadata for the given segment is updated to reflect the _Seal_ status (after this, no more appends are accepted).
@@ -220,9 +223,22 @@ The diagram above depicts these steps (note the step numbers may not match, but 
 0.  Segment Store receives read request with **Transaction Name**.
  1.  Segment Store determines the ContainerId for the given Transaction and verifies if it is Leader for given Segment Container. If not, it returns an appropriate error code.
  2.  Segment Store delegates request to the Segment Container instance.
-1.  Segment Container verifies that the Transaction belongs to the SegmentContainer and that it actually exists. If not, it returns an appropriate error code to the client. During this process, it also get an existing Segment Id or assigns a new one (by using the _Segment Mapper_ component) for both the Transaction Segment and for its Parent Segment.
+1.  Segment Container verifies that the Transaction belongs to the SegmentContainer and that it actually exists. If not, it returns an appropriate error code to the client. 
+ - During this process, it also get an existing Segment Id or assigns a new one (by using the _Segment Mapper_ component) for both the Transaction Segment and for its Parent Segment.
 2.  Segment Container creates a **MergeTransactionOperation** and adds it to the _Durable Log_.
 3.  _Durable Log_ processes the operation as described in the _Durable Log_ section above (and very similar to how it also processes an Append).
  1.  After completion, the Metadata for the Transaction Segment is marked as 'Merged' (no further direct access to it), and the Metadata for the Parent Segment is updated as well to reflect the new length.
  2. The _Read Index_ will also be updated with the information about the merger.
 4.  Returns the length of the stream + batch (from metadata) to the caller.
+
+## Synchronization with Tier-2 (Storage Writer)
+
+![Segment Store Reads](https://github.com/emccode/pravega/blob/master/doc/img/Segment.Store.SyncTier2.png)
+The diagram above depicts these steps (note the step numbers may not match, but the order is the same):
+0. The _Storage Writer_'s main loop is the sub-component that triggers all these operations
+1. Read next Operation from the _Durable Log_ (in between each loop, the Writer remembers what the Sequence Number of the last processed Operation was)
+2. All operations are processed, and added to the internal _Segment Aggregators_ (one Aggregator per Segment)
+3. Eligible _Segment Aggregators_ are flushed to _Storage_ (eligibility depends on the amount of data collected in each aggregator, and whether there are any _Seal_ or _Merge_ operations queued up)
+ - Each time an Append operation is encountered, a trip to the _Cache_ may be required in order to get the contents of the append
+4. After every successful modification (write/seal/concat) to _Storage_, the _Container Metadata_ is updated to reflect the changes.
+5. The _Durable Log_ is truncated (if eligible).
