@@ -233,8 +233,10 @@ The diagram above depicts these steps (note the step numbers may not match, but 
 
 ## Synchronization with Tier-2 (Storage Writer)
 
-![Segment Store Reads](https://github.com/emccode/pravega/blob/master/doc/img/Segment.Store.SyncTier2.png)
+![Segment Store Sync Tier-2](https://github.com/emccode/pravega/blob/master/doc/img/Segment.Store.SyncTier2.png)
+
 The diagram above depicts these steps (note the step numbers may not match, but the order is the same):
+
 0. The _Storage Writer_'s main loop is the sub-component that triggers all these operations
 1. Read next Operation from the _Durable Log_ (in between each loop, the Writer remembers what the Sequence Number of the last processed Operation was)
 2. All operations are processed, and added to the internal _Segment Aggregators_ (one Aggregator per Segment)
@@ -242,3 +244,20 @@ The diagram above depicts these steps (note the step numbers may not match, but 
  - Each time an Append operation is encountered, a trip to the _Cache_ may be required in order to get the contents of the append
 4. After every successful modification (write/seal/concat) to _Storage_, the _Container Metadata_ is updated to reflect the changes.
 5. The _Durable Log_ is truncated (if eligible).
+
+## Container Startup (Normal/Recovery)
+![Segment Store Container Startup](https://github.com/emccode/pravega/blob/master/doc/img/Segment.Store.Recovery.png)
+
+The diagram above depicts these steps (note the step numbers may not match, but the order is the same):
+
+0. The _Container Manager_ receives a request to start a Container in this instance of the _Segment Store Service_.
+ - It creates, registers, and starts the Container.
+1. The _Container_ starts the _Durable Log_ component.
+2. _Durable Log_ initiates the recovery process (coordinated by the _Recovery Executor_).
+3. _Recovery Executor_ reads all Data Frames from _Durable Data Log_
+4. Deserialized Operations from the read Data Frames are added to the _Memory Operation Log_
+5. The _Container Metadata_ is updated by means of the _Metadata Updater_.
+6. The _Read Index_ is populated with the contents of those Operations that apply to it.
+7. The _Container_ Starts the _Storage Writer_.
+ - The _Storage Writer_'s Main Loop starts processing operations from the _Durable Log_, and upon first encountering a new _Segment_, it reconciles its content (and metadata) with the reality that exists in _Storage_.
+8. After both the _Durable Log_ and the _Storage Writer_ have started, the _Container_ is ready to start accepting new external requests.
