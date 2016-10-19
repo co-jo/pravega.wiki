@@ -8,14 +8,14 @@ To solve these problems we introduce the notion of "Shared state".
 # Shared state
 
 Shared state is a place where data can be written and read by multiple processes, where consistency is guaranteed with optimistic checks. A rough sketch of the api:
-<pre><code>
-interface SharedState<StateT, UpdateT> {
- Map.Entry<Revision, StateT> getBaseState();
- Map<Revision, UpdateT> getUpdatesSince(Revision since);
- Revision attemptUpdate(Revision current, UpdateT update);
- void compact(Revision revisionToCompact, StateT compactedState);
-}
-</code></pre>
+
+    interface SharedState<StateT, UpdateT> {
+     Map.Entry<Revision, StateT> getBaseState();
+     Map<Revision, UpdateT> getUpdatesSince(Revision since);
+     Revision attemptUpdate(Revision current, UpdateT update);
+     void compact(Revision revisionToCompact, StateT compactedState);
+    }
+
 
 # How this solves can be used to solve the problem
 Every time there is a host membership change a shared state can be updated. Similarly each time one of the consumers is going to start consuming from a new segment they can update the shared state. 
@@ -27,11 +27,11 @@ Given this information:
 * Consumers can see their relative load and how they are progressing relative to the other consumers in their group and can decide to transfer segments if things are out of balance.
 
 The external APIs that an end user would see would be very simple:
-<pre><code>
- void createConsumerGroup(String groupName, Stream stream);
- Consumer joinConsumerGroup(String consumerId, String groupName, Stream stream);
- void consumerOffline(String consumerId, String groupName, Stream stream, Position finalPosition);
-</code></pre>
+
+     void createConsumerGroup(String groupName, Stream stream);
+     Consumer joinConsumerGroup(String consumerId, String groupName, Stream stream);
+     void consumerOffline(String consumerId, String groupName, Stream stream, Position finalPosition);
+
 Where createConsumerGroup creates a shared state for the consumers to listen on. When consumers join the group they use the state to detrurmine which shards to consume from. Then can then shut down by calling consumerOffline which updates the state so that other consumers can take over their shards.
 
 # Membership tracker
