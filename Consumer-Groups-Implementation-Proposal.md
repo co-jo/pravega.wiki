@@ -22,10 +22,9 @@ Given this information:
 
 The external APIs that an end user would see would be very simple:
 
-    ConsumerGroupConfig cgc = new ConsumerGroupConfig(props);
-    ConsumerGroup createConsumerGroup(cgc, String name, Stream stream);
+    ConsumerGroup createConsumerGroup(String name, Stream stream, ConsumerGroupConfig config);
     ConsumerGroup getConsumerGroup(String name, Stream stream);
-    void deleteConsumerGroup(ConsumerGroup cg);
+    void deleteConsumerGroup(ConsumerGroup group);
 
 Where createConsumerGroup creates a [[consistent replicated state|Consistent-replicated-State-design]] shared by the consumers. When consumers join the group they use the state to determine which segments to consume from. Then can then shut down by calling consumerOffline which updates the state so that other consumers can take over their segments.
 ## Examples
