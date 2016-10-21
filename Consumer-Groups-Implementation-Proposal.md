@@ -56,3 +56,5 @@ There are no races between multiple consumers coming online concurrently because
 1. When all of the segments that are getting merged together are completed a consumer may claim ownership of the following segment.
 There is no ambiguity as to who the owner is, because it is stored in the shared state. There is no risk of a segment being forgotten because any host can see which segments are available by looking at the shared state and claim them.
 
+## What happens if a consumer does not keep up to date
+A Consumer with out of date state can consume from their existing shards without interference. The only disadvantage to they would be that they will not shed load to another consumer should one become available. However because they have to write to the state to start consuming from any segment they don't already own, they must fetch up-to-date information before moving on to a new segment. 
