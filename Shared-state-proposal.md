@@ -13,7 +13,7 @@ To solve these problems we introduce the notion of a "Consistent shared state".
 
 # Tracking state
 
-A StateTracker provides a means for data to be written and read by multiple processes, while consistency is guaranteed using optimistic checks. A rough version of this API is [checked in here.](https://github.com/emccode/pravega/blob/feature-stateTracker/clients/streaming/src/main/java/com/emc/pravega/state/StateTracker.java)
+A StateTracker provides a means for data to be written and read by multiple processes, while consistency is guaranteed using optimistic checks. A rough version of this API is [checked in here.](https://github.com/emccode/pravega/blob/feature-stateTracker/clients/streaming/src/main/java/com/emc/pravega/state/StateSyncronizer.java)
 
 # How can this can be used to solve the problem
 Every time the consumers in a consumer group change, a consistent shared state can be updated. Similarly each time one of the consumers is going to start consuming from a new segment, it can update the shared state. 
