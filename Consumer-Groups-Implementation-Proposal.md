@@ -9,14 +9,10 @@ There are several challenges associated with this mechanism:
 -	How to manage the above mapping when Consumers are added to the ConsumerGroup 
 -	How to manage the above mapping when Consumers leave the ConsumerGroup either by an explicit operation or the Consumer becoming unavailable due to network outage or the Consumer process failing
 
-To solve these problems we introduce the notion of a "Consistent shared state".
-
-# Tracking state
-
-A StateTracker provides a means for data to be written and read by multiple processes, while consistency is guaranteed using optimistic checks. A rough version of this API is [checked in here.](https://github.com/emccode/pravega/blob/feature-stateTracker/clients/streaming/src/main/java/com/emc/pravega/state/StateSyncronizer.java)
+To solve these problems we can use [[Consistent replicated state|Consistent-replicated-State-design]] to enable consumers to coordinate among themselves.
 
 # How can this can be used to solve the problem
-Every time the consumers in a consumer group change, a consistent shared state can be updated. Similarly each time one of the consumers is going to start consuming from a new segment, it can update the shared state. 
+Every time the consumers in a consumer group change, a consistent replicated state can be updated. Similarly each time one of the consumers is going to start consuming from a new segment, it can update the replicated state. 
 This allows all consumers to know about all the other consumers in their consumer group and which segments they own.
 
 Given this information:
@@ -30,7 +26,7 @@ The external APIs that an end user would see would be very simple:
      Consumer joinConsumerGroup(ConsumerGroup group, String consumerId);
      void consumerOffline(ConsumerGroup group, String consumerId, Position finalPosition);
 
-Where createConsumerGroup creates a shared state for the consumers to listen on. When consumers join the group they use the state to determine which segments to consume from. Then can then shut down by calling consumerOffline which updates the state so that other consumers can take over their segments.
+Where createConsumerGroup creates a consistent replicated state shared by the consumers. When consumers join the group they use the state to determine which segments to consume from. Then can then shut down by calling consumerOffline which updates the state so that other consumers can take over their segments.
 ## Examples
 ### New consumer
 1. When a consumer joins a group its online status is added to the shared state
