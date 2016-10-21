@@ -7,15 +7,7 @@ To solve these problems we introduce the notion of "Shared state".
 
 # Shared state
 
-Shared state is a place where data can be written and read by multiple processes, where consistency is guaranteed with optimistic checks. A rough sketch of the API:
-
-    interface SharedState<StateT, UpdateT> {
-     Map.Entry<Revision, StateT> getBaseState();
-     Map<Revision, UpdateT> getUpdatesSince(Revision since);
-     Revision attemptUpdate(Revision current, UpdateT update);
-     void compact(Revision revisionToCompact, StateT compactedState);
-    }
-
+Shared state is a place where data can be written and read by multiple processes, where consistency is guaranteed with optimistic checks. A rough version of this API is [checked in here.](https://github.com/emccode/pravega/blob/feature-stateTracker/clients/streaming/src/main/java/com/emc/pravega/state/StateTracker.java)
 
 # How can this be used to solve the problem
 Every time there is a host membership change, a shared state can be updated. Similarly each time one of the consumers is going to start consuming from a new segment, it can update the shared state. 
