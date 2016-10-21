@@ -1,17 +1,23 @@
 # Motivation 
-A consumer group is multiple consumer processes that wish to work together to divide up the events that are coming from a stream such that one of them processes each message while maintaining ordering guarantees. 
+A set of Consumers can be grouped together in order that the set of Events in a Stream can be consumed in parallel.  The grouping of Consumers is called a ConsumerGroup.  Pravega guarantees that each Event in the Stream is consumed by exactly one Consumer in the ConsumerGroup. 
 
-To do this while the stream scales up and down, they need to coordinate with one another to make sure that only one of them owns each segment. Additionally, in the event of the death of one consumer, other consumers need to be notified so that they can take over where it left off.
+Each Consumer in a ConsumerGroup is assigned zero or more Segments.
+The Consumer assigned to a Segment is the only Consumer within the ConsumerGroup that consumes Events from that Segment.  This is the fundamental mechanism by which Pravega makes ordering guarantees of Event delivery to a Consumer – a Consumer will receive Events in the order they were published into a Segment.
+There are several challenges associated with this mechanism:
+-	How to maintain the mapping of which Consumer within a ConsumerGroup is assigned which Segment
+-	How to manage the above mapping when Segments split and merge
+-	How to manage the above mapping when Consumers are added to the ConsumerGroup 
+-	How to manage the above mapping when Consumers leave the ConsumerGroup either by an explicit operation or the Consumer becoming unavailable due to network outage or the Consumer process failing
 
-To solve these problems we introduce the notion of "Shared state".
+To solve these problems we introduce the notion of a "Consistent shared state".
 
-# Shared state
+# Tracking state
 
-Shared state is a place where data can be written and read by multiple processes, where consistency is guaranteed with optimistic checks. A rough version of this API is [checked in here.](https://github.com/emccode/pravega/blob/feature-stateTracker/clients/streaming/src/main/java/com/emc/pravega/state/StateTracker.java)
+A StateTracker provides a means for data to be written and read by multiple processes, while consistency is guaranteed using optimistic checks. A rough version of this API is [checked in here.](https://github.com/emccode/pravega/blob/feature-stateTracker/clients/streaming/src/main/java/com/emc/pravega/state/StateTracker.java)
 
-# How can this be used to solve the problem
-Every time there is a host membership change, a shared state can be updated. Similarly each time one of the consumers is going to start consuming from a new segment, it can update the shared state. 
-This allows all consumers to know about all the other consumers in their group and which segments they own.
+# How can this can be used to solve the problem
+Every time the consumers in a consumer group change, a consistent shared state can be updated. Similarly each time one of the consumers is going to start consuming from a new segment, it can update the shared state. 
+This allows all consumers to know about all the other consumers in their consumer group and which segments they own.
 
 Given this information:
 * A new consumer can infer which segments are available for consumption. 
@@ -20,18 +26,20 @@ Given this information:
 
 The external APIs that an end user would see would be very simple:
 
-     void createConsumerGroup(String groupName, Stream stream);
-     Consumer joinConsumerGroup(String consumerId, String groupName, Stream stream);
-     void consumerOffline(String consumerId, String groupName, Stream stream, Position finalPosition);
+     ConsumerGroup createConsumerGroupOnStream(Stream stream, String groupName);
+     Consumer joinConsumerGroup(ConsumerGroup group, String consumerId);
+     void consumerOffline(ConsumerGroup group, String consumerId, Position finalPosition);
 
 Where createConsumerGroup creates a shared state for the consumers to listen on. When consumers join the group they use the state to determine which segments to consume from. Then can then shut down by calling consumerOffline which updates the state so that other consumers can take over their segments.
-## Protocol
+## Examples
 ### New consumer
-1. When a consumer joins a group it notes it is online in the shared state
-1. Other consumers see this and if they have more than average number of segments may give up a segment by writing their position for it to the shared state.
-1. The new consumer can take over one of these by recording that it is doing so in the shared state
-1. The new consumer can start consuming from the position is picked up.
+1. When a consumer joins a group its online status is added to the shared state
+1. Other consumers are listening for updates to the shared state.
+1. When a consumer with more than average number of segments sees the new consumer, it may give up a segment by writing its position for that segment to the shared state.
+1. The new consumer can take over a shard by recording that it is doing so in the shared state
+1. The new consumer can start consuming from the position it read from the shared state for the shard it picked up.
 There are no races between multiple consumers coming online concurrently because only one of them can successfully claim ownership of a released position.
+
 ### Segments merging
 1. When a consumer comes to the end of its segment it records this information in the shared state.
 1. When all of the segments that are getting merged together are completed a consumer may claim ownership of the following segment.
@@ -41,10 +49,13 @@ There is no ambiguity as to who the owner is, because it is stored in the shared
 We still need some sort of liveness tracker to tell if consumers are alive. But the problem is greatly simplified.
 All we need is a component to test for liveness and call <code>consumerOffline()</code> when it detects a failure.
 
+The membership tracker does not need to produce a consistent view of the cluster, it just needs to be able to declare hosts dead with a very low probability of doing so erroneously. 
+
 # How this could be implemented
 For this to work we need two new features from the Pravega Segment Store Service, but there are no changes to the controller.
 ## Conditional append
 We would need to add an optional argument to the append method, which specifies what offset the append is expected to be at. If the append will not go in, nothing should be done and a failure should be returned to the client. This should be easy to implement given our current architecture.
+
 ## Truncate segment
 We would need to add an operation to delete all data on a given segment before a given offset. (This operation can be logical and need not affect the existing offsets)
 This would mean that we would simply keep track of an additional long on a per-segment basis. Any reads for offsets lower than this value should be failed. Additionally any data stored below this offset can be removed.
