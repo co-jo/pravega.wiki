@@ -22,11 +22,12 @@ Given this information:
 
 The external APIs that an end user would see would be very simple:
 
-     ConsumerGroup createConsumerGroupOnStream(Stream stream, String groupName);
-     Consumer joinConsumerGroup(ConsumerGroup group, String consumerId);
-     void consumerOffline(ConsumerGroup group, String consumerId, Position finalPosition);
+    ConsumerGroupConfig cgc = new ConsumerGroupConfig(props);
+    ConsumerGroup createConsumerGroup(cgc, String name, Stream stream);
+    ConsumerGroup getConsumerGroup(String name, Stream stream);
+    void deleteConsumerGroup(ConsumerGroup cg);
 
-Where createConsumerGroup creates a consistent replicated state shared by the consumers. When consumers join the group they use the state to determine which segments to consume from. Then can then shut down by calling consumerOffline which updates the state so that other consumers can take over their segments.
+Where createConsumerGroup creates a [[consistent replicated state|Consistent-replicated-State-design]] shared by the consumers. When consumers join the group they use the state to determine which segments to consume from. Then can then shut down by calling consumerOffline which updates the state so that other consumers can take over their segments.
 ## Examples
 ### New consumer
 1. When a consumer joins a group its online status is added to the shared state
