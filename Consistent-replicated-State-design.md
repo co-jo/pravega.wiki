@@ -1,7 +1,7 @@
 # State Synchronizer
-
 A StateSynchronizer provides a means for data to be written and read by multiple processes, while consistency is guaranteed using optimistic checks. A rough version of this API is [checked in here.](https://github.com/emccode/pravega/blob/feature-stateTracker/clients/streaming/src/main/java/com/emc/pravega/state/StateSyncronizer.java)
 
+This works by having each process keep a copy of the data. All updates are written through the StateSynchronizer which appends them to a Pravega segment. They can keep up to date of changes to the data by consuming from the segment. To provide consistency a conditional append is used. This ensures that the updates can only proceed if the process performing them has the most recent data. Finally to prevent the segment from growing without bound, we use have a compact operation that re-writes the latest data, and truncates the old data so it can be dropped.
 
 # How this could be implemented
 For this to work we need two new features from the Pravega Segment Store Service, but there are no changes to the controller.
@@ -15,5 +15,5 @@ This would mean that we would simply keep track of an additional long on a per-s
 Given our current architecture, the removal of the data would be lazy. If the data is in tier-1 we would just note this and when it comes time to migrate to tier-2 we could simply skip it. If the data is already in tier-2 we have to wait until the delete level is beyond the size of the oldest file. Once this is the case the whole file can be deleted. 
 
 # Use as a Public API
-The SharedState API solves a very general problem, and is extremely complimentary to our existing Stream API.
+The StateSynchronizer API solves a very general problem, and is extremely complimentary to our existing Stream API.
 Just as we have to coordinate amongst consumer processes to ensure consistency, it is quite likely that applications using the consumer API will similarly need to coordinate. This provides a simple and easy way to do so without requiring another component/dependency.
