@@ -1,5 +1,5 @@
 ###Getting Started###
-- [[About Pravega|About-Pravega]]
+- [[About Pravega|Home]]
 - [[Pravega Concepts|Pravega-Concepts]]
 - [[Comparing with Kafka|Comparing-with-Apache-Kafka]]
 - [[Ingest and Read|Ingest-and-Read]]
