@@ -11,7 +11,7 @@ There are several challenges associated with this mechanism:
 
 To solve these problems we can use [[Consistent replicated state|Consistent-replicated-State-design]] to enable consumers to coordinate among themselves.
 
-# How can this can be used to solve the problem
+# How Consistent replicated state can be used to solve the problem
 Every time the consumers in a consumer group change, a consistent replicated state can be updated. Similarly each time one of the consumers is going to start consuming from a new segment, it can update the replicated state. 
 This allows all consumers to know about all the other consumers in their consumer group and which segments they own.
 
@@ -26,9 +26,24 @@ The external APIs that an end user would see would be very simple:
     ConsumerGroup getConsumerGroup(String name, Stream stream);
     void deleteConsumerGroup(ConsumerGroup group);
 
-Where createConsumerGroup creates a [[consistent replicated state|Consistent-replicated-State-design]] shared by the consumers. When consumers join the group they use the state to determine which segments to consume from. Then can then shut down by calling consumerOffline which updates the state so that other consumers can take over their segments.
-## Examples
-### New consumer
+Where createConsumerGroup creates a [[consistent replicated state|Consistent-replicated-State-design]] shared by the consumers. To join a consumer group consumers would just specify it in their configuration:
+
+   ConsumerConfig cc = new ConsumerConfig(props);
+   props.add(“CG”, “foobarCGNAme”);
+   Consumer<T> consumer = a_stream.createConsumer(cc);
+
+When consumers join the group they use the state to determine which segments to consume from. When they shut down they update the state so that other consumers can take over their segments.
+
+# Membership tracker
+We still need some sort of liveness tracker to tell if consumers are alive. But the problem is greatly simplified.
+All we need is a component to test for liveness and call an api when it detects a failure:
+
+    void consumerOffline(Position lastPosition);
+
+The membership tracker does not need to produce a consistent view of the cluster, it just needs to be able to declare hosts dead with a very low probability of doing so erroneously. 
+
+# Examples
+## New consumer
 1. When a consumer joins a group its online status is added to the shared state
 1. Other consumers are listening for updates to the shared state.
 1. When a consumer with more than average number of segments sees the new consumer, it may give up a segment by writing its position for that segment to the shared state.
@@ -36,13 +51,8 @@ Where createConsumerGroup creates a [[consistent replicated state|Consistent-rep
 1. The new consumer can start consuming from the position it read from the shared state for the shard it picked up.
 There are no races between multiple consumers coming online concurrently because only one of them can successfully claim ownership of a released position.
 
-### Segments merging
+## Segments merging
 1. When a consumer comes to the end of its segment it records this information in the shared state.
 1. When all of the segments that are getting merged together are completed a consumer may claim ownership of the following segment.
 There is no ambiguity as to who the owner is, because it is stored in the shared state. There is no risk of a segment being forgotten because any host can see which segments are available by looking at the shared state and claim them.
 
-# Membership tracker
-We still need some sort of liveness tracker to tell if consumers are alive. But the problem is greatly simplified.
-All we need is a component to test for liveness and call <code>consumerOffline()</code> when it detects a failure.
-
-The membership tracker does not need to produce a consistent view of the cluster, it just needs to be able to declare hosts dead with a very low probability of doing so erroneously. 
