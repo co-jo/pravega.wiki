@@ -58,3 +58,9 @@ There is no ambiguity as to who the owner is, because it is stored in the shared
 
 ## What happens if a consumer does not keep up to date
 A Consumer with out of date state can consume from their existing shards without interference. The only disadvantage to they would be that they will not shed load to another consumer should one become available. However because they have to write to the state to start consuming from any segment they don't already own, they must fetch up-to-date information before moving on to a new segment. 
+
+## Impact of availability and latency
+Reading and updating the state object can occur in parallel to consumption so there would likely be no visible latency impact. 
+A stream would be unavailable for consumption if the Pravega failed in such a way that the segment containing the consumer group information went down and remained offline for long enough for the consumers to exhaust all the events in their existing shards. Of course if Pravega failed in this way, odds are at least some portion of the stream would also be directly impacted and not be able to consume any events. This sort of failure mode would manifest as latency for the consumer, similar to what would happen if they had reached the tail of the stream. 
+
+This is preferable to using an external system to manage this coordination, as that would require adding new components that can fail in different ways, as opposed to further relying on a small set that we need to make highly available anyway. This is particularly notable in the case of a network partition. If the network is split any consumers that are on the same side of the partition as the pravega servers can continue working. If we were to utilize an external service, that service could be cut off and consumers might not be able to make progress even if they could talk to Pravega. 
