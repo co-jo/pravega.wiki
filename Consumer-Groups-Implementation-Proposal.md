@@ -12,7 +12,7 @@ There are several challenges associated with this mechanism:
 To solve these problems we can use [[Consistent replicated state|Consistent-replicated-State-design]] to enable consumers to coordinate among themselves.
 
 # How Consistent replicated state can be used to solve the problem
-A consistent replicated state object can be constructed that consists of:
+A consistent replicated state object representing the ConsumerGroup metadata will be created in each consumer.  This ConsumerGroup metadata consists of:
 * a map of online consumers to the segments they own
 * a list of positions in segments that can be taken over.
 Every time the Consumers in a ConsumerGroup change, the state can be updated. Similarly each time one of the consumers is going to start consuming from a new segment, it can update the replicated state. 
@@ -20,7 +20,7 @@ This allows all consumers to know about all the other Consumers in their Consume
 
 Given this information:
 * A new consumer can infer which segments are available for consumption. (By virtue of it being absent from the state)
-* Dealing with a segment being merged becomes easy, because the last host to reach the end of its pre-merge segment knows it can freely take ownership of the new segment.
+* Dealing with a segment being merged becomes easy, because the last consumer to reach the end of its pre-merge segment knows it can freely take ownership of the new segment.
 * Consumers can see their relative load and how they are progressing relative to the other consumers in their group and can decide to transfer segments if things are out of balance.
 * This allows consumers to take action directly to ensure all the events are consumed without the need for some external tracker.
 
@@ -33,16 +33,16 @@ The external APIs to manage ConsumerGroups could be added to the StreamManager o
 
 When a ConsumerGroup is created, it creates a [[consistent replicated state|Consistent-replicated-State-design]] shared by the consumers. To join a ConsumerGroup consumers would just specify it in their configuration:
 
-   ConsumerConfig cc = new ConsumerConfig(props);
-   props.add(“CG”, “foobarCGNAme”);
-   Consumer<T> consumer = a_stream.createConsumer(cc);
+    ConsumerConfig cc = new ConsumerConfig(props);
+    props.add(“ConsumerGroup”, “my_consumer_group_name”);
+    Consumer<T> consumer = a_stream.createConsumer(cc);
 
 When consumers join the group they use the state to determine which segments to consume from. When they shut down they update the state so that other consumers can take over their segments.
 
 # Failure detector
-We still need some sort of heartbeating mechanism to tell if consumers are alive. The problem is greatly simplified because it need not produce a view of the cluster or manage any state. The component would just need to detect failures and invoke an api on the ConsumerGroup:
+We still need some sort of heartbeating mechanism to tell if Consumers are alive. The problem is greatly simplified because it need not produce a view of the cluster or manage any state. The component would just need to detect failures and invoke the <code>void consumerOffline(Position lastPosition);</code> api on the ConsumerGroup
 
-    void consumerOffline(Position lastPosition);
+For consistency, the Failure detector should not declare a host as dead that is still processing events. Doing so could violate exactly once processing guarantees.
 
 # Examples
 ## New consumer
@@ -74,4 +74,4 @@ A Consumer with out-of-date state can consume from their existing segments witho
 Reading and updating the state object can occur in parallel to consumption so there would likely be no visible latency impact. 
 A stream would be unavailable for consumption if Pravega failed in such a way that the segment containing the ConsumerGroup information went down and remained offline for long enough for the consumers to exhaust all the events in their existing segments. Of course if Pravega failed in this way, odds are at least some portion of the stream would also be directly impacted and not be able to consume any events. This sort of failure mode would manifest as latency for the consumer, similar to what would happen if they had reached the tail of the stream. 
 
-This is preferable to using an external system to manage this coordination, as that would require adding new components that can fail in different ways, as opposed to further relying on a small set that we need to make highly available anyway. This is particularly notable in the case of a network partition. If the network is split any consumers that are on the same side of the partition as the pravega servers can continue working. If we were to utilize an external service, that service could be cut off and consumers might not be able to make progress even if they could talk to Pravega. 
+This is preferable to using an external system to manage this coordination, as that would require adding new components that can fail in different ways, as opposed to further relying on a small set that we need to make highly available anyway. This is particularly notable in the case of a network partition. If the network is split any consumers that are on the same side of the partition as the Pravega servers can continue working. If we were to utilize an external service, that service could be cut off and consumers might not be able to make progress even if they could talk to Pravega. 
