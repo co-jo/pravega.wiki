@@ -101,7 +101,7 @@ Pravega supports Transactions.  The idea of a Transaction is that a Producer ca
 
 A key difference between our Transactions and producer-side batching, is related to durability.  Events added to a Transaction are durable when the Event is ack'd back to the Producer.  However, the Events in the Transaction are NOT visible to consumers until the Transaction is committed by the Producer.  A Transaction is a lot like a Stream; a Transaction is associated with multiple Segments.  When an Event is published into a Transaction, the Event itself is appended to a Segment of the Transaction.  Say a Stream had 23 Segments, when a Transaction is created on that Stream, conceptually that Transaction also has 23 Segments.  When an Event is published into the Transaction, it is routed to the same numbered Segment as if it were published to the Stream itself (if the Event would have been placed in Segment 12 in the "real" Stream, then it will appear in Segment 12 of the Transaction).  When the Transaction is committed, each of the Transaction's Segments is automatically appended to the corresponding Segment in the real Stream.  If the Stream is dropped, the Transaction, all its Segments and all the Events published into the Transaction are removed from the system.
 
-![Transaction Commit](https://github.com/emccode/pravega/raw/master/doc/img/trx.commit.png)
+![Transaction Commit](https://github.com/emccode/pravega/blob/Wiki-Images/doc/img/trx.commit.new.png)
 
 Events published into a Transaction are never visible to the Consumer until that Transaction is committed.
 
@@ -110,7 +110,7 @@ Putting the Concepts all together
 
 The concepts in the programming model are summarized in the following figure:
 
-![Pravega-All-Components](https://github.com/emccode/pravega/raw/master/doc/img/putting.all.together.png)
+![Pravega-All-Components](https://github.com/emccode/pravega/blob/Wiki-Images/doc/img/putting.all.together.new.png)
 
 -   Pravega clients are Producers and Consumers.  Producers produce Events into a Stream.  Consumers consume Events from a Stream.  Consumers are grouped into ConsumerGroups to consume a Stream in parallel.
 -   Streams contain a set of Events.  Events are appended to the “tail” of the Stream by Producers.  Consumers can consume Events from anywhere in the Stream
