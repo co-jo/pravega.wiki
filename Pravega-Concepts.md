@@ -7,7 +7,7 @@ Pravega is based on an append-only log data structure. This allows implementing 
 
 EMC is building Pravega open source.
 
-![pravega high level architecture](https://github.com/emccode/pravega/raw/master/doc/img/pravega.arch.png)
+![pravega high level architecture](https://raw.githubusercontent.com/emccode/pravega/097ea7f46f28526077705e34c91abd3ad5d0de63/doc/img/pravega.arch.new.png?token=ABCWkLLLLCD-04lWsaP1E1wfXEv4wPJjks5YHMS9wA%3D%3D)
 
 A Pravega Client library in Java is provided for building client-side applications such as analytics applications using Flink, Kafka applications using a bespoke Kafka-compliant API and other applications such as a TSDB.
 
@@ -20,7 +20,7 @@ Software Deployment
 
 The following is a representation of the software deployed in Pravega:
 
-![pravega deployment architecture](https://github.com/emccode/pravega/raw/master/doc/img/deployment.arch.png)
+![pravega deployment architecture](https://raw.githubusercontent.com/emccode/pravega/097ea7f46f28526077705e34c91abd3ad5d0de63/doc/img/deployment.arch.new.png?token=ABCWkDxW1taMdkO_Ek734S35oiqrgs1bks5YHMS9wA%3D%3D)
 
 Pravega is a distributed system deployed to a cluster. The client library manages the interaction between client code and the Pravega service via TCP sockets and a wire protocol.
 
@@ -38,23 +38,23 @@ Stream, Events and Segments
 
 The key data structure in our system is the **Stream**.   A Stream is a named collection of data items (Events).  A Stream is *roughly* analogous to a Topic in Apache Kafka.  A Stream can theoretically be infinite in size.
 
-![Event Segments](https://github.com/emccode/pravega/raw/master/doc/img/events.segments.png) 
+![Event Segments](https://raw.githubusercontent.com/emccode/pravega/097ea7f46f28526077705e34c91abd3ad5d0de63/doc/img/events.segments.new.png?token=ABCWkLmDfhYOIBRgrDGyuTiCXS-7sJXRks5YHMS9wA%3D%3D) 
 
 An **Event** is the fundamental atom of data in our system.  It consists of a Payload and Event Metadata.  The Payload is the application-specific information item like an IoT sensor reading or web data associated with a user click on a website.  It is a sequence of bytes corresponding to a serialized object.  Event metadata is information about the event itself consisting of a Tag, a Length field and a Timestamp.  The Tag contains an opaque control signal used internally in our system.  The Length is the number of bytes in the Payload. The Timestamp contains the value on the client’s clock when the Event was published into Streaming Storage.  Every Event has a Routing Key.  A Routing Key is a String that allows our system to determine which Events are related.  A Routing Key is often derived from data naturally occurring in the Event, something like "customer-id" or "machine-id", but it could also be some artificial String such as a UUID or a monotonically increasing number.
 
 A Stream is decomposed into a set of **Segments**. The Segment is the container for Events within the Stream.   You can think of Segments as a bucketing of Routing Key and time.  At any given time, Events published to a Stream within a given value of Routing Key will all appear in the same Segment.
 
-![Segments](https://github.com/emccode/pravega/raw/master/doc/img/rk.segment.png)
+![Segments](https://raw.githubusercontent.com/emccode/pravega/097ea7f46f28526077705e34c91abd3ad5d0de63/doc/img/rk.segment.new.png?token=ABCWkEm16GlX_g5tvDyqdQmLC3x4KtIPks5YHMS9wA%3D%3D)
 
 The number of Segments determines the upper bound of parallelism of consumers within a ConsumerGroup. 
 
-![Segment Consumer Group](https://github.com/emccode/pravega/raw/master/doc/img/rk.segment.consumergroup.png)
+![Segment Consumer Group](https://raw.githubusercontent.com/emccode/pravega/097ea7f46f28526077705e34c91abd3ad5d0de63/doc/img/rk.segment.consumergroup.new.png?token=ABCWkGZlNqVB8yvVkn2EeJ4ihDyzIt_vks5YHMS9wA%3D%3D)
 
 We will discuss Consumers and ConsumerGroups below, but for now, we can think of Segments as a way to change the parallelism in the system: the more Segments, the more separate, parallel sets of Consumers we can have consuming the Stream.
 
 A Segment is roughly analogous to a Partition in Apache Kafka, but there are many differences.  Unlike Kafka Partitions, the set of Segments in a Stream can grow *and shrink* over time as load increases and decreases. 
 
-![Segments Split Merge](https://github.com/emccode/pravega/raw/master/doc/img/segment.split.merge.overtime.png)
+![Segments Split Merge](https://raw.githubusercontent.com/emccode/pravega/097ea7f46f28526077705e34c91abd3ad5d0de63/doc/img/segment.split.merge.overtime.new.png?token=ABCWkK7JnfMkSN1xoroCK6zuAN9Jo3DAks5YHMS9wA%3D%3D)
 
 Event Routing Keys are hashed to form a "key space" that logically can be represented as a number between 0 and 1.  The key space is then divided into a number of Segments. The number of Segments can vary over time.
 
@@ -71,7 +71,7 @@ Producer, Consumer, ConsumerGroup
 
 A Producer is a client that creates Events and publishes them into Streams.  A Consumer is a client that Consumes events from Streams.
 
-![Consumer Client](https://github.com/emccode/pravega/raw/master/doc/img/producer.consumer.client.png)
+![Consumer Client](https://raw.githubusercontent.com/emccode/pravega/097ea7f46f28526077705e34c91abd3ad5d0de63/doc/img/producer.consumer.client.new.png?token=ABCWkFJUd5qg0bttwn2P04SiTj-xkdpxks5YHMS9wA%3D%3D)
 
 We provide a Java library, which implements a convenient API for Producer and Consumer applications to use.  The client library encapsulates the wire protocol that is used to convey requests and responses between Pravega Clients and the Pravega service.
 
