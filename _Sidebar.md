@@ -16,6 +16,6 @@
 - Building Pravega
 - Testing Pravega
 - Contributing to Pravega
-- [Pravega.io Web](http://pravega.io) ![alt text](http://pravega.io "Pravega.io") 
-- [Slack Channel](http://pravega.slack.com) ![alt text](https://brandfolder.com/api/favicon/icon?size=18&domain=www.slack.com "Pravega Channel") 
-- [Follow on Twitter](http://twitter.com/pravega) ![alt text](https://g.twimg.com/twitter-bird-16x16.png "Pravega on Twitter") 
+- [Pravega.io](http://pravega.io) 
+- [Slack Channel](http://pravega.slack.com)
+- [Follow on Twitter](http://twitter.com/pravega)
