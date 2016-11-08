@@ -17,5 +17,5 @@
 - Testing Pravega
 - Contributing to Pravega
 - [Pravega.io](http://pravega.io) 
-- [Slack Channel](http://pravega.slack.com)
-- [Follow on Twitter](http://twitter.com/pravega)
+- [Slack Channel](http://emcnautilus.slack.com)
+- [Follow on Twitter](https://twitter.com/ProjectPravega)
