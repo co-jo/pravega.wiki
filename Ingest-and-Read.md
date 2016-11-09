@@ -223,7 +223,7 @@ Streams are stored in Tier-2 as directories/buckets and Segments appear as files
 
 The following figure shows the directory/bucket structure for a Stream named “stream1” comprised of 4 Segments:
 
-![Stream File Format](https://github.com/emccode/pravega/raw/master/doc/img/tier2.stream.format.png)
+![Stream File Format](https://github.com/emccode/pravega/raw/master/doc/img/tier2.stream.format.new.png)
 
 The actual format of the file/objects corresponds to the way Events in a Segment are placed in storage:
 
