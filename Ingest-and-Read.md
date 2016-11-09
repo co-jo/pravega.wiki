@@ -146,7 +146,7 @@ Just like with the Producer, the Consumer object is created from a method on a S
 
 The position object indicates which subset of Segments in the Stream the Consumer will consume from and what offset in each Segment to consume from.  The position object is often determined by the Consumer’s relationship within a ConsumerGroup.
 
-![Consumer Group](https://github.com/emccode/pravega/raw/master/doc/img/rk.segment.consumergroup.png)
+![Consumer Group](https://github.com/emccode/pravega/raw/master/doc/img/rk.segment.consumergroup.new.png)
 
 Details of how the ConsumerGroup is formed, and how Segments are mapped to individual Consumers within a ConsumerGroup is beyond the scope of this document.  The system guarantees that each Event published into the Stream will be consumed by at most 1 Consumer within the ConsumerGroup.
 
@@ -227,6 +227,6 @@ The following figure shows the directory/bucket structure for a Stream named “
 
 The actual format of the file/objects corresponds to the way Events in a Segment are placed in storage:
 
-![Segment File Content Format](https://github.com/emccode/pravega/raw/master/doc/img/events.segments.png)
+![Segment File Content Format](https://github.com/emccode/pravega/raw/master/doc/img/events.segments.new.png)
 
 The Segment file/object should be treated as a sequence of bytes, the bytes are organized into a set of Event objects.  We will supply a Java class to deserialize this structure into Event objects.  Each Event object has a header and payload.  The header contains a Tag, Length and Timestamp.  The Tag is an integer (always the value 0).  It is an artifact of the way we enqueue operations like append, seal, merge, etc) within the Segment Container.  Essentially these are garbage bytes that should be ignored.  The Length field is the length of the payload.  The Timestamp contains the wall clock time on the client when the Event was submitted to the publish() operation.  The client is responsible for then deserializing the payload into whatever domain-specific objects are appropriate for his/her application.
