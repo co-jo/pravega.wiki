@@ -93,7 +93,7 @@ The Segment Container is not exclusive to a single Segment, in fact a Segment Co
 
 Consider the following figure:
 
-![Segment Container](https://github.com/emccode/pravega/raw/master/doc/img/segment.container.multiplexing.png)
+![Segment Container](https://github.com/emccode/pravega/raw/master/doc/img/segment.container.multiplexing.new.png)
 
 Writes to StreamA (Segments 3 and 4), Stream B (Segment 2) and StreamC (Segment 3) are all mapped to Stream Container 7.  This means that when data is written to Tier 1 storage, each IO contains data from multiple different Stream Segments.
 
@@ -105,7 +105,7 @@ We don’t do a separate write to storage for each append operation.  Rather, o
 
 It is difficult to tune Kafka to meet different applications, each with its own combination of frequency of append operations as well as size of each data item. 
 
-![Frequency of Payload](https://github.com/emccode/pravega/raw/master/doc/img/freq.payload.png)
+![Frequency of Payload](https://github.com/emccode/pravega/raw/master/doc/img/freq.payload.new.png)
 
 Because we multiplex appends from different Streams, we can have as good performance with high frequency small payload applications (eg IoT) as with low frequency large payload applications (such as animation rendering).
 
