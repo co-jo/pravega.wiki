@@ -46,3 +46,9 @@ To be consistent on what log levels mean what, use the following as a rough guid
 
 Full stack traces should be logged at Error levels, but never at info levels or below. They should be logged at Warn level only if it is likely to have anything interesting. (IE: A connection drop would not).
 
+# Exceptions
+* Runtime exceptions should be used in cases where the caller cannot reasonably be expected to do anything about it. IE: IllegalArgmentException and IllegalStateException are good examples of what should be RuntimeExceptions
+* Checked Exceptions should be used in cases where the caller will almost certainly be handling the exception. An example of this would be an exception on an RPC.
+
+When catching multiple exceptions that are handled with the same logic, the Java 8 multi-catch is preferred to using a parent class like "Exception" or "Throwable".
+
