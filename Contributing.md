@@ -49,6 +49,6 @@ Full stack traces should be logged at Error levels, but never at info levels or 
 # Exceptions
 * Runtime exceptions should be used in cases where the caller cannot reasonably be expected to do anything about it. IE: IllegalArgmentException and IllegalStateException are good examples of what should be RuntimeExceptions
 * Checked Exceptions should be used in cases where the caller will almost certainly be handling the exception. An example of this would be an exception on an RPC.
-
-When catching multiple exceptions that are handled with the same logic, the Java 8 multi-catch is preferred to using a parent class like "Exception" or "Throwable".
-
+* In the **very specific case** where an exception defined and thrown in code that we have no ability to control, and is checked but that should have been defined as a RuntimeException, Lombok's @SneakyThrows can be used to correct this.
+* Don't catch Error. This is a broad class of exceptions that we cannot be expected to recover from.
+* When catching multiple exceptions that are handled with the same logic, the Java 8 multi-catch is preferred to using a parent class like "Exception" or "Throwable".
