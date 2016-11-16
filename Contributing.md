@@ -52,3 +52,5 @@ Full stack traces should be logged at Error levels, but never at info levels or 
 * In the **very specific case** where an exception defined and thrown in code that we have no ability to control, and is checked but that should have been defined as a RuntimeException, Lombok's @SneakyThrows can be used to correct this.
 * Don't catch Error. This is a broad class of exceptions that we cannot be expected to recover from.
 * When catching multiple exceptions that are handled with the same logic, the Java 8 multi-catch is preferred to using a parent class like "Exception" or "Throwable".
+* Make sure caught exceptions are logged using a logger. (See logging above) But the same exception should not be logged repeatedly. IE: Don't catch log and then rethrow an exception.
+A general guide to exception handling is [here](http://www.onjava.com/pub/a/onjava/2003/11/19/exceptions.html). 
