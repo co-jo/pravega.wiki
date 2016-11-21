@@ -35,12 +35,12 @@ When a ConsumerGroup is created, it creates a [[consistent replicated state|Cons
 
     ConsumerConfig cc = new ConsumerConfig(props);
     props.add(“ConsumerGroup”, “my_consumer_group_name”);
-    Consumer<T> consumer = a_stream.createConsumer(cc);
+    Consumer<T> consumer = a_stream.createConsumer("My_consumer_ID", cc);
 
 When consumers join the group they use the state to determine which segments to consume from. When they shut down they update the state so that other consumers can take over their segments.
 
 # Failure detector
-We still need some sort of heartbeating mechanism to tell if Consumers are alive. The problem is greatly simplified because it need not produce a view of the cluster or manage any state. The component would just need to detect failures and invoke the <code>void consumerOffline(Position lastPosition);</code> api on the ConsumerGroup
+We still need some sort of heartbeating mechanism to tell if Consumers are alive. The problem is greatly simplified because it need not produce a view of the cluster or manage any state. The component would just need to detect failures and invoke the <code>void consumerOffline(String consumerId, Position lastPosition);</code> api on the ConsumerGroup
 
 For consistency, the Failure detector should not declare a host as dead that is still processing events. Doing so could violate exactly once processing guarantees.
 
