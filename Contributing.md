@@ -18,7 +18,7 @@ The possible votes are:
 
 * +1, yes I want these changes in
 * +0, I'm not entirely convinced, but looks ok
-* -0, I'm not entirely convinced, but 
+* -0, I'm not entirely convinced, and it could be problematic
 * -1, These changes are going in only over my dead body
 
 # Lombok
