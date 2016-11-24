@@ -19,7 +19,7 @@ The possible votes are:
 * +1, yes I want these changes in
 * +0, I'm not entirely convinced, but looks ok
 * -0, I'm not entirely convinced, but 
-* -1  these changes are going in only over my dead body
+* -1, These changes are going in only over my dead body
 
 # Lombok
 Pravega uses [[lombok|https://projectlombok.org/]] to reduce boiler plate code. If you use an IDE you'll need to install a plugin to make the IDE understand it. See [[their instruction|https://projectlombok.org/download.html]] on how to do that.
