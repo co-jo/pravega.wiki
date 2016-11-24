@@ -1,8 +1,4 @@
-# Lombok
-Pravega uses [[lombok|https://projectlombok.org/]] to reduce boiler plate code. If you use an IDE you'll need to install a plugin to make the IDE understand it. See [[their instruction|https://projectlombok.org/download.html]] on how to do that.
-
-# Code Style
-There are style config files located [[here|https://github.com/emccode/pravega/tree/master/checkstyle]] for checkstyle, intelij, and eclipse. Use them.
+All contributions need to be submitted via github pull requests, and they must adhere to the guidelines described below. It is at the discretion of the committer merging the code to determine whether any of the guidelines described below can be violated exceptionally.
 
 # Pull Requests
 All submissions to the master are done through pull requests. If you'd like to make a change:
@@ -12,6 +8,24 @@ All submissions to the master are done through pull requests. If you'd like to m
 1. Make your change.
 1. Verify all tests are passing and checkstyle is happy.
 1. Submit a pull request.
+
+# Voting on a pull request
+Committers are the folks with write access to the repository. Only committers are able to merge code into the master branch.
+
+To accept a set of changes, we use a lazy majority process. All community members can vote, but only committers have binding votes to code changes. A pull request can be merged in the case we have a majority of positive binding votes. After the first vote, we should give at least 24 hours for other committers to cast their votes before merging. At least one binding vote is needed to get changes in.
+
+The possible votes are:
+
+* +1, yes I want these changes in
+* +0, I'm not entirely convinced, but looks ok
+* -0, I'm not entirely convinced, but 
+* -1  these changes are going in only over my dead body
+
+# Lombok
+Pravega uses [[lombok|https://projectlombok.org/]] to reduce boiler plate code. If you use an IDE you'll need to install a plugin to make the IDE understand it. See [[their instruction|https://projectlombok.org/download.html]] on how to do that.
+
+# Code Style
+There are style config files located [[here|https://github.com/emccode/pravega/tree/master/checkstyle]] for checkstyle, intelij, and eclipse. Use them.
 
 # Threading
 All top level and non-private classes should be thread safe.
