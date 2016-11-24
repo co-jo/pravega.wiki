@@ -58,6 +58,7 @@ A general guide to exception handling is [here](http://www.onjava.com/pub/a/onja
 
 # TODOs in the code
 We don't like TODOs in the code. It is really best if you sort out all issues you can see with the changes before we check the changes in. However, if you exceptionally need to leave a TODO comment in the code, we ask you to:
+
 1. Create an issue explaining the remaining work that needs to be done
 1. Reference the issue number in the comment
 
