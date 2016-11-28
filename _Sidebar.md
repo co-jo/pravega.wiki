@@ -15,7 +15,7 @@
 ###Development###
 - Building Pravega
 - Testing Pravega
-- Contributing to Pravega
+- [[Contributing to Pravega|Contributing]]
 - [Pravega.io](http://pravega.io) 
 - [Slack Channel](http://emcnautilus.slack.com)
 - [Follow on Twitter](https://twitter.com/ProjectPravega)
