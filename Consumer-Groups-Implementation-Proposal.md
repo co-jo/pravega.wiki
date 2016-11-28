@@ -34,6 +34,7 @@ The external APIs to manage ConsumerGroups could be added to the StreamManager o
 When a ConsumerGroup is created, it creates a [[consistent replicated state|Consistent-replicated-State-design]] shared by the consumers. To join a ConsumerGroup consumers would just specify it in their configuration:
 
     ConsumerConfig cc = new ConsumerConfig(props);
+    ConsumerGroup cg = manager.getConsumerGroup("my_consumer_group", a_stream);
     props.setConsumerGroup(cg);
     props.setConsumerId("my_consumer_id");
     Consumer<T> consumer = a_stream.createConsumer(cc);
