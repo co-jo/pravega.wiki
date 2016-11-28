@@ -60,7 +60,7 @@ There are no races between multiple consumers coming online concurrently because
 There is no ambiguity as to who the owner is, because it is stored in the shared state. There is no risk of a segment being forgotten because any consumer can see which segments are available by looking at the shared state and claim them.
 
 ## Consumer going offline.
-1. When a consumer dies the consumerOffline() method will be invoked either by the consumer itself in a graceful shutdown or via a liveness detector. In either case the consumer's last position is passed in.
+1. When a consumer dies the consumerOffline() method will be invoked either by the consumer itself in a graceful shutdown (internally to the close method) or via a liveness detector. In either case the consumer's last position is passed in.
 1. The last position is written to the state.
 1. Other consumers will see this when they update their local state.
 1. Any of them can decide to take over one or more of the segments owned by the old consumer from where it left off by recording their intention to do so in the state object.
