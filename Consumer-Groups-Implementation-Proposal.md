@@ -35,7 +35,8 @@ When a ConsumerGroup is created, it creates a [[consistent replicated state|Cons
 
     ConsumerConfig cc = new ConsumerConfig(props);
     props.add(“ConsumerGroup”, “my_consumer_group_name”);
-    Consumer<T> consumer = a_stream.createConsumer("My_consumer_ID", cc);
+    props.add("ConsumerId", "my_consumer_id");
+    Consumer<T> consumer = a_stream.createConsumer(cc);
 
 When consumers join the group they use the state to determine which segments to consume from. When they shut down they update the state so that other consumers can take over their segments.
 
