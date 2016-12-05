@@ -12,14 +12,18 @@ All submissions to the master are done through pull requests. If you'd like to m
 # Voting on a pull request
 Committers are the folks with write access to the repository. Only committers are able to merge code into the master branch.
 
-To accept a set of changes, we use a lazy majority process. All community members can vote, but only committers have binding votes to code changes. A pull request can be merged in the case we have a majority of positive binding votes. After the first vote, we should give at least 24 hours for other committers to cast their votes before merging. At least one binding vote is needed to get changes in.
+All community members can vote, but only committers have binding votes to code changes. To accept a set of changes, we use a lazy approval process. For any given code change, it is sufficient to have a +1 binding vote. In the case there is a -1 binding vote, the process switches to lazy consensus: _minimum of three votes and all of them must be +1 votes. Clearly, the previous -1 needs to be reverted._ 
+
+After the first vote, we should give at least 24 hours for other committers to cast their votes before merging.
 
 The possible votes are:
 
 * +1, yes I want these changes in
 * +0, I'm not entirely convinced, but looks ok
 * -0, I'm not entirely convinced, and it could be problematic
-* -1, These changes are going in only over my dead body
+* -1, These changes do not look good because...
+
+Note that 0+ and 0- are advisory and they do not really count. This should be rarely used, but it is available when folks want to express an opinion without actually giving a counting vote.
 
 # Lombok
 Pravega uses [[lombok|https://projectlombok.org/]] to reduce boiler plate code. If you use an IDE you'll need to install a plugin to make the IDE understand it. See [[their instruction|https://projectlombok.org/download.html]] on how to do that.
