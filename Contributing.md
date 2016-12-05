@@ -12,7 +12,7 @@ All submissions to the master are done through pull requests. If you'd like to m
 # Voting on a pull request
 Committers are the folks with write access to the repository. Only committers are able to merge code into the master branch.
 
-All community members can vote, but only committers have binding votes to code changes. To accept a set of changes, we use a lazy approval process. For any given code change, it is sufficient to have a +1 binding vote. In the case there is a -1 binding vote, the process switches to lazy consensus: _minimum of three votes and all of them must be +1 votes. Clearly, the previous -1 needs to be reverted._ 
+All community members can vote, but only committers have binding votes to code changes. To accept a set of changes, we use a lazy approval process. For any given code change, it is sufficient to have a +1 binding vote. In the case there is a -1 binding vote, the process switches to lazy consensus: _minimum of three votes and all of them must be +1 votes._ Clearly, the previous -1 needs to be reverted.
 
 After the first vote, we should give at least 24 hours for other committers to cast their votes before merging.
 
