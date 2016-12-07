@@ -56,13 +56,13 @@ Within the Pravega host there are some more specific rules:
 
 To be consistent on what log levels mean what, use the following as a rough guide:
 
-* Errors - Something bad happened that can't be automatically be handled. IE: There is no configured endpoint to connect to.
-* Warnings - Something bad has happened that can be handled, but you still might want to alarm on if there is a ton of them. IE: A connection has dropped.
-* Info - Anything that would be required to be known by someone looking at a log to understand the state of the server in order to make sense of a strange error that happened subsequently. Note that this should not be so frequent that it imposes a significant performance penalty. IE: "Connecting to host X."
-* Debug - Information that is useful for debugging and would not impose a huge performance penalty. IE: "Event published successfully"
-* Trace - Anything too detailed or frequent to be Debug.
+* Errors - Something bad happened that can't be automatically be handled, e.g., "There is no configured endpoint to connect to", "Data from X is corrupted".
+* Warnings - Something bad has happened that can be handled, but you still might want to alarm on if there is a ton of them, e.g., "A connection has dropped".
+* Info - Anything that would be required to be known by someone looking at a log to understand the state of the server in order to make sense of a strange error that happened subsequently. Note that this should not be frequent or very detailed that it imposes a significant performance penalty, e.g., "Connecting to host X."
+* Debug - Information that is useful for debugging, it could be frequent and detailed. Keep in mind that occasionally we will want to run in production with debug on, so there should be some effort to minimize the impact to performance. E.g., "Event published successfully"
+* Trace - Anything too detailed or frequent to be Debug. We do not expect production systems to run with trace level enabled.
 
-Full stack traces should be logged at Error levels, but never at info levels or below. They should be logged at Warn level only if it is likely to have anything interesting. (IE: A connection drop would not).
+Full stack traces should be logged at Error levels, but never at info levels or below. They should be logged at Warn level only if it is likely to have anything interesting. (e.g., A connection drop would not).
 
 # Exceptions
 * Runtime exceptions should be used in cases where the caller cannot reasonably be expected to do anything about it. `IllegalArgmentException` and `IllegalStateException` are good examples of what should be RuntimeExceptions
