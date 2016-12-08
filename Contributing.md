@@ -10,7 +10,7 @@ All submissions to the master are done through pull requests. If you'd like to m
 1. Submit a pull request.
 
 # Voting on a pull request
-Committers are the folks with write access to the repository. Only committers are able to merge code into the master branch. The person performing the merge should different from the person submitting the pull request.
+Committers are the folks with write access to the repository. Only committers are able to merge code into the master branch. 
 
 All community members can vote, but only committers have binding votes to code changes. To accept a set of changes, we use a lazy approval process. For any given code change, it is sufficient to have a +1 binding vote. In the case there is a -1 binding vote, the process switches to lazy consensus: _minimum of three votes and all of them must be +1 votes._ Clearly, the previous -1 needs to be reverted.
 
@@ -24,6 +24,11 @@ The possible votes are:
 * -1, These changes do not look good because...
 
 Note that 0+ and 0- are advisory and they do not really count. This should be rarely used, but it is available when folks want to express an opinion without actually giving a counting vote.
+
+# Merging a pull request
+After review and voting, a pull request should be merged. 
+* The person performing the merge should different from the person submitting the pull request.
+* Changes should be squashed when merging to keep the history concise.
 
 # Lombok
 Pravega uses [[lombok|https://projectlombok.org/]] to reduce boiler plate code. If you use an IDE you'll need to install a plugin to make the IDE understand it. See [[their instruction|https://projectlombok.org/download.html]] on how to do that.
