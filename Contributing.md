@@ -34,7 +34,57 @@ After review and voting, a pull request should be merged.
 Pravega uses [[lombok|https://projectlombok.org/]] to reduce boiler plate code. If you use an IDE you'll need to install a plugin to make the IDE understand it. See [[their instruction|https://projectlombok.org/download.html]] on how to do that.
 
 # Code Style
-There are style config files located [[here|https://github.com/emccode/pravega/tree/master/checkstyle]] for checkstyle, intelij, and eclipse. Use them.
+The base for these is [Oracle Code Conventions](http://www.oracle.com/technetwork/java/codeconvtoc-136057.html) - a pretty verbose document, if you have time to read it.
+
+## Checkstyle-enforced rules
+Please refer to [our checkstyle rules](https://github.com/emccode/pravega/blob/master/checkstyle/checkstyle.xml) for all enabled checkstyle rules. The same folder has code style files that can be imported in IntelliJ and Eclipse. Use them.
+
+## Rules not enforceable by checkstyle
+- **Comments**
+    - Every comment starts with a space, followed by a capital letter (just like a real sentence). Except commented out code.
+    - Every comment ends with a period (it's a sentence).
+    - Empty line required before a line of comment (except if precended by another comment line or the first line in a code block)
+    - No 'author' JavaDoc tags.
+- **Code format** 
+    - Empty line after the closing brace of each code block.
+    - If a line needs to wrap around, place each parameter on its own line (i.e., if we have 3 params on a line, then 1, then 2, it looks really ugly)
+    - Order class components like this:
+        - Class variable declarations
+        - Constructor
+        - Auto-closeable implementation (if applicable)
+        - Public methods (includes any interface implementations)
+        - Package-private methods
+        - Protected methods
+        - Private methods
+        - Static methods (public first, followed by private)
+        - Nested classes, interfaces, enums
+- **Annotations**
+    - Use the @Override attribute to mark every method that is implemented from an interface or overridden from a super class.
+	- All guarded fields should be annotated by '@GuardedBy'.
+	- Use Lombok for equals()/hash() if possible.
+- **Class organization**
+    - No public nested classes. The only exception is data-only classes (no logic). 
+        - For example, if class Foo has class Bar that only has get() methods, this is OK. But if Bar has other complex logic baked in it, then Bar needs to be its top level class. 
+        - Public nested interfaces or enums are OK, as long as they are mainly used inside the hosting class (in method signatures) and not used extensively outside of the class.
+    - Every class, constructor, method should have the minimum possible visibility. If only private is needed, then make it private. Otherwise package-private, protected, public.
+        - If a method needs to be made visible for testing, use the '@VisibleForTesting' tag.
+    - Every public method should do its best to validate arguments, by means of using Preconditions (guava) or Exceptions (our extensions to Preconditions)
+	- No singletons. Static constructors or factories are preferred.
+	- Imports at the top of the file should be ordered alhpabetically followed by all of the static imports ordered alphabetically.
+- **Code organization**
+    - Use "assert" to validate state when needed (after complex internal computations or at the beginning of private methods)
+    - Don't hide a member variable with a parameter name or local variable name. Exception: constructor arguments.
+    - All members should be final if possible.
+	- No code labels.
+	- Methods whose name starts with 'get' should not block the current thread. Return a Future if you need to do async work.
+
+## Desired checkstyle rules (not yet enforced, but soon will be)
+- Check indentation (currently disabled because checkstyle does not like lambda expressions).
+    - No tabs and 4-space indentation.
+- Annotations should go on their own line above the thing they are annotating (AnnotationLocation with default values)
+- Max line length (120).
+- Javadoc
+    - Enforce Javadoc on every public method of every protected/public class (currently disabled because there's lots of places where this is missing).
 
 # Threading
 All top level and non-private classes should be thread safe.
