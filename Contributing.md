@@ -85,6 +85,8 @@ Please refer to [our checkstyle rules](https://github.com/emccode/pravega/blob/m
 - Max line length (120).
 - Javadoc
     - Enforce Javadoc on every public method of every protected/public class (currently disabled because there's lots of places where this is missing).
+- No fallthrough in switch statement. (IE: each case should end with break;)
+- No newlines between the keyword 'new' and name of the class being instantiated.
 
 # Threading
 All top level and non-private classes should be thread safe.
