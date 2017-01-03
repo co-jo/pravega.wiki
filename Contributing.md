@@ -145,3 +145,13 @@ We don't like TODOs in the code. It is really best if you sort out all issues yo
 1. Reference the issue number in the comment
 
 E.g., // TODO: Writing to /dev/null sounds like a bad idea (Issue #666)  
+
+# Dependencies
+Our code makes extensive use of:
+* [Lombok](https://projectlombok.org/)
+* [Guava](https://github.com/google/guava)
+* [Commons-lang](https://commons.apache.org/proper/commons-lang/)
+
+These libraries should be used whenever possible rather than adding more dependencies. Additionally feel free to make use of annotations in JSR-305. However additional dependencies need to be weighed carefully. If possible create a reusable class and place it in Common rather than adding an additional external dependency.
+
+If an additional dependency is needed it should be scoped using a gradle target as narrowly as possible, so that other code does not accidently depend on it.
