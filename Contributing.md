@@ -97,6 +97,8 @@ This is accomplished as follows:
 * If a class has members that change; they should be protected by a lock.
     * When this lock is held, calls to 'external' objects that are not 'wholly owned' by the class with the lock should not be performed. This generally implies, but does not strictly require that blocking operations not be performed while a lock is held. 
     * If a blocking operation is performed under lock, it should be very obvious and clear that it is absolutely necessary.
+* Prefer [Lombok's synchronized](https://projectlombok.org/features/Synchronized.html) to the Java synchronized keyword.
+* When a member is protected by a lock it should be annotated with [@GuardedBy](https://github.com/misberner/jsr-305/blob/master/ri/src/main/java/javax/annotation/concurrent/GuardedBy.java) and the name of the lock object.
 * Classes passed into or returned from methods should not be used to circumvent ownership, lock ordering etc. IE: Passing a mutable map to a setter is not ok, even if the map itself is threadsafe as the caller could retain a copy of it and modify it later to the surprise of the class holding it.
     * This is generally not a problem for "top level" classes being "wired together", but other mutable class being passed into or returned from a method should be viewed with suspicion, and avoided if possible. 
 
