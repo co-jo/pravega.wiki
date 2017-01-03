@@ -152,6 +152,6 @@ Our code makes extensive use of:
 * [Guava](https://github.com/google/guava)
 * [Commons-lang](https://commons.apache.org/proper/commons-lang/)
 
-These libraries should be used whenever possible rather than adding more dependencies. Additionally feel free to make use of annotations in JSR-305. However additional dependencies need to be weighed carefully. If possible create a reusable class and place it in Common rather than adding an additional external dependency.
+These libraries should be used whenever possible rather than adding more dependencies. Additionally feel free to make use of annotations in [JSR-305](https://mvnrepository.com/artifact/com.google.code.findbugs/jsr305). However additional dependencies need to be weighed carefully. If possible create a reusable class and place it in Common rather than adding an additional external dependency.
 
 If an additional dependency is needed it should be scoped using a gradle target as narrowly as possible, so that other code does not accidently depend on it.
