@@ -1,12 +1,12 @@
 # Synchronizer
-A Synchronizer provides a means for data to be written and read by multiple processes, while consistency is guaranteed using optimistic checks. A rough version of this API is [checked in here.](https://github.com/emccode/pravega/blob/feature-stateTracker/clients/streaming/src/main/java/com/emc/pravega/state/Synchronizer.java)
+A Synchronizer provides a means for data to be written and read by multiple processes, while consistency is guaranteed using optimistic checks. A rough version of this API is [checked in here.](https://github.com/emccode/pravega/blob/master/clients/streaming/src/main/java/com/emc/pravega/state/Synchronizer.java)
 
 This works by having each process keep a copy of the data. All updates are written through the Synchronizer which appends them to a Pravega segment. They can keep up to date of changes to the data by consuming from the segment. To provide consistency a conditional append is used. This ensures that the updates can only proceed if the process performing them has the most recent data. Finally to prevent the segment from growing without bound, we use have a compact operation that re-writes the latest data, and truncates the old data so it can be dropped.
 
 This model works well when most updates are small in comparison to the total data size being stored, as they can be written a small deltas. As with any optimistic concurrency system it would work worst when many processes are all contending to try to update the same information at the same time.
 
 # Example
-A concrete example is [checked in here](https://github.com/emccode/pravega/blob/feature-stateTracker/clients/streaming/src/main/java/com/emc/pravega/state/SetSynchronizer.java). 
+A concrete example synchroning the contents of a set is [checked in here](https://github.com/emccode/pravega/blob/master/clients/streaming/src/test/java/com/emc/pravega/state/examples/SetSynchronizer.java). We also have an example that is synchronizing [live hosts](https://github.com/emccode/pravega/blob/master/clients/streaming/src/test/java/com/emc/pravega/state/examples/HeartBeatSynchronizer.java).
 
 Imagine you want many processes to share a Map. This can be done by creating by a Synchronizer, which will help coordinate changes to the map. Each client has their own copy of the map in memory and can apply updates to it by passing the map and the update they wish to apply to the Synchronizer. Similarly they can synchronize their map with updates performed by others by passing it to the Synchronizer. 
 
