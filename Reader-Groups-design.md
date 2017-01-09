@@ -9,7 +9,7 @@ There are several challenges associated with this mechanism:
 -	How to manage the above mapping when Readers are added to the ReaderGroup 
 -	How to manage the above mapping when Readers leave the ReaderGroup either by an explicit operation or the Reader becoming unavailable due to network outage or the Reader process failing
 
-To solve these problems we can use [[Consistent replicated state|Consistent-replicated-State-design]] to enable readers to coordinate among themselves.
+To solve these problems we can use [[StateSynchronizer|StateSynchronizer-design]] to enable readers to coordinate among themselves.
 
 # How Consistent replicated state can be used to solve the problem
 A consistent replicated state object representing the ReaderGroup metadata will be created in each reader.  This ReaderGroup metadata consists of:
@@ -31,7 +31,7 @@ The external APIs to manage ReaderGroups could be added to the StreamManager obj
     ReaderGroup getReaderGroup(String name, Stream stream);
     void deleteReaderGroup(ReaderGroup group);
 
-When a ReaderGroup is created, it creates a [[consistent replicated state|Consistent-replicated-State-design]] shared by the readers. To join a ReaderGroup readers would just specify it in their configuration:
+When a ReaderGroup is created, it creates a [[StateSynchronizer|StateSynchronizer-design]] shared by the readers. To join a ReaderGroup readers would just specify it in their configuration:
 
     ReaderConfig cc = new ReaderConfig(props);
     Reader<T> reader = a_stream.createReader("my_reader_id", "my_reader_group", cc);
