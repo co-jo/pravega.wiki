@@ -28,9 +28,9 @@ B. Update
 
 ## Following are key goals in the design of Stream Metadata Store
 
-1. `ReadActiveSegments` query is invoked by Producers and tailing Consumers, for real time processing. Hence this query should be very efficient.
-2. `ReadActiveSegmentsAtTS` is invoked by catchup consumers, hence it can be less efficient than `ReadActiveSegments`.
-3. `ReadSuccessors` is invoked by catchup consumer when it completely reads a segment. It is typically invoked asynchronously, hence it is ok for it to be less efficient than the other two read queries.
+1. `ReadActiveSegments` query is invoked by Writers and tailing Readers, for real time processing. Hence this query should be very efficient.
+2. `ReadActiveSegmentsAtTS` is invoked by catchup readers, hence it can be less efficient than `ReadActiveSegments`.
+3. `ReadSuccessors` is invoked by catchup reader when it completely reads a segment. It is typically invoked asynchronously, hence it is ok for it to be less efficient than the other two read queries.
 4. Stream metadata scan should be avoided as far as possible for answering any query.
 5. Query performance should be independent of number of streams in the system.
 
@@ -66,4 +66,4 @@ Legends.
 
 ## Note on Stream Metadata Store growth.
 
-The table sizes per stream is not static, it increases with scaling events on the stream. Each row in segment table is _32_ bytes long, each row in index table is _16_ bytes long, and each row in history table is _8m_ long where _m_ is a number of active segments at a given point in time. Suppose we assume that a scaling operation happens every hour where _n_ new segments get added and _n_ old segments get sealed, the segment table shall grow at the rate of _32n_ bytes per hour, index table shall grow at the rate of _16_ bytes per hour, and history table shall grow at the rate of _8m_ bytes per hour. If we assume _n=1_ and _m=5_, the rate of growth of per stream metadata is 88 bytes per hour. With this rate per stream metadata shall grow at the rate of 800KB per year. However, read and update query performance of `ReadActiveSegments`, which is called by producers and tailing consumers, and that of `Scale` operations is independent of the table sizes.
+The table sizes per stream is not static, it increases with scaling events on the stream. Each row in segment table is _32_ bytes long, each row in index table is _16_ bytes long, and each row in history table is _8m_ long where _m_ is a number of active segments at a given point in time. Suppose we assume that a scaling operation happens every hour where _n_ new segments get added and _n_ old segments get sealed, the segment table shall grow at the rate of _32n_ bytes per hour, index table shall grow at the rate of _16_ bytes per hour, and history table shall grow at the rate of _8m_ bytes per hour. If we assume _n=1_ and _m=5_, the rate of growth of per stream metadata is 88 bytes per hour. With this rate per stream metadata shall grow at the rate of 800KB per year. However, read and update query performance of `ReadActiveSegments`, which is called by writers and tailing readers, and that of `Scale` operations is independent of the table sizes.
