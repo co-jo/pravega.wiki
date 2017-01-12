@@ -1,17 +1,5 @@
-Guidelines for Issues and Pull Requests
+Guidelines for Issues Triaging and Labeling
 ======================================
-
-Note: This guideline is inspired by
-[Docker](https://github.com/docker/dockercraft/blob/master/CONTRIBUTING.md) and
-its extension projects such as swarm. 
-
-Motivation
-----------
--   To keep Pravega development manageable and organized as the project scales in
-    terms of complexity and community.
--   To have clear visualization on various pipelines, whether it is for a bug,
-    area, feature, sprint, release or individual contributor.
--   To easily track progress and milestones.
 
 Issues
 ------------------
@@ -21,14 +9,11 @@ Issues
 An issue can have multiple labels of the following types. Typically, a properly
 classified issue should have:
 
-**Mandatory**
 1.  *One label* identifying its kind (kind/\*).
-1.  One or multiple *labels* identifying the functional areas of interest
-    (area/\*).
-**Where Applicable**
-1.  *One label* categorizing its difficulty (exp/\*).
-1.  *One label* estimating how long it might take (est/\*).
-1.  Associate the issue to a milestone, i.e. sprint.
+1.  One or multiple *labels* identifying the functional areas of interest (area/\*).
+1.  **Where Applicable**, *One label* categorizing its difficulty (exp/\*).
+1.  **Where Applicable**, *One label* estimating how long it might take (est/\*).
+1.  **When Applicable**, Associate the issue to a milestone, i.e. sprint.
 
 **Issue kind**
 
@@ -100,5 +85,5 @@ overall sprint progress, as well as avoid a developer being overloaded with more
 Although there could be multiple variations in issue transitions, here is a
 possible and the most common workflow. 
 
-![issue Workflow](https://github.com/emccode/pravega/blob/master/doc/img/Github%20Issue%20Workflow.png)
+![issue Workflow](https://github.com/emccode/pravega/blob/bayarsaikhan-guidelines/doc/img/Github%20Issue%20Workflow.png)
 
