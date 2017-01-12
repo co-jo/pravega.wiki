@@ -4,7 +4,7 @@ This document is an overview of the basic flow surrounding how data is published
 Publishing Events
 =================
 
-The following code shows how to create a Stream object by using API on a StreamController object.  The Stream object is used to create a Producer object and that Producer object provides the means by which an Event can be published into the Stream.
+The following code shows how to create a Stream object by using API on a StreamController object.  The Stream object is used to create a Writer object and that Writer object provides the means by which an Event can be published into the Stream.
 
 
 **Publish Event**
@@ -12,7 +12,7 @@ The following code shows how to create a Stream object by using API on a StreamC
 …
 Stream s1 = stream_controller.createStream(“stream1”, stream_config);
 …
-Producer<T> p = s1.createProducer(t_serializer, producer_config);
+Writer<T> p = s1.createWriter(t_serializer, writer_config);
 …
 p.publish(routing_key, event);
 …
@@ -35,7 +35,7 @@ Determining the Segment
 
 This is where the Routing Key comes into play.  In the publish() method, the client provides a Routing Key and the Event data to be published. 
 
-The Routing Key determines how this Event relates to other Events in the system.  Any two Events with the same Routing Key are guaranteed to be delivered to ANY reader in the order in which they were received by the StreamingStorage system from the Producer.
+The Routing Key determines how this Event relates to other Events in the system.  Any two Events with the same Routing Key are guaranteed to be delivered to ANY reader in the order in which they were received by the StreamingStorage system from the Writer.
 
 The Routing Key can be any string: it could be a data item naturally occurring with the Event (like sensor-id, customer-id, metric-id, etc), it could be a randomly generated number, it could be a monotonically increasing integer, etc.  It is the client’s responsibility to associate the Routing Key with any higher level Event ordering semantic important to the application.  For example, if it is important to applications that Events be processed in order by customer-id, then choosing customer-id as the Routing Key would be the best choice.
 
@@ -142,7 +142,7 @@ Event t = c.getNextEvent(timeoutInMillis);
 
 **How it work internally**
 
-Just like with the Producer, the Reader object is created from a method on a Stream object.  The creation includes a serializer that tells the system how to convert an Event from a stream of bytes into an object; a configuration for the reader to set various configurable properties (such as which ReaderGroup it is associated with), a position object and a rate change listener call back.
+Just like with the Writer, the Reader object is created from a method on a Stream object.  The creation includes a serializer that tells the system how to convert an Event from a stream of bytes into an object; a configuration for the reader to set various configurable properties (such as which ReaderGroup it is associated with), a position object and a rate change listener call back.
 
 The position object indicates which subset of Segments in the Stream the Reader will consume from and what offset in each Segment to consume from.  The position object is often determined by the Reader’s relationship within a ReaderGroup.
 
