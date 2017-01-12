@@ -1,15 +1,1 @@
-### Unit testing
-..
-
-### Running Pravega Controller
-..
-
-### Running Pravega Producer
-..
-
-### Running Pravega Consumer
-..
-
-### Stress testing
-..
-
+This page will include testing methodology and some benchmarks
