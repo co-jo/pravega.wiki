@@ -1,8 +1,5 @@
-Guidelines for Issues Triaging and Labeling
+Issues Triaging and Labeling Guidelines 
 ======================================
-
-Issues
-------------------
 
 ### Labeling
 
