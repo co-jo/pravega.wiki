@@ -14,7 +14,8 @@ public interface StatsProvider {
 * start(): At start time, it provides [MetricRegistry](http://metrics.dropwizard.io/3.1.0/manual/core/#metric-registries) and reporters for our Metrics. 
 * stop(): Mainly stop the reporters.
 * createStatsLogger (): Create and Return a StatsLogger, which is the main class to get a Metric and do our Metric insertion and collection. 
-### 1.1.1. Example
+
+## 1.2. Example
 This example is in file com.emc.pravega.service.server.host.ServiceStarter, It is the host service start place, when we start a host service, a Metrics service should be started as a sub service.
 ```
 public final class ServiceStarter {
@@ -45,7 +46,7 @@ public final class ServiceStarter {
 ...
 }
 ```
-## 1.2. Metric Logger — interface StatsLogger
+## 1.3. Metric Logger — interface StatsLogger
 Through this interface we can register wanted Metrics. It includes simple type [Counter](http://metrics.dropwizard.io/3.1.0/manual/core/#counters)/[Gauge](http://metrics.dropwizard.io/3.1.0/manual/core/#gauges) and some complex statistics type of Metric—OpStatsLogger, through which we provide [Timer](http://metrics.dropwizard.io/3.1.0/manual/core/#timers) and [Histograms](http://metrics.dropwizard.io/3.1.0/manual/core/#histograms).
 ```
 public interface StatsLogger {
@@ -57,7 +58,8 @@ public interface StatsLogger {
 * createStats (): Through this we register and get a OpStatsLogger, which use for complex statistics type of Metric.
 * createCounter (): Through this we register and get a Counter Metric.
 * registerGauge(): Through this we register a Gauge Metric. 
-### 1.2.1. Metric Sub Logger — OpStatsLogger
+
+### 1.3.1. Metric Sub Logger — OpStatsLogger
 As mentioned in StatsLogger, OpStatsLogger mainly provide complex statistics type of Metric, usually it is used in each operation, such as in CreateSegment, ReadSegment, we could use it to record the number of operation, time/duration of each happened operation.
 ```
 public interface OpStatsLogger {
@@ -71,8 +73,8 @@ public void reportFailValue(long value);
 * reportFailEvent : Use when we want to track Timer of a failed operation, it  use Yammer.Timmer inside, and will record the latency in Nanoseconds in Yammer metric.  .
 * reportSuccessValue (): Use when we want to track Histogram of a success value, we reuse the Yammer.Timer to achieve it.
 * reportFailValue (): Use when we want to track Histogram of a fail value, we reuse the Yammer.Timer to achieve it. 
-### 1.2.2. Example for use these Metrics logger
-#### 1.2.2.1 Example for Counter and OpStatsLogger(Timer/Histograms)
+
+### 1.3.2. Example for Counter and OpStatsLogger(Timer/Histograms)
 Here is an example in com.emc.pravega.service.server.host.handler.PravegaRequestProcessor. In this class, we registered 4 Metrics: 2 Timer(creaetSegment/ readSegment), 1 Histograms(segmentReadBytes), and 1 Counter(allReadBytes).
 ```
 public class PravegaRequestProcessor extends FailingRequestProcessor implements RequestProcessor {
@@ -126,18 +128,14 @@ public class PravegaRequestProcessor extends FailingRequestProcessor implements 
 }
 ```
 And here from the above example, you would find steps of how to register and use a metric in wanted class and method:
+
 1. Get a StatsLogger from MetricsProvider: StatsLogger STATS_LOGGER = MetricsProvider.getStatsLogger();
-2. Register all the wanted Metrics through StatsLogger, and put all these Metrics in a static class Metrics. public static class Metrics { … }
-```
-static final OpStatsLogger CREATE_STREAM_SEGMENT = STATS_LOGGER.createStats(CREATE_SEGMENT);
-```
-3. Use these Metrics at the code place, which you would like to collect and record the values.
-```
- Metrics.CREATE_STREAM_SEGMENT.reportSuccessEvent(timer.getElapsedNanos()); 
-```
+1. Register all the wanted Metrics through StatsLogger, and put all these Metrics in a static class Metrics. public static class Metrics { … } `static final OpStatsLogger CREATE_STREAM_SEGMENT = STATS_LOGGER.createStats(CREATE_SEGMENT);`
+1. Use these Metrics at the code place, which you would like to collect and record the values.   `Metrics.CREATE_STREAM_SEGMENT.reportSuccessEvent(timer.getElapsedNanos());`
 Here CREATE_SEGMENT is the name of this Metrics, we put all the Metric for host in file com.emc.pravega.service.server.host.PravegaRequestStats,
  and CREATE_STREAM_SEGMENT is the name of our Metrics logger, it will track operations of createSegment, and we will get the time of each createSegment operation happened, how long each operation takes, and other numbers computed based on them.
-##### 1.2.2.1.1 Output example of OpStatsLogger and Counter
+
+### 1.3.3 Output example of OpStatsLogger and Counter
 An example output of this OpStatsLogger CREATE_SEGMENT that reported through CSV reporter is like:
 ```
 $ cat CREATE_SEGMENT.csv 
@@ -153,7 +151,8 @@ t,count
 1480928866,0
 1480928875,1000
 ```
-#### 1.2.2.2. Example for Gauge metrics
+
+### 1.3.4. Example for Gauge metrics
 Here is an example in com.emc.pravega.service.server.host.handler.AppendProcessor. In this class, we registered a Gauge which represent current PendingReadBytes.
 ```
 public class AppendProcessor extends DelegatingRequestProcessor {
