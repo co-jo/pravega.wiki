@@ -36,9 +36,7 @@ classified issue should have:
 
 **Experience level**
 
-Experience level is a way for a contributor to find an issue based on their
-skill set. Experience types are applied to the issue or pull request using
-labels.
+Experience level primarily defines complexity of the issue, and is also a way for a contributor to find an issue based on their skill set. Experience types are applied to the issue or pull request using labels.
 
 | **Level**        | **Experience level guideline**                                                                                                                                    |
 |------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -63,10 +61,7 @@ to issues. These labels prevent duplicating effort.
   
 **Issue Estimation**
 
-To plan more accurately and manage expectations of other collaborators, you can
-apply estimation labels to issues. These labels will help us estimate and track
-overall sprint progress, as well as avoid a developer being overloaded with more than what they could accomplish in a sprint.
-
+To plan more accurately and manage expectations of other collaborators, you can apply estimation labels to issues. These labels will help other contributors understand how much work would they need to put into. The higher number, the more work involved. For complexity of the work, we will use exp/\* labels. 
 
 | **Estimation**             | **Description**                                                                                                                                                      |
 |----------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------|
