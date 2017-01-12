@@ -19,4 +19,4 @@ Pravega is designed to have no limitation on number of streams, segments, or eve
 Pravega self-detects failures and self-recovers from these cases, ensuring continuous flow of stream required by business continuity.
 
 ### **Global**
-Pravega provides for global streams via Tier 2 storage replication, enabling producers and consumers to access streams across the globe and fail over among sites for high availability in the event of site wide disaster.
+Pravega provides for global streams via Tier 2 storage replication, enabling writers and readers to access streams across the globe and fail over among sites for high availability in the event of site wide disaster.
