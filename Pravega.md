@@ -5,7 +5,7 @@ Pravega is a distributed storage service offering a new storage abstraction call
 Data is replicated and persisted to disk before being acknowledged.
 
 ### **Exactly once delivery**
-Producers use transaction to ensure data is written exactly once. 
+Writers use transaction to ensure data is written exactly once. 
 
 ### **Infinite**
 Pravega is designed to store streams for infinite period of time. Size of stream is not bounded by the capacity of a node, but by the capacity of a cluster.
@@ -20,7 +20,7 @@ Pravega is designed to have no acceptable limitation on number of streams, segme
 Pravega self-detects failures and self-recovers from these cases, ensuring continuous flow of stream required by business continuity.
 
 ### **Global**
-Pravega replicates streams globally, enabling allowing producers and consumers access streams across the globe and fail over among sites for high availability in the event of site wide disaster.
+Pravega replicates streams globally, enabling allowing writers and readers access streams across the globe and fail over among sites for high availability in the event of site wide disaster.
 
 #Getting Started#
 - [[About Pravega|About-Pravega]]
