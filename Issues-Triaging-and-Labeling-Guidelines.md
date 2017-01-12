@@ -1,5 +1,3 @@
-### Labeling
-
 An issue can have multiple labels of the following types. Typically, a properly
 classified issue should have:
 
