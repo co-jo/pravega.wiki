@@ -79,3 +79,5 @@ possible and the most common workflow. 
 
 ![issue Workflow](https://github.com/emccode/pravega/blob/bayarsaikhan-guidelines/doc/img/Github%20Issue%20Workflow.png)
 
+Note: This guideline is inspired by
+[Docker](https://github.com/docker/dockercraft/blob/master/CONTRIBUTING.md) and its extension projects such as swarm. 
