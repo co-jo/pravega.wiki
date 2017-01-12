@@ -14,15 +14,15 @@ Emboldened words refer to the team's preferred nomenclature. Struck out words we
 6.  **Events**
 7.  **Tier 1** 
     1.  (Bookkeeper, DistLog is just an implementation detail.) 
-8.  **Consumer/Producer**
-9.  **Consumer Group** 
+8.  **Writer/Reader**
+9.  **ReadGroup** 
     1.  *Concept, but not in API. Similar to Kafka’s CG*
 10. **Streaming Client**
-    1.  Generic term for either Producer or Consumer
+    1.  Generic term for either Writer or Reader
 11. **Stream Controller **
     1.  Control plane
 12. **Pravega Streaming Client API**
-    1.  Generalization of Producer API/Consumer API
+    1.  Generalization of Writer API/Writer API
 13.  **Segment**
     1.  A Stream contains many of the above
 14. **Stream Group**
