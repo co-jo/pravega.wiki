@@ -1,6 +1,6 @@
 All contributions need to be submitted via github pull requests, and they must adhere to the guidelines described below. It is at the discretion of the committer merging the code to determine whether any of the guidelines described below can be violated exceptionally.
 
-# Pull Requests
+## Pull Requests
 All submissions to the master are done through pull requests. If you'd like to make a change:
 
 1. [[Create an issue|https://github.com/emccode/pravega/issues/new]] describing the problem / feature.
@@ -9,12 +9,12 @@ All submissions to the master are done through pull requests. If you'd like to m
 1. Verify all tests are passing and checkstyle is happy.
 1. Submit a pull request.
 
-# Merging a pull request
+## Merging a pull request
 After review and voting, a pull request should be merged. 
 * The person performing the merge should different from the person submitting the pull request.
 * Changes should be squashed when merging to keep the history concise.
 
-# Pull Request Labeling
+## Pull Request Labeling
 
 | **Status**              | **Description**                                                                                                                                                                                                       |
 |-------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -22,7 +22,7 @@ After review and voting, a pull request should be merged.
 | status/2-code-review    | Maintainers are expected to review the code and ensure that it is of good quality and in accordance with the documentation in the PR.                                             |
 | status/3-docs-review    | Maintainers are expected to review the documentation in its bigger context, ensuring consistency, completeness, validity, and breadth of coverage across all existing and new documentation.                          |
 
-# Pull Request Workflow
+## Pull Request Workflow
 
 ![PR Workflow](https://github.com/emccode/pravega/blob/bayarsaikhan-guidelines/doc/img/Github%20PR%20Workflow.png)
 
