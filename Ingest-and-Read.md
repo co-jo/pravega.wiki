@@ -35,7 +35,7 @@ Determining the Segment
 
 This is where the Routing Key comes into play.  In the publish() method, the client provides a Routing Key and the Event data to be published. 
 
-The Routing Key determines how this Event relates to other Events in the system.  Any two Events with the same Routing Key are guaranteed to be delivered to ANY consumer in the order in which they were received by the StreamingStorage system from the Producer.
+The Routing Key determines how this Event relates to other Events in the system.  Any two Events with the same Routing Key are guaranteed to be delivered to ANY reader in the order in which they were received by the StreamingStorage system from the Producer.
 
 The Routing Key can be any string: it could be a data item naturally occurring with the Event (like sensor-id, customer-id, metric-id, etc), it could be a randomly generated number, it could be a monotonically increasing integer, etc.  It is the client’s responsibility to associate the Routing Key with any higher level Event ordering semantic important to the application.  For example, if it is important to applications that Events be processed in order by customer-id, then choosing customer-id as the Routing Key would be the best choice.
 
@@ -78,14 +78,14 @@ In our case, we will assume the Pravega node contains the right Segment Containe
 
 The Segment Container receives the “append operation” and queues up a “write entry” in its internal queue of operations within its Durable Log, adding a callback so that it can process the response back to the Streaming Client.
 
-When the “write entry” is dequeued and processed, the contents of the Event is written into Tier 1 storage and thus the Event is now durably persisted.  In addition, some metadata in the Segment Container is updated so the Event is now available for Consumers to read.  The write to Tier 1 and metadata update happens atomically.
+When the “write entry” is dequeued and processed, the contents of the Event is written into Tier 1 storage and thus the Event is now durably persisted.  In addition, some metadata in the Segment Container is updated so the Event is now available for Readers to read.  The write to Tier 1 and metadata update happens atomically.
 
 When the Event is persisted (and metadata updated) the callback is triggered with a success code.  If the processing of the “write entry” failed, the callback is triggered with an error code.  The callback then prepares the Ack (or error) and returns it to the Streaming Client. 
 
-Our system guarantees that the StreamingClient receives an Ack if and only if the Event is durably persisted and available for Consumers to read (or there is an error).
+Our system guarantees that the StreamingClient receives an Ack if and only if the Event is durably persisted and available for Readers to read (or there is an error).
 
 At some point in the future (see [Synchronizing Data from Tier 1 to Tier 2](synchronizing-data-from-tier1-to-tier2
-) ) the Event data is moved into Tier 2 Storage.  Regardless of when this happens, Consumers can read the Event efficiently from either Tier 2 or Tier 1.  The Segment Container encapsulates where the Event data is actually persisted.
+) ) the Event data is moved into Tier 2 Storage.  Regardless of when this happens, Readers can read the Event efficiently from either Tier 2 or Tier 1.  The Segment Container encapsulates where the Event data is actually persisted.
 
 ### A Note on Segment Containers
 
@@ -134,7 +134,7 @@ Now lets take a look at how Events are consumed in the System.
 **Consuming Events**
 ~~~~
 ...
-Consumer<T> c = s1.createConsumer(t_serializer, consumer_config, position, rateChangeListener);
+Reader<T> c = s1.createReader(t_serializer, reader_config, position, rateChangeListener);
 …
 Event t = c.getNextEvent(timeoutInMillis);
 …
@@ -142,22 +142,22 @@ Event t = c.getNextEvent(timeoutInMillis);
 
 **How it work internally**
 
-Just like with the Producer, the Consumer object is created from a method on a Stream object.  The creation includes a serializer that tells the system how to convert an Event from a stream of bytes into an object; a configuration for the consumer to set various configurable properties (such as which ConsumerGroup it is associated with), a position object and a rate change listener call back.
+Just like with the Producer, the Reader object is created from a method on a Stream object.  The creation includes a serializer that tells the system how to convert an Event from a stream of bytes into an object; a configuration for the reader to set various configurable properties (such as which ReaderGroup it is associated with), a position object and a rate change listener call back.
 
-The position object indicates which subset of Segments in the Stream the Consumer will consume from and what offset in each Segment to consume from.  The position object is often determined by the Consumer’s relationship within a ConsumerGroup.
+The position object indicates which subset of Segments in the Stream the Reader will consume from and what offset in each Segment to consume from.  The position object is often determined by the Reader’s relationship within a ReaderGroup.
 
-![Consumer Group](https://github.com/emccode/pravega/raw/master/doc/img/rk.segment.consumergroup.new.png)
+![Reader Group](https://github.com/emccode/pravega/raw/master/doc/img/rk.segment.consumergroup.new.png)
 
-Details of how the ConsumerGroup is formed, and how Segments are mapped to individual Consumers within a ConsumerGroup is beyond the scope of this document.  The system guarantees that each Event published into the Stream will be consumed by at most 1 Consumer within the ConsumerGroup.
+Details of how the ReaderGroup is formed, and how Segments are mapped to individual Readers within a ReaderGroup is beyond the scope of this document.  The system guarantees that each Event published into the Stream will be consumed by at most 1 Reader within the ReaderGroup.
 
-The rate change listener is a callback that is invoked if the set of Segments within the Stream scales up or down, allowing the application to adjust by scaling the number of Consumer instances.
+The rate change listener is a callback that is invoked if the set of Segments within the Stream scales up or down, allowing the application to adjust by scaling the number of Reader instances.
 
 Client-Side Processing of the Read Request
 ------------------------------------------
 
 The getNextEvent() operation blocks until an Event is available for consumption (or the given timeout expires).  The operation is implemented in the Streaming Client to manage the interaction between the client and the various Segments implemented in the system.
 
-In the case depicted in the previous figure, our consumer (Consumer 1) is consuming from two Segments in Stream1.  A separate object for each Segment is set up in the client and manages a buffered read on that Segment.  Each object tries to keep a buffer of Events by aggressively invoking read operations for its corresponding Segment.
+In the case depicted in the previous figure, our reader (Reader 1) is consuming from two Segments in Stream1.  A separate object for each Segment is set up in the client and manages a buffered read on that Segment.  Each object tries to keep a buffer of Events by aggressively invoking read operations for its corresponding Segment.
 
 The read operation is targeted at the Segment Container object for the Segment. The mechanism by which the  Segment Container is located is described in [Finding the Segment Container for the Segment](#finding-the-segment-container-for-the-segment). Once the client knows which Segment Container and which Pravega node to contact, it forwards the read request to that Pravega node using the wire protocol.
 
@@ -204,10 +204,10 @@ Some requests cannot be filled by the current data in the Segment.  Referencing
 Summary of Guarantees
 ---------------------
 
-The system makes the following guarantees to consumers:
+The system makes the following guarantees to readers:
 
 1.  Events once acknowledged, are replicated and durably stored
-2.  Events once acknowledged are available to be read by consumers
+2.  Events once acknowledged are available to be read by readers
 3.  Events are never duplicated or reordered internally
 4.  The contents of a Stream are immutable; re-reading from any given point in the Stream will return the exact same data
 5.  All Events in a Transaction will either all be appended to a Stream exactly once or none of them will be appended
