@@ -6,44 +6,44 @@
     -   [Compatibility ](#compatibility)
 -   [Components](#components)
     -   [Stream Controller](#stream-controller)
-    -   [Producer](#producer)
-    -   [Consumer](#consumer)
+    -   [Writer](#writer)
+    -   [Reader](#reader)
 
 Motivation
 ----------
 
 We want to create a client design that supports:
 -   Sending events of up to a bounded size
--   Separation of the producer and consumer
--   Ability to scale the producers and consumers independently.
+-   Separation of the writer and reader
+-   Ability to scale the writers and readers independently.
 -   High throughput
--   Multiple concurrent producers to the same stream
--   Low producer to consumer latency
--   Low producer send latency
+-   Multiple concurrent writers to the same stream
+-   Low writer to reader latency
+-   Low writer send latency
 -   Linear scale out in both event rate and number of streams
 -   Events are strongly durable
 -   Re-reading from the same offset of same stream (or stream segment) will always result in the same events in the same order
--   Support for multiple groups of consumers, where within each group members subdivide the total set the events
+-   Support for multiple groups of readers, where within each group members subdivide the total set the events
 -   Events must delivered in order within constraints (specific requirements in the "Ordering" section below)
--   A consumer should be able to configure itself so that it simulates processing each event exactly once, even in the event of failure
--   A producer should be able to configure itself so that it writes every event it needs to produce will be seen exactly once, even if the producer fails
+-   A reader should be able to configure itself so that it simulates processing each event exactly once, even in the event of failure
+-   A writer should be able to configure itself so that it writes every event it needs to produce will be seen exactly once, even if the writer fails
 
 High Level Design
 --------
 
-The document describes how consumers and producers communicate with Pravega. For terminology, please refer to [Pravega Concepts](Pravega-Concepts).
+The document describes how readers and writers communicate with Pravega. For terminology, please refer to [Pravega Concepts](Pravega-Concepts).
 
 ![Client Interaction Diagram](https://github.com/emccode/pravega/blob/master/doc/img/streaming-client-interaction.png)
 
 #### Virtualizing Streams
 
-In order to support multiple consumers consuming from a stream, event is written to multiple underlying segments, each of which is assigned to a consumer. If one consumer group has fewer higher capacity members they assign each consumers more than one segments. The number of segments may change over time, with the goal of having each segment contain fixed capacity of data. Consumers can react to changes in the read rate, scaling up or down as needed. 
+In order to support multiple readers consuming from a stream, event is written to multiple underlying segments, each of which is assigned to a reader. If one reader group has fewer higher capacity members they assign each readers more than one segments. The number of segments may change over time, with the goal of having each segment contain fixed capacity of data. Readers can react to changes in the read rate, scaling up or down as needed. 
 
 #### Ordering
 
-Order is achieved by having the producer decide to which events are published. This is done by creating an identifier called "eventRoutingKey" the system guarantees that any two events with the same eventRoutingKey will be received in the same order they were sent. To do this, eventRoutingKey is hashed, and ranges of the resulting hash are mapped to different segments. When the event rate changes the current set of segments can be replaced by either more or fewer segments. So this means that the same eventRoutingKey will map to different segments depending on when it is published. The transition between which segments an event should go to is atomic. This is done by sealing the original segment. Any further attempts to publish to it will fail, so subsequent events must go to the new segment. Consumers mirror this behavior by first reading all of the event from the original segment before reading the data in the subsequent one.
+Order is achieved by having the writer decide to which events are published. This is done by creating an identifier called "eventRoutingKey" the system guarantees that any two events with the same eventRoutingKey will be received in the same order they were sent. To do this, eventRoutingKey is hashed, and ranges of the resulting hash are mapped to different segments. When the event rate changes the current set of segments can be replaced by either more or fewer segments. So this means that the same eventRoutingKey will map to different segments depending on when it is published. The transition between which segments an event should go to is atomic. This is done by sealing the original segment. Any further attempts to publish to it will fail, so subsequent events must go to the new segment. Readers mirror this behavior by first reading all of the event from the original segment before reading the data in the subsequent one.
 
-When consumers back up, they still see the same events in the same order within a segment. Related events are always properly ordered, because later events with the same eventRoutingKey will either end up in the same segment, or in a subsequent one.
+When readers back up, they still see the same events in the same order within a segment. Related events are always properly ordered, because later events with the same eventRoutingKey will either end up in the same segment, or in a subsequent one.
 
 Components 
 -----------
@@ -65,23 +65,23 @@ public interface StreamController {
   Stream createStream(String streamName, StreamConfiguration config, int initialRateEstimate);
   Stream alterStream(String streamName, StreamConfiguration config);
   Stream getStream(String streamName);
-  List<Position> getIntitialPositions(StreamSegment segments, int numberOfConsumers);
-  List<Position> splitOrMerge(List<Position> consumers, int newNumberOfConsumers);
+  List<Position> getIntitialPositions(StreamSegment segments, int numberOfReaders);
+  List<Position> splitOrMerge(List<Position> readers, int newNumberOfReaders);
 }
 ~~~~
 
 The metadata which is maintained by the Stream Controller is written to external storage that offers read after write consistency (i.e. either HDFS or Zookeeper). 
-In either case, this removes any state from the service, so all the hosts can be treated as homogeneous. So while there is no leader election, or "ownership" of data, for background processes like checking the rate of streams it would be wasteful to have multiple hosts doing redundant work. (Consistency of having a single background worker does not affect producer's or consumer's consistency) This can be implemented using Curator for maintaining membership, and hashing streams onto hosts to determine which should be doing then periodic checks.
+In either case, this removes any state from the service, so all the hosts can be treated as homogeneous. So while there is no leader election, or "ownership" of data, for background processes like checking the rate of streams it would be wasteful to have multiple hosts doing redundant work. (Consistency of having a single background worker does not affect writer's or reader's consistency) This can be implemented using Curator for maintaining membership, and hashing streams onto hosts to determine which should be doing then periodic checks.
 
-### Producer
+### Writer
 
 Works as follows:
--   Publish() locates the appropriate segment Producer and delegates to it
+-   Publish() locates the appropriate segment Writer and delegates to it
 -   Upon receiving a stream sealed error queries a Stream Controller host to see which segments make up a stream and re-configures itself
 -   Batches can be written, but all events in a batch share an eventRoutingKey. This is because these are mapped to an underlying segment which is the unit of atomicity. 
 
 ~~~~
-public interface Producer<Type> {
+public interface Writer<Type> {
   void publish(String routingKey, Type event);
   Transaction<Type> startTransaction(String routingKey);
   void close();
@@ -93,19 +93,19 @@ public interface Transaction<Type> {
 }
 ~~~~
 
-### Consumer
+### Reader
 
 Works as follows:
 
 -   Events from different segments are delivered in a defined order.
 -   Upon reaching the end of a segment queries a Stream Controller host to see which segments make up a stream and re-configures itself
 -   When one of the segments merges or splits it issues a callback to the client internally reconfigures where it is reading from.
-    -   The client internally uses a Utility function to take the positions (offsets) of N consumers recreates equivalent positions for M consumers.
-        List&lt;Position&gt; rebalance(List&lt;Position&gt; consumers, int newNumber);
+    -   The client internally uses a Utility function to take the positions (offsets) of N readers recreates equivalent positions for M readers.
+        List&lt;Position&gt; rebalance(List&lt;Position&gt; readers, int newNumber);
         -   This function can be used to scale up or down by dividing up segments in a consistent way
 
 ~~~~
-public interface Consumer<T> { 
+public interface Reader<T> { 
   T getNextEvent(long timeout);
   Position getPosition();
   void setPosition(Position p);
