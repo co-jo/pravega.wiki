@@ -7,7 +7,7 @@ classified issue should have:
 1.  **Where Applicable**, *One label* estimating how long it might take (est/\*).
 1.  **When Applicable**, Associate the issue to a milestone, i.e. sprint.
 
-**Issue kind**
+## Issue kind
 
 | **Kind **        | **Description**                                                                                                              |
 |------------------|------------------------------------------------------------------------------------------------------------------------------|
@@ -17,7 +17,7 @@ classified issue should have:
 | kind/question    | Contains a user or contributor question requiring a response.                                                                |
 
   
-**Functional area**
+## Functional area
 
 | **Area**         |
 |------------------|
@@ -34,7 +34,7 @@ classified issue should have:
 | area/logging    |
 | area/testing     |
 
-**Experience level**
+## Experience level
 
 Experience level primarily defines complexity of the issue, and is also a way for a contributor to find an issue based on their skill set. Experience types are applied to the issue or pull request using labels.
 
@@ -44,7 +44,7 @@ Experience level primarily defines complexity of the issue, and is also a way fo
 | exp/intermediate | Understands the core concepts of Pravega and looking to dive deeper into the project.                                                   |
 | exp/expert       | Proficient with Pravega and has been following, and active in, the community to understand the rationale behind design decisions and where the project is headed. |
 
-**Issue status**
+## Issue status
 
 To communicate the status with other collaborators, you can apply status labels
 to issues. These labels prevent duplicating effort.
@@ -59,7 +59,7 @@ to issues. These labels prevent duplicating effort.
 | status/needs-attention  | Apply this label if an issue (or PR) needs more eyes.                                                                                                                                                                                                              |
 
   
-**Issue Estimation**
+## Issue Estimation
 
 To plan more accurately and manage expectations of other collaborators, you can apply estimation labels to issues. These labels will help other contributors understand how much work would they need to put into. The higher number, the more work involved. For complexity of the work, we will use exp/\* labels. 
 
@@ -67,7 +67,7 @@ To plan more accurately and manage expectations of other collaborators, you can 
 |----------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | est/1, 3, 5, 8, 13, 21, 40 | Apply these labels to a issue based on how many hours it will take to complete. If an issue takes more than 40 hours, breaking down into manageable pieces is recommended. |
 
-**Issue Workflows**
+## Issue Workflows
 
 Although there could be multiple variations in issue transitions, here is a
 possible and the most common workflow. 
