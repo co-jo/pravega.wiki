@@ -40,9 +40,9 @@ The following table compares the key programming model concepts:
 | Partition         | Stream Segment                | Although similar, Stream Segments provide much more flexibility in scaling up and down, how the client is notified of changes in scale, and how the admin can configure when scaling happens                                                                                                      |
 | Replicas          | &lt;none&gt;                  | Kafka exposes the data protection model (replicas) in the programming model and the control plane.  Managing replicas is a customer responsibility for Kafka in production.  Pravega relies on the storage layer for data protection, simplifying the programming model and the administration model. |
 | Message           | Event                         | Kafka has a bit more metadata (eg CRC field) associated with a Message.                                                                                                                                                                                                                           |
-| Producer          | Producer                      |                                                                                                                                                                                                                                                                                                |
-| Consumer          | Consumer                      |                                                                                                                                                                                                                                                                                                   |
-| ConsumerGroup     | ConsumerGroup                 |                                                                                                                                                                                                                                                                                      |
+| Producer          | Writer                      |                                                                                                                                                                                                                                                                                                |
+| Consumer          | Reader                      |                                                                                                                                                                                                                                                                                                   |
+| ConsumerGroup     | ReaderGroup                 |                                                                                                                                                                                                                                                                                      |
 | /bin              | StreamController              | Pravega provides runtime APIs for the control plane.  Kafka provides shell scripts.                                                                                                                                                                                                               |
 | &lt;none&gt;      | Transactions                  | Kafka does not have the concept of atomic commits of batches of Events                                                                                                                                                                                                                            |
 | Broker            | Pravega Node                  | These concepts are roughly equivalent; see comment on Replicas, above.  A critical difference is that Brokers store some consumer state whereas a Pravega node does not.                                                                                                                          |
@@ -67,9 +67,9 @@ Pravega is specifically designed to address these:
 
 5.  **Streams can scale dynamically**.  In Kafka each topic is created with an initial number of partitions.  To accommodate a growing number of consumers, new partitions can be added, but this is a manual control plane operation.  Adding partitions changes the way messages appear in which partitions, [potentially altering the semantics for the consumers](http://www.confluent.io/blog/how-to-choose-the-number-of-topicspartitions-in-a-kafka-cluster/).  Furthermore, there is no way to reduce the number of partitions on a topic, to cope with decreased demand on a topic. In Pravega it is assumed that the number of segments go up and down over time, so if more are needed they are automatically created.
 
-6.  **Strong Producer consistency**.  Kafka has a lot of configuration options on how to balance availability vs consistency and durability in the event of failure. Depending on these settings a producer may or may not know the true state of the message. Additionally in the presence of failure, two consumer.consume calls on the same partition at the same offset may return different sets of data (Giving the illusion of messages being inserted, going missing or being reordered). These are difficult tradeoffs with no clear best solution. While the details are of course complicated Pravega is able to strikes a better balance because it knows what data has been persisted on which hosts. This allows it ensure that acks mean that events have been written even in the event of simultaneous failure of multiple hosts.
+6.  **Strong Writer consistency**.  Kafka has a lot of configuration options on how to balance availability vs consistency and durability in the event of failure. Depending on these settings a producer may or may not know the true state of the message. Additionally in the presence of failure, two consumer.consume calls on the same partition at the same offset may return different sets of data (Giving the illusion of messages being inserted, going missing or being reordered). These are difficult tradeoffs with no clear best solution. While the details are of course complicated Pravega is able to strikes a better balance because it knows what data has been persisted on which hosts. This allows it ensure that acks mean that events have been written even in the event of simultaneous failure of multiple hosts.
 
-7.  **De-duplication.** Under a number of different circumstances (connections dropped, producer failure, etc.), messages can be duplicated in Kafka. (Since at least Kafka 0.6 there have been aspirations to fix this, but as of 0.10 it does not yet exist.) This is because messages are written in batches that the broker does not inspect, it cannot de-duplicate messages. Instead a messageId is provided to the consumer, so that it can perform its own deduplication. With no knowledge of what sort of failure might have happened at which point before it received the message, it cannot guarantee deduplication unless it compares each incoming messageId against all previous ones (Requiring IDs to be held for all time). This makes exactly once semantics impossible in practice. It is much more difficult to build applications that need to deal with duplicate messages (at least once delivery semantics). Pravega's client is able to be smarter, because streams are strictly append only and immutable. This allows the producer to ensure there are no duplicates even in the event of connection drops and service host failures.
+7.  **De-duplication.** Under a number of different circumstances (connections dropped, producer failure, etc.), messages can be duplicated in Kafka. (Since at least Kafka 0.6 there have been aspirations to fix this, but as of 0.10 it does not yet exist.) This is because messages are written in batches that the broker does not inspect, it cannot de-duplicate messages. Instead a messageId is provided to the consumer, so that it can perform its own deduplication. With no knowledge of what sort of failure might have happened at which point before it received the message, it cannot guarantee deduplication unless it compares each incoming messageId against all previous ones (Requiring IDs to be held for all time). This makes exactly once semantics impossible in practice. It is much more difficult to build applications that need to deal with duplicate messages (at least once delivery semantics). Pravega's client is able to be smarter, because streams are strictly append only and immutable. This allows the writer to ensure there are no duplicates even in the event of connection drops and service host failures.
 
 8.  **Transactional writes**. Kafka does not support the ability for a producer to publish a set of messages and have them written atomically. This feature is critical for allowing one exactly-once system to send messages to another exactly-once system. Pravega provides this out of the box, where transactions can contain gigabytes of events.
 
@@ -107,7 +107,7 @@ Pravega multiplexes appends from multiple different Segments (from multiple diff
 Avoid Other Limitations of Local Storage
 ----------------------------------------
 
-Streams are essentially unlimited in length.  There should be no throughput degradation regardless the number or size of Streams, the number of Producers or Consumers. In Pravega, catch up reads and tail reads come from different pools of dedicated memory, so those data access patterns do not interfere with each other.
+Streams are essentially unlimited in length.  There should be no throughput degradation regardless the number or size of Streams, the number of Writers or Readers. In Pravega, catch up reads and tail reads come from different pools of dedicated memory, so those data access patterns do not interfere with each other.
 
 With Kafka, the size of a Partition is limited by the smallest available storage capacity of any node in the cluster, while with Pravega, the size of a Segment is limited only by the overall storage capacity of the *entire cluster*.
 
@@ -120,7 +120,7 @@ Lastly, in Kafka, scaling is a one-way street.  Although an admin can add Parti
 
 In Pravega, we implement Segments in a very different way. First, we instrument Streams so that they can react automatically to changes in Event consumption rates. If a Stream’s consumption rate goes above a certain threshold for specified amount of time, Segments are added (by subdividing existing Segments), therefore increasing overall parallelism of consumption. If the rate goes below a certain threshold, Segments are merged. All of these is subject to a developer's specified scaling policy that allows this behavior to be tuned to the needs of the application.
 
-Pravega has also added mechanism to the Pravega API to provide Consumer applications hooks to measure the rate of Events written to a Stream and get notified when a Stream scales up and scales down. That way, the Consumer application can be designed to react and adjust its capacity in sync with changes in the capacity of the Stream(s) it is consuming. This is absolutely tailor made for Streaming engines like Flink to adjust processing parallelism.
+Pravega has also added mechanism to the Pravega API to provide Reader applications hooks to measure the rate of Events written to a Stream and get notified when a Stream scales up and scales down. That way, the Reader application can be designed to react and adjust its capacity in sync with changes in the capacity of the Stream(s) it is consuming. This is absolutely tailor made for Streaming engines like Flink to adjust processing parallelism.
 
 No Data Loss
 ------------
@@ -129,12 +129,12 @@ Real business value must be derived from the streamed data, so any data loss sho
 
 In Kafka, there are ways in which data can be lost. First, there is no way to guarantee data is persistent even when the write operation is acknowledged to the Producer. There are various tuning parameters on Brokers and Topics that can reduce the window of potential data loss, but it not possible to guarantee no data loss. There are entire [seminars](http://www.slideshare.net/JiangjieQin/no-data-loss-pipeline-with-apache-kafka-49753844) dedicated on how to tweak a Kafka system to reduce data loss. Often times at a significant increase in latency.
 
-In Pravega, no write to a Stream is acknowledged nor is the data visible to a Consumer before that data has been persisted to durable storage. It is not possible to lose data, short of catastrophic data center wide failure. Once written to a Stream, data won’t change or go missing; ever. And by the way, we do this without the developer being forced to sacrifice latency.
+In Pravega, no write to a Stream is acknowledged nor is the data visible to a Reader before that data has been persisted to durable storage. It is not possible to lose data, short of catastrophic data center wide failure. Once written to a Stream, data won’t change or go missing; ever. And by the way, we do this without the developer being forced to sacrifice latency.
 
 Exactly Once Delivery Guarantees
 --------------------------------
 
-Producers use Transactions to ensure data is written exactly once even if they fail. Events are delivered to the Consumer in a predictable order, making it simple for a Consumer to be configured to receive elements in order and exactly once.  The exactly once guarantee can be made in the presence of Consumer, Producer, or service failures.
+Writers use Transactions to ensure data is written exactly once even if they fail. Events are delivered to the Reader in a predictable order, making it simple for a Reader to be configured to receive elements in order and exactly once.  The exactly once guarantee can be made in the presence of Reader, Writer, or service failures.
 
 Kafka can provide exactly once semantics only in the presence of Consumer failures, but in the presence of producer failures or server failures, it can not provide only at least once semantics. In the presence of correlated server failures (losing power to a whole rack or data center), Kafka is reduced to “best effort”.
 
@@ -144,13 +144,13 @@ Ordering Guarantees
 -------------------
 
 Pravega provides the following ordering guarantees:
-1.  Events with the same RoutingKey are consumed by a Consumer in the order they were published into Pravega
-2.  Events with different routingKeys sent to a specific Consumer will always be seen in the same order even if the Consumer backs up and re-reads them.
-3.  If there are multiple Consumers reading a Stream and they re-read the stream from an earlier Position, they will receive the same Events in the same order.
+1.  Events with the same RoutingKey are consumed by a Reader in the order they were published into Pravega
+2.  Events with different routingKeys sent to a specific Reader will always be seen in the same order even if the Reader backs up and re-reads them.
+3.  If there are multiple Readers reading a Stream and they re-read the stream from an earlier Position, they will receive the same Events in the same order.
 
 Kafka doesn't guarantee consistent replay. 
 
-With Pravega, it is possible for a Consumer to replay a Stream from any Position in the Stream and receive the same set of Events in the same order each time. This holds even in the presence of failure. 
+With Pravega, it is possible for a Reader to replay a Stream from any Position in the Stream and receive the same set of Events in the same order each time. This holds even in the presence of failure. 
 
 While Kafka does allow a Consumer to read from any offset in the Partition, the order of messages may be different between replays. There are several ways this could happen in Kafka:
 -   Broker failure: A message (messageA) is written at a given offset and consumed by a Consumer before it is persisted.  The Broker that accepted the write crashes before the messageA is persisted.  A new Broker takes over but that offset will not contain the message
@@ -159,13 +159,13 @@ While Kafka does allow a Consumer to read from any offset in the Partition, the 
 Transactions
 ------------
 
-Pravega provides a Transaction operation on its Producer interface. 
+Pravega provides a Transaction operation on its Writer interface. 
 
-An application would use a Transaction if there were a set of Events it wanted to submit, as a batch, and have all of those Events made available for consumers. The Transaction also provides the possibility for the application to forget about those Events entirely.
+An application would use a Transaction if there were a set of Events it wanted to submit, as a batch, and have all of those Events made available for readers. The Transaction also provides the possibility for the application to forget about those Events entirely.
 
 An application, such as a Flink job, could execute some algorithm, generating a set of intermediate Events to be made available for further downstream processing.  Using a Transaction, the Events could be gathered in a Transaction, and then once the processing is done (e.g. a time window has been completed, or an upstream watermark is encountered), the application would commit the Transaction, making those Events visible downstream. If the process failed (e.g. a machine crash, or some error condition detected), the Transaction could be dropped (or a timeout on the Transaction would expire). This makes it simpler to build fault tolerant applications.
 
-This is a different facility than Producer side batching in memory, because Transactions have the same durability guarantees as Streams. If a Producer crashes, the Transaction, and all the Events successfully published into it are still there; the Producer can recover, and pick up the Transaction where it was left off, or simply drop the Transaction and start its processing over again.
+This is a different facility than Writer side batching in memory, because Transactions have the same durability guarantees as Streams. If a Writer crashes, the Transaction, and all the Events successfully published into it are still there; the Writer can recover, and pick up the Transaction where it was left off, or simply drop the Transaction and start its processing over again.
 
 Process Chaining in a Streaming Pipeline
 ----------------------------------------
@@ -226,13 +226,13 @@ Key differentiators between Pravega and Kafka
 
 4.  In Pravega the size of a Stream is limited by storage capacity in the cluster.  In Kafka, a Partition is limited by the amount of storage on the smallest node in the cluster.
 
-5.  Pravega allows Segments to dynamically scale up and down, based on rate of incoming Events, and it provides programming model hooks to allow consumers to adjust to Segment scaling.  In Kafka, it is a manual, admin task to increase the number of Partitions in a Topic.  There is no way to reduce the number of Partitions.  There is no programming model notification to consumers that the Partition number has changed.
+5.  Pravega allows Segments to dynamically scale up and down, based on rate of incoming Events, and it provides programming model hooks to allow readers to adjust to Segment scaling.  In Kafka, it is a manual, admin task to increase the number of Partitions in a Topic.  There is no way to reduce the number of Partitions.  There is no programming model notification to consumers that the Partition number has changed.
 
-6.  Pravega does not permit data loss.  When a publish operation is ACK’d to the Producer, the Event will never be lost.  In Kafka, because it uses memory replication to protect data, there are numerous situations where Messages can be lost after the ACK.
+6.  Pravega does not permit data loss.  When a publish operation is ACK’d to the Writer, the Event will never be lost.  In Kafka, because it uses memory replication to protect data, there are numerous situations where Messages can be lost after the ACK.
 
 7.  Pravega provides exactly once delivery semantics and strict ordering guarantees, making it much easier to build fault tolerant applications.  Kafka cannot make these guarantees.
 
-8.  Pravega provides consistent ordering of Events when consumers replay from a given position in the Stream.  Kafka cannot guarantee consistent ordering of Messages across replay.
+8.  Pravega provides consistent ordering of Events when readers replay from a given position in the Stream.  Kafka cannot guarantee consistent ordering of Messages across replay.
 
 9.  Pravega achieves its ordering, delivery and durability guarantees without a severe performance penalty.  Unlike Kafka, which uses memory to make writes more efficient, Pravega takes a different approach. Pravega uses memory to speed up reads.
 
