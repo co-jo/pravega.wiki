@@ -69,10 +69,10 @@ Please refer to [our checkstyle rules](https://github.com/emccode/pravega/blob/m
     - Every class, constructor, method should have the minimum possible visibility. If only private is needed, then make it private. Otherwise package-private, protected, public.
         - If a method needs to be made visible for testing, use the '@VisibleForTesting' tag.
     - Every public method should do its best to validate arguments, by means of using Preconditions (guava) or Exceptions (our extensions to Preconditions)
-	- No singletons. Static constructors or factories are preferred.
-        - No static non-final member variables.
-	- Imports at the top of the file should be ordered alphabetically followed by all of the static imports ordered alphabetically.
+    - No singletons. Static constructors or factories are preferred.
+    - No static non-final member variables.
 - **Code organization**
+    - Imports at the top of the file should be ordered alphabetically followed by all of the static imports ordered alphabetically.
     - Use "assert" to validate state when needed (after complex internal computations or at the beginning of private methods)
     - Don't hide a member variable with a parameter name or local variable name. Exception: constructor arguments.
     - All members should be final if possible.
