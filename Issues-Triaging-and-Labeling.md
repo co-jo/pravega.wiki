@@ -72,7 +72,7 @@ To plan more accurately and manage expectations of other collaborators, you can 
 Although there could be multiple variations in issue transitions, here is a
 possible and the most common workflow. 
 
-![issue Workflow](https://github.com/emccode/pravega/blob/bayarsaikhan-guidelines/doc/img/Github%20Issue%20Workflow.png)
+![issue Workflow](https://github.com/emccode/pravega/blob/master/doc/img/Github%20Issue%20Workflow.png)
 
 Note: This guideline is inspired by
 [Docker](https://github.com/docker/dockercraft/blob/master/CONTRIBUTING.md) and its extension projects such as swarm. 
