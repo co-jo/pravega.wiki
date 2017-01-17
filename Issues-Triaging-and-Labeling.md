@@ -88,5 +88,4 @@ possible and the most common workflow. 
 
 ![issue Workflow](https://github.com/emccode/pravega/blob/master/doc/img/Github%20Issue%20Workflow.png)
 
-Note: This guideline is inspired by
-[Docker](https://github.com/docker/dockercraft/blob/master/CONTRIBUTING.md) and its extension projects such as swarm. 
+Note: We would like to thank the communities of Docker and its associated projects for setting up a great set of contribution guidelines and acknowledge that our Issue Triaging guidelines build on theirs
