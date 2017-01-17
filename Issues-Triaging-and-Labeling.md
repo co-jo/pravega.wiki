@@ -6,6 +6,7 @@ classified issue should have:
 1.  **Where Applicable**, *One label* categorizing its difficulty (exp/\*).
 1.  **Where Applicable**, *One label* estimating how long it might take (est/\*).
 1.  **When Applicable**, Associate the issue to a milestone, i.e. sprint.
+1.  **When associated to a milestone**, "One label" prioritizing how urgent the issue is. 
 
 ## Issue kind
 
