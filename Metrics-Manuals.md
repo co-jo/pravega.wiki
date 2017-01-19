@@ -204,6 +204,8 @@ public class MetricsConfig extends ComponentConfig {
     ...
 }
 ```
+And StatsD provider is leverage [ReadyTalk/metrics-statsd](https://github.com/ReadyTalk/metrics-statsd).
+
 
 # 3. Steps to add your own Metrics
 * Step 1. When start a host/controller service, start a Metrics service as a sub service. Reference above example in ServiceStarter.start()
