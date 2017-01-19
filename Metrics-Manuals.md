@@ -63,10 +63,10 @@ public interface StatsLogger {
 As mentioned in StatsLogger, OpStatsLogger mainly provide complex statistics type of Metric, usually it is used in each operation, such as in CreateSegment, ReadSegment, we could use it to record the number of operation, time/duration of each happened operation.
 ```
 public interface OpStatsLogger {
-public void reportSuccessEvent(Duration duration);
-public void reportFailEvent(Duration duration);
-public void reportSuccessValue(long value);
-public void reportFailValue(long value);
+    public void reportSuccessEvent(Duration duration);
+    public void reportFailEvent(Duration duration);
+    public void reportSuccessValue(long value);
+    public void reportFailValue(long value);
 }
 ```
 * reportSuccessEvent : Use when we want to track Timer of a sucessful operation, it use Yammer.Timmer inside, and will record the latency in Nanoseconds in Yammer metric. 
