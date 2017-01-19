@@ -75,11 +75,11 @@ public void reportFailValue(long value);
 * reportFailValue (): Use when we want to track Histogram of a fail value, we reuse the Yammer.Timer to achieve it. 
 
 ### 1.3.2. Example for Counter and OpStatsLogger(Timer/Histograms)
-Here is an example in com.emc.pravega.service.server.host.handler.PravegaRequestProcessor. In this class, we registered 4 Metrics: 2 Timer(creaetSegment/ readSegment), 1 Histograms(segmentReadBytes), and 1 Counter(allReadBytes).
+Here is an example in com.emc.pravega.service.server.host.handler.PravegaRequestProcessor. In this class, we registered 4 Metrics: 2 Timer(createSegment/ readSegment), 1 Histograms(segmentReadBytes), and 1 Counter(allReadBytes).
 ```
 public class PravegaRequestProcessor extends FailingRequestProcessor implements RequestProcessor {
     …
-    static final StatsLogger STATS_LOGGER = MetricsProvider.getStatsLogger(""); < === 1, get a statsLogger
+    static final StatsLogger STATS_LOGGER = MetricsProvider.getStatsLogger("HOST"); < === 1, get a statsLogger
     public static class Metrics {  < === 2, put all your wanted metric in this static class Metrics
         static final OpStatsLogger CREATE_STREAM_SEGMENT = STATS_LOGGER.createStats(CREATE_SEGMENT);
         static final OpStatsLogger READ_STREAM_SEGMENT = STATS_LOGGER.createStats(READ_SEGMENT);
