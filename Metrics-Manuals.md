@@ -157,7 +157,7 @@ Here is an example in com.emc.pravega.service.server.host.handler.AppendProcesso
 ```
 public class AppendProcessor extends DelegatingRequestProcessor {
     ...
-    static final StatsLogger STATS_LOGGER = MetricsProvider.getStatsLogger(); < === 1. get logger from MetricsProvider
+    static final StatsLogger STATS_LOGGER = MetricsProvider.getStatsLogger("HOST"); < === 1. get logger from MetricsProvider
     static AtomicLong pendBytes = new AtomicLong(); < === 2. create an AtomicLong to reference the value that we want to keep in Gauge
     static { < === 3. use a static statement to execute the register command
         STATS_LOGGER.registerGauge(PENDING_APPEND_BYTES, pendBytes::get);
