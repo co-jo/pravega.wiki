@@ -1,7 +1,7 @@
 In Pravega Metric Framework, we use [Yammer Metrics](http://metrics.dropwizard.io/3.1.0/apidocs) as the underneath, and provide our own API to make it easier to use.
 # 1. Metrics interfaces and use example
 There are 3 basic Interface: StatsProvider, StatsLogger (short for Statistics Logger) and OpStatsLogger (short for Operation Statistics Logger, and it is included in StatsLogger).
-StatsProvider provide us the whole Metric service; StatsLogger is the place that we register and get wanted Metrics( [Counter](http://metrics.dropwizard.io/3.1.0/manual/core/#counters)/[Gauge](http://metrics.dropwizard.io/3.1.0/manual/core/#gauges)/[Timer](http://metrics.dropwizard.io/3.1.0/manual/core/#timers)/[Histograms](http://metrics.dropwizard.io/3.1.0/manual/core/#histograms) ); while OpStatsLogger is a sub Metric for complex ones(Timer/Histograms).
+StatsProvider provide us the whole Metric service; StatsLogger is the place that we register and get wanted Metrics( [Counter](http://metrics.dropwizard.io/3.1.0/manual/core/#counters)/[Gauge](http://metrics.dropwizard.io/3.1.0/manual/core/#gauges)/[Timer](http://metrics.dropwizard.io/3.1.0/manual/core/#timers)/[Histograms](http://metrics.dropwizard.io/3.1.0/manual/core/#histograms)/[Meter](http://metrics.dropwizard.io/3.1.0/getting-started/#meters)); while OpStatsLogger is a sub Metric for complex ones(Timer/Histograms/Meter).
 ## 1.1. Metrics Service Provider — interface StatsProvider
 The starting point is the StatsProvider interface, it provides start and stop method for Metric service. Regarding the reporters, currently we provide a CSV reporter and a StatsD reporter.
 ```
@@ -47,7 +47,7 @@ public final class ServiceStarter {
 }
 ```
 ## 1.3. Metric Logger — interface StatsLogger
-Through this interface we can register wanted Metrics. It includes simple type [Counter](http://metrics.dropwizard.io/3.1.0/manual/core/#counters)/[Gauge](http://metrics.dropwizard.io/3.1.0/manual/core/#gauges) and some complex statistics type of Metric—OpStatsLogger, through which we provide [Timer](http://metrics.dropwizard.io/3.1.0/manual/core/#timers) and [Histograms](http://metrics.dropwizard.io/3.1.0/manual/core/#histograms).
+Through this interface we can register wanted Metrics. It includes simple type [Counter](http://metrics.dropwizard.io/3.1.0/manual/core/#counters)/[Gauge](http://metrics.dropwizard.io/3.1.0/manual/core/#gauges) and some complex statistics type of Metric—OpStatsLogger, through which we provide [Timer](http://metrics.dropwizard.io/3.1.0/manual/core/#timers), Meter and [Histograms](http://metrics.dropwizard.io/3.1.0/manual/core/#histograms).
 ```
 public interface StatsLogger {
     public OpStatsLogger createStats(String name);
