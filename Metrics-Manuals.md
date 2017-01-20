@@ -60,7 +60,7 @@ public interface StatsLogger {
 * registerGauge(): Through this we register a Gauge Metric. 
 
 ### 1.3.1. Metric Sub Logger — OpStatsLogger
-As mentioned in StatsLogger, OpStatsLogger mainly provide complex statistics type of Metric, usually it is used in each operation, such as in CreateSegment, ReadSegment, we could use it to record the number of operation, time/duration of each happened operation.
+As mentioned in StatsLogger, OpStatsLogger mainly provide complex statistics type of Metric, usually it is used in each operation, such as in CreateSegment, ReadSegment, we could use it to record the number of operation, time/duration statistics of happened operation.
 ```
 public interface OpStatsLogger {
     public void reportSuccessEvent(Duration duration);
