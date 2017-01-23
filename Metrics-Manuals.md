@@ -91,10 +91,17 @@ public class PravegaRequestProcessor extends FailingRequestProcessor implements 
     public void readSegment(ReadSegment readSegment) {
         Timer timer = new Timer();  < ===
         final String segment = readSegment.getSegment();
+        
+        StatsLogger readSegmentLogger = STATS_LOGGER.createScopeLogger(segment);   
+             < == at here, we will use scope to create a StatsLogger for a given name "segment".
+        OpStatsLogger segmentOpLogger = readSegmentLogger.createStats(READ_SEGMENT);
+             < == a logger to record this individual "segment" for read operation.
+
         final int readSize = min(MAX_READ_SIZE, max(TYPE_PLUS_LENGTH_SIZE, readSegment.getSuggestedLength())); 
         CompletableFuture<ReadResult> future = segmentStore.read(segment, readSegment.getOffset(), readSize, TIMEOUT);
         future.thenApply((ReadResult t) -> {
             Metrics.READ_STREAM_SEGMENT. reportSuccessEvent(timer.getElapsedNanos()); < === 3, use the metric
+            segmentOpLogger.reportSuccessEvent(timer.getElapsed()); < == metric of individual segment
             handleReadResult(readSegment, t);
             return null;
         }).exceptionally((Throwable t) -> {
@@ -134,6 +141,8 @@ And here from the above example, you would find steps of how to register and use
 1. Use these Metrics at the code place, which you would like to collect and record the values.   `Metrics.CREATE_STREAM_SEGMENT.reportSuccessEvent(timer.getElapsedNanos());`
 Here CREATE_SEGMENT is the name of this Metrics, we put all the Metric for host in file com.emc.pravega.service.server.host.PravegaRequestStats,
  and CREATE_STREAM_SEGMENT is the name of our Metrics logger, it will track operations of createSegment, and we will get the time of each createSegment operation happened, how long each operation takes, and other numbers computed based on them.
+
+Regarding the kind of dynamic metrics use case example, refer to readSegmentLogger and segmentOpLogger.
 
 ### 1.3.3 Output example of OpStatsLogger and Counter
 An example output of this OpStatsLogger CREATE_SEGMENT that reported through CSV reporter is like:
