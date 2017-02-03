@@ -15,7 +15,7 @@ public interface StatsProvider {
 * stop(): Mainly stop the reporters.
 * createStatsLogger (): Create and Return a StatsLogger, which is the main class to get a Metric and do our Metric insertion and collection. 
 
-## 1.2. Example
+### 1.1.1. Example of StatsProvider
 This example is in file com.emc.pravega.service.server.host.ServiceStarter, It is the host service start place, when we start a host service, a Metrics service should be started as a sub service.
 ```
 public final class ServiceStarter {
@@ -25,9 +25,7 @@ public final class ServiceStarter {
     private void start() {
         ...
         MetricsConfig metricsConfig = this.builderConfig.getConfig(MetricsConfig::new);
-        statsProvider = (metricsConfig.enableStatistics()) ?  //< === this config determine it will report metric or not.
-                        MetricsProvider.getNullProvider() :
-                        MetricsProvider.getProvider();
+        statsProvider = MetricsProvider.getMetricsProvider();  < === get metrics provider
         statsProvider.start(metricsConfig); < === here when start host service, we start Metric service.
         ...
     }
@@ -46,7 +44,7 @@ public final class ServiceStarter {
 ...
 }
 ```
-## 1.3. Metric Logger — interface StatsLogger
+## 1.2. Metric Logger — interface StatsLogger
 Through this interface we can register wanted Metrics. It includes simple type [Counter](http://metrics.dropwizard.io/3.1.0/manual/core/#counters)/[Gauge](http://metrics.dropwizard.io/3.1.0/manual/core/#gauges) and some complex statistics type of Metric—OpStatsLogger, through which we provide [Timer](http://metrics.dropwizard.io/3.1.0/manual/core/#timers), Meter and [Histograms](http://metrics.dropwizard.io/3.1.0/manual/core/#histograms).
 ```
 public interface StatsLogger {
@@ -59,7 +57,7 @@ public interface StatsLogger {
 * createCounter (): Through this we register and get a Counter Metric.
 * registerGauge(): Through this we register a Gauge Metric. 
 
-### 1.3.1. Metric Sub Logger — OpStatsLogger
+### 1.2.1. Metric Sub Logger — OpStatsLogger
 As mentioned in StatsLogger, OpStatsLogger mainly provide complex statistics type of Metric, usually it is used in each operation, such as in CreateSegment, ReadSegment, we could use it to record the number of operation, time/duration statistics of happened operation.
 ```
 public interface OpStatsLogger {
@@ -74,7 +72,7 @@ public interface OpStatsLogger {
 * reportSuccessValue (): Use when we want to track Histogram of a success value, we reuse the Yammer.Timer to achieve it.
 * reportFailValue (): Use when we want to track Histogram of a fail value, we reuse the Yammer.Timer to achieve it. 
 
-### 1.3.2. Example for Counter and OpStatsLogger(Timer/Histograms)
+### 1.2.2. Example for Counter and OpStatsLogger(Timer/Histograms)
 Here is an example in com.emc.pravega.service.server.host.handler.PravegaRequestProcessor. In this class, we registered 4 Metrics: 2 Timer(createSegment/ readSegment), 1 Histograms(segmentReadBytes), and 1 Counter(allReadBytes).
 ```
 public class PravegaRequestProcessor extends FailingRequestProcessor implements RequestProcessor {
@@ -144,7 +142,7 @@ Here CREATE_SEGMENT is the name of this Metrics, we put all the Metric for host 
 
 Regarding the kind of dynamic metrics use case example, refer to readSegmentLogger and segmentOpLogger.
 
-### 1.3.3 Output example of OpStatsLogger and Counter
+### 1.2.3 Output example of OpStatsLogger and Counter
 An example output of this OpStatsLogger CREATE_SEGMENT that reported through CSV reporter is like:
 ```
 $ cat CREATE_SEGMENT.csv 
@@ -161,7 +159,7 @@ t,count
 1480928875,1000
 ```
 
-### 1.3.4. Example for Gauge metrics
+### 1.2.4. Example for Gauge metrics
 Here is an example in com.emc.pravega.service.server.host.handler.AppendProcessor. In this class, we registered a Gauge which represent current PendingReadBytes.
 ```
 public class AppendProcessor extends DelegatingRequestProcessor {
