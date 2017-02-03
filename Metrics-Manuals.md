@@ -287,7 +287,11 @@ Regarding the [Yammer metrics](https://github.com/dropwizard/metrics/) size:
 
 As you could find above Meter/Histogram/Timer is expensive, especially Histogram and Timer. So one suggestion is try to use Counter/Gauge more often, and use Meter/Histogram/Timer if it is really needed, and could not replaced by Counter/Gauge.  
 
+Suggest to put all static Metrics names together, like Pravega host metrics names in file com.emc.pravega.service.server.host.PravegaRequestStats, and controller side metrics names in another place. By this way the metrics consumer would be more easy to get all the metrics names that they need.
+
 # 5. Useful links
 * [Yammer Metrics](http://metrics.dropwizard.io/3.1.0/apidocs)
 * [Statsd_spec](https://github.com/b/statsd_spec)
 * [etsy_StatsD](https://github.com/etsy/statsd)
+
+**Welcome and Thanks for having a try**
