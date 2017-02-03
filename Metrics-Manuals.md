@@ -278,7 +278,16 @@ Regarding dynamic logger, first get DynamicLogger, then use it to track the want
     ...
     DYNAMIC_LOGGER.incCounterValue("readSegment." + segment, 1);  < === 2 for dynamic logger
 ```
-# 4. Useful links
+# 4. some other information and suggestion
+Regarding the [Yammer metrics](https://github.com/dropwizard/metrics/) size:
+1 Counter/Gauge: 1 long/double = 8 bytes.
+1 Meter: 12 long/double = 12*8 = 96 bytes.
+1 Histogram: 7 long/double + Map<double, 2long/double(of maxsize 1028)> ~= (7 + 3k)+8 ~= (56, 24K) bytes.
+1 Timer = 1 Meter + 1 Histogram
+
+As you could find above Meter/Histogram/Timer is expensive, especially Histogram and Timer. So one suggestion is try to use Counter/Gauge more often, and use Meter/Histogram/Timer if it is really needed, and could not replaced by Counter/Gauge.  
+
+# 5. Useful links
 * [Yammer Metrics](http://metrics.dropwizard.io/3.1.0/apidocs)
 * [Statsd_spec](https://github.com/b/statsd_spec)
 * [etsy_StatsD](https://github.com/etsy/statsd)
