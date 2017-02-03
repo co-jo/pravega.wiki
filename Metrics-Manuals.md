@@ -1,7 +1,7 @@
 In Pravega Metric Framework, we use [Yammer Metrics](http://metrics.dropwizard.io/3.1.0/apidocs) as the underneath, and provide our own API to make it easier to use.
 # 1. Metrics interfaces and use example
-There are 3 basic Interface: StatsProvider, StatsLogger (short for Statistics Logger) and OpStatsLogger (short for Operation Statistics Logger, and it is included in StatsLogger).
-StatsProvider provide us the whole Metric service; StatsLogger is the place that we register and get wanted Metrics( [Counter](http://metrics.dropwizard.io/3.1.0/manual/core/#counters)/[Gauge](http://metrics.dropwizard.io/3.1.0/manual/core/#gauges)/[Timer](http://metrics.dropwizard.io/3.1.0/manual/core/#timers)/[Histograms](http://metrics.dropwizard.io/3.1.0/manual/core/#histograms)/[Meter](http://metrics.dropwizard.io/3.1.0/getting-started/#meters)); while OpStatsLogger is a sub Metric for complex ones(Timer/Histograms/Meter).
+There are 3 basic Interface: StatsProvider, StatsLogger (short for Statistics Logger), OpStatsLogger (short for Operation Statistics Logger, and it is a sub-logger of StatsLogger) and DynamicLogger.
+StatsProvider provide us the whole Metric service; StatsLogger is the place that we register and get wanted Metrics( [Counter](http://metrics.dropwizard.io/3.1.0/manual/core/#counters)/[Gauge](http://metrics.dropwizard.io/3.1.0/manual/core/#gauges)/[Timer](http://metrics.dropwizard.io/3.1.0/manual/core/#timers)/[Histograms](http://metrics.dropwizard.io/3.1.0/manual/core/#histograms)/[Meter](http://metrics.dropwizard.io/3.1.0/getting-started/#meters)); while OpStatsLogger is a sub Metric for complex ones(Timer/Histograms/Meter).  DynamicLogger is aimed to track metrics that is not fixed, such as the metrics related to each stream segments.
 ## 1.1. Metrics Service Provider — interface StatsProvider
 The starting point is the StatsProvider interface, it provides start and stop method for Metric service. Regarding the reporters, currently we provide a CSV reporter and a StatsD reporter.
 ```
@@ -187,6 +187,48 @@ public class AppendProcessor extends DelegatingRequestProcessor {
 ```
 This is similar to above example, But Gauge is a special kind of Metric, It only need a register, while other Metrics need register and report, and when Metrics reporter do the report, it calls Gauge.getValue() to get former registered value.  
  
+## 1.4. Dynamic Logger — interface DynamicLogger
+There is a use case in Pravega, that we need track the metrics for each stream or stream segment, so the number of metrics is related to the number of stream segments in the system. We call this kind of metrics as dynamic metrics. And we involve guava cache to handle these kind of metrics, if a metric has not been accessed in a TTL time(2 minutes), then we will remove this metric out of cache and un-register this metrics; while access this metrics again, we will re-do the register work. By this way, inactive metrics will not be always tracked, and will release system resources pressure. But metrics analysis side need handle dynamic metrics differently, e.g. A counter has value 1000, and is not been accessed in 2 minutes, then the next value maybe less then 1000.
+```
+public interface DynamicLogger {
+    void incCounterValue(String name, long delta);
+    <T extends Number> void reportGaugeValue(String name, T value);
+}
+```
+* incCounterValue (): Through this method we increase the counter that named “name” with value “delta”. 
+* reportGaugeValue (): Through this method we report the gauge that named “name” of current value “value".
+
+### 1.4.1.  Example of metrics through DynamicLogger
+```
+public class PravegaRequestProcessor extends FailingRequestProcessor implements RequestProcessor {
+
+    static final Duration TIMEOUT = Duration.ofMinutes(1);
+    static final int MAX_READ_SIZE = 2 * 1024 * 1024;
+
+    private static final StatsLogger STATS_LOGGER = MetricsProvider.createStatsLogger("HOST");
+    // A dynamic logger
+    private static final DynamicLogger DYNAMIC_LOGGER = MetricsProvider.getDynamicLogger();  < === 1, get logger
+    …
+    @Override
+    public void readSegment(ReadSegment readSegment) {
+        Timer timer = new Timer();
+        final String segment = readSegment.getSegment();
+        final int readSize = min(MAX_READ_SIZE, max(TYPE_PLUS_LENGTH_SIZE, readSegment.getSuggestedLength()));
+        // A dynamic gauge records read offset of each readSegment for a segment
+        DYNAMIC_LOGGER.reportGaugeValue("readSegment." + segment, readSegment.getOffset());  < === 2, report a gauge value
+
+        CompletableFuture<ReadResult> future = segmentStore.read(segment, readSegment.getOffset(), readSize, TIMEOUT);
+        future.thenApply((ReadResult t) -> {
+            Metrics.READ_STREAM_SEGMENT.reportSuccessEvent(timer.getElapsed());
+            DYNAMIC_LOGGER.incCounterValue("readSegment." + segment, 1);    < === 2, increase a counter value
+            handleReadResult(readSegment, t);
+        …
+    }
+  …
+}
+``` 
+As in above example, there is 1 dynamic gauge metric, which track the read offset for each “segment”,  and 1 dynamic counter metric, which track number of successful readSegment operation for each “segment”.  The name of dynamic metrics should be distinct for each metric.  The recommends name is as methodName + segmentName here.  
+
 # 2. Metric reporter and Configurations
 Reporters are the way that we exports all the measurements being made by its metrics. By leverage yammer, we currently provide StatsD and CSV output.It is not hard to add new output formats, such as JMX/SLF4J.
 CSV reporter will export each Metric out into 1 file.csv. 
@@ -221,8 +263,10 @@ And StatsD provider is leverage [ReadyTalk/metrics-statsd](https://github.com/Re
         statsProvider.start(metricsConfig);    
 ```
 * Step 2. In the class that need Metrics: get StatsLogger through MetricsProvider; then get Metrics from StatsLogger; at last report it at the right place.
+Regarding dynamic logger, first get DynamicLogger, then use it to track the wanted metrics.
 ```
-    static final StatsLogger STATS_LOGGER = MetricsProvider.getStatsLogger(); < === 1
+    private static final StatsLogger STATS_LOGGER = MetricsProvider.getStatsLogger(); < === 1
+    private static final DynamicLogger DYNAMIC_LOGGER = MetricsProvider.getDynamicLogger(); < === 1 for dynamic
     public static class Metrics { < === 2
         static final OpStatsLogger CREATE_STREAM_SEGMENT = STATS_LOGGER.createStats(CREATE_SEGMENT);
         static final OpStatsLogger READ_STREAM_SEGMENT = STATS_LOGGER.createStats(READ_SEGMENT);
@@ -231,6 +275,8 @@ And StatsD provider is leverage [ReadyTalk/metrics-statsd](https://github.com/Re
     }
     ...
     Metrics.CREATE_STREAM_SEGMENT.reportFailure(timer.getElapsedNanos()); < === 3
+    ...
+    DYNAMIC_LOGGER.incCounterValue("readSegment." + segment, 1);  < === 2 for dynamic logger
 ```
 # 4. Useful links
 * [Yammer Metrics](http://metrics.dropwizard.io/3.1.0/apidocs)
