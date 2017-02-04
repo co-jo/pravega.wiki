@@ -96,14 +96,79 @@ To be consistent on what log levels mean what, use the following as a rough guid
 Full stack traces should be logged at Error levels, but never at info levels or below. They should be logged at Warn level only if it is likely to have anything interesting. (e.g., A connection drop would not).
 
 # Exceptions
-* Runtime exceptions should be used in cases where the caller cannot reasonably be expected to do anything about it. `IllegalArgmentException` and `IllegalStateException` are good examples of what should be RuntimeExceptions
-* Checked Exceptions should be used in cases where the caller will almost certainly be handling the exception. An example of this would be an exception on an RPC.
-* In the **very specific case** where an exception defined and thrown in code that we have no ability to control, and is checked but that should have been defined as a RuntimeException, Lombok's @SneakyThrows can be used to correct this.
-* Don't catch Error. This is a broad class of exceptions that we cannot be expected to recover from.
-* When catching multiple exceptions that are handled with the same logic, the Java 8 multi-catch is preferred to using a parent class like "Exception" or "Throwable".
-* Make sure caught exceptions are logged using a logger. (See logging above) But the same exception should not be logged repeatedly, i.e., don't catch log and then rethrow an exception.
+## Throwing exceptions
+1. **Specificity**
+    - Applicability: everywhere.
+    - Make sure you throw adequate/specific exceptions, so that when someone does catch them, or when they see it in a log, they have a better idea on what to do.
+        - Example 1: Do not throw general "Exception" - unless you have no other choice.
+        - Example 2: Do not throw general "IOException" if you have a more specific exception that derives from IOException.
+        - Example 3: Do not throw general IllegalStateException if you have a more specific exception. It is OK to use Preconditions.checkState to throw this, (see below), but in case you want to indicate an object has been closed and is no longer usable, you should use ObjectClosedException (which derives from IllegalStateException, but delivers a more specific message) - callers can still catch IllegalStateException (which will handle both), or they may decide to catch ObjectClosedException and take action based on that alone.
+    - Create specific exceptions that derive from a general exception (example: ObjectClosedException extends IllegalStateException)
+    - Declaring exceptions
+        - You should declare each type of checked (non-runtime) exception that you may throw
+        - It is desirable to aggregate some of these into their closest parent exception (i.e., IOException is good, but Throwable is not OK) if the list is longer than 4 , but you need to document them in the method's JavaDoc.
+            - Ex1: if you have E1, E2, E3, E4 extend IOException, and method foo() throws all of them, it is OK for foo() to declare it throws IOException (provided its JavaDoc describes everything).
+            - Ex2: If you have E1, E2, E3, E4 extend IOException, but method foo() throws only E1 and E2, then foo() must declare it throws E1 and E2.
+2. **API/3rd party exceptions** 
+    - Applicability: in those modules/classes dealing directly with external (non-Pravega, non Java-library) components.
+    - Rethrow external exceptions wrapped in your own exception so you still have a trace of the original, without forcing the caller to have a hard dependency on that external API. Not doing this would break encapsulation - your code's users would need to know how your code works and design around it.
+        - A deviation from this rule is acceptable when the original is a type built into Java that makes sense. However, bear in mind that if you are working on an abstraction layer (such at Tier 1/2/Cache abstraction), then you may want to translate the actual implementation's exceptions into your own standard; otherwise every time you change the implementation you'll get a different set of exceptions, which may cause the calling code not to behave properly.
+3. **Preconditions**
+    - Applicability
+        - Public methods arguments
+        - Constructor arguments (especially in those constructors which just store an argument into a private member)
+    - Usage
+        - Check whether the operation is valid given the current state of the object
+            - Preconditions.checkState()
+            - Exceptions.checkNotClosed - for those objects implementing AutoCloseable.
+        - Check whether the arguments are valid
+            - Preconditions.checkNotNull for null arguments
+            - Exceptions.checkNotNullOrEmpty for string arguments that cannot be null or empty
+            - Preconditions.checkArgument will generally satisfy the rest 
+        - Check out Preconditions and Exceptions for a whole list of checks that can be used.
+4. **Assertions**
+    - Applicability:
+        - Private methods arguments
+        - Non-trivial computations
+    - Usage
+        - Use assertions (assert <statement> : <string message>) to validate that your input/output/invariant is as expected
+    - Notes 
+        - Assertions are not enabled by default in Java. It is highly recommended you run your JVM with the "-ea" options to enable this locally.
+            - If you want assertions that always fire, consider doing "if(<statement>) { throw new AssertionError(<string message>);}". This will always execute like regular Java code regardlessof whether "-ea" is passed or not.
+        - If assertions are disabled, or if <statement> is false, the statement on the right (<string message>) is never evaluated, and it will have no consequences.
 
-A general guide to exception handling is [here](http://www.onjava.com/pub/a/onjava/2003/11/19/exceptions.html).
+## Catching exceptions
+1. If you don't know what to do with an exception, don't catch it.
+2. When catching an exception, never print it to the console, whether using System.out.print or Exception.printStackTrace. This is ok for your own local development, but it makes no sense in a service environment.
+3. Don't catch, log and then rethrow the exception, because this results in the exception being duplicated in the log.
+    - When rethrowing the exception, make sure you include the original exception as "cause" - otherwise it will be lost.
+4. When catching multiple exceptions that are handled with the same logic, the Java 8 multi-catch is preferred to using a parent class.
+5. Never silently swallow exceptions. Even if you think it's impossible for an exception to be thrown (but its method declares so), consider using @SneakyThrows or rethrowing it as a RuntimeException (see below)
+    - "Silently" means just catching and doing absolutely nothing about it. It is OK if the exception is expected behavior and you properly handle the exception, without rethrowing it.
+    - @**SneakyThrows**
+        - For the specific case where you know with certainty an exception cannot occur, (i.e., the IOException when writing to a ByteArrayOutputStream) @SneakyThrows can be used to force the compiler to treat the exception as a runtime exception when it is naturally a checked exception. Because it hides the exception from callers @SneakyThrows should be used judiciously, only where this behavior is desired.
+        - It can be used to allow an exception that is expected and handled to be thrown through an intermediate class who's signature prohibits it. When doing a CompletableFuture.thenApply(...) the function is not allowed to throw, even though if it does the exception is handled correctly by causing the future to fail with the corresponding exception. So rather than wrapping the checked exception in a Runtime which would lose the type, it can be annotated with @SneakyThrows so that the exception does not have to be wrapped in runtime and then unwrapped by the caller.
+6. Catching **Throwable**
+    - Java has Exceptions and Errors. Both inherit from Throwable. Normally you need to only catch Exception, but in rare occasions you may need to catch Throwable (i.e. AssertionError is an Error) so that you may fail a Future that someone else may be waiting for.
+    - If you need to catch Throwable, ALWAYS check if it's safe to do anything with it. Use ExceptionHelpers.mustRethrow() to verify if it's a terminal exception (OutOfMemory/StackOverflow). If so, you need to rethrow the exception immediately and not do anything else.
+7. Catching **InterruptedException**
+    - When you catch InterruptedException it removes the interrupt from the thread. For this reason, if something throws InterruptedException you should use Exceptions.handleInterrupted() or FutureHelpers.getAndHandleExceptions() if it is coming from a future. This ensures that the current thread will also be interrupted.
+
+##Exception Structure
+1. Consider having all Pravega exceptions (except runtime exceptions (NullPtr, InvalidState, InvalidArgument)) derive from a common class - this will make it easier to spot & manage:
+    - **PravegaException**: top-level exception.
+        - **SegmentStoreException**: top-level exception that indicates it was raised by the Segment Store Service (derived from PravegaException)
+        - **ControllerException**: top-level exception that indicates it was raised by the Controller (derived from PravegaException)
+        - **PravegaClientException**: top-level exception that indicates it was raised by the Client (derived from PravegaException).
+2. Guidelines for when you are creating an exception type, deciding if it is runtime or checked
+    - **Runtime exceptions** should be used in cases where the caller cannot reasonably be expected to do anything about it. IllegalArgmentException and IllegalStateException are good examples of what should be RuntimeExceptions
+    - **Checked Exceptions** should be used in cases where the caller will almost certainly be handling the exception. An example of this would be an exception on an RPC.
+3. **Examples** from SegmentStore:
+    - SegmentStoreException: top-level exception, which derives directly from Exception. Like the name implies, this is a very vague exception, but it does imply it has to do with the SegmentStore.
+    - StreamSegmentException: derived from SegmentStoreException, it indicates an exception dealing with a segment. Its constructor requires a segment name.
+        - Various exceptions that derive from StreamSegmentException (SegmentExists/SegmentNotExists/SegmentMerged/SegmentSealed, etc)
+        - The beauty of this is that all exceptions derived from this will have a common message format and are guaranteed to include the segment name. This makes debugging light years faster.
+    - ContainerException: similar to StreamSegmentException.
 
 # Test cases
 By default, all pull requests should include at least one test case. If it is a bug fix, then the test case should reproduce the issue it is fixing. If it is a new feature, then the test case(s) should cover all the new code and changes. Reviewers are expected to enforce this and request test cases from the contributor accordingly.
