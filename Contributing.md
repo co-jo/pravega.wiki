@@ -175,6 +175,15 @@ By default, all pull requests should include at least one test case. If it is a 
 
 In some instances, providing a test case is really hard if not impossible, so it is acceptable for some pull requests to not have a test case, e.g., for some nasty race condition that is really hard to reproduce. In some cases, when doing the test is difficult but doable, we expect the contributor to go that extra mile and possibly build some classes that help with future test cases.
 
+## Test timeouts
+We don't want a broken test case with say a deadlock preventing a build from completing indefinitely. To avoid such situations, we add to all test cases a `timeout` value like this:
+
+```
+@Test(timeout=30000)
+```
+
+The default value we use is 30s, but if you really think that your test is simple enough to always complete in less, then pick a smaller value. Note that jobs share resources in some build systems, so a conservative value is desirable. 
+
 # TODOs in the code
 We don't like TODOs in the code. It is really best if you sort out all issues you can see with the changes before we check the changes in. However, if you exceptionally need to leave a TODO comment in the code, we ask you to:
 
