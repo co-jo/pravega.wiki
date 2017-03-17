@@ -1,4 +1,4 @@
-###Getting Started###
+# Getting Started
 - [[About Pravega|Home]]
 - [[Pravega Concepts|Pravega-Concepts]]
 - [[Comparing with Kafka|Comparing-with-Apache-Kafka]]
@@ -7,12 +7,12 @@
 - [[Pravega Client|Pravega-Client]]
 - [[Contributing|Contributing]]
 
-###Using Pravega###
+# Using Pravega
 - Installing Pravega
 - Configuring Pravega
 - Securing Pravega
 
-###Development###
+# Development
 - Building Pravega
 - Testing Pravega
 - [[Contributing to Pravega|Contributing]]
