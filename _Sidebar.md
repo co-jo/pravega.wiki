@@ -3,8 +3,8 @@
 - [[Pravega Concepts|Pravega-Concepts]]
 - [[Comparing with Kafka|Comparing-with-Apache-Kafka]]
 - [[Ingest and Read|Ingest-and-Read]]
-- [[Pravega Service|Pravega-Segment-Store-Service]]
-- [[Pravega Client|Pravega-Client]]
+- [[Segment Store Service|Pravega-Segment-Store-Service]]
+- [[Client|Pravega-Client]]
 - [[Contributing|Contributing]]
 
 ## Using Pravega
