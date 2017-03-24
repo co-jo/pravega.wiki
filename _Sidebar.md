@@ -1,16 +1,17 @@
 ## Getting Started
 - [[About Pravega|Home]]
 - [[Pravega Concepts|Pravega-Concepts]]
-- [[Comparing with Kafka|Comparing-with-Apache-Kafka]]
-- [[Ingest and Read|Ingest-and-Read]]
+- [[Controller|Pravega-Controller]]
 - [[Segment Store Service|Pravega-Segment-Store-Service]]
 - [[Client|Pravega-Client]]
+- [[Ingest and Read|Ingest-and-Read]]
+- [[Comparing with Kafka|Comparing-with-Apache-Kafka]]
 - [[Contributing|Contributing]]
 
 ## Using Pravega
-- Installing Pravega
-- Configuring Pravega
-- Securing Pravega
+- [[Installing Pravega|Installing-Pravega]]
+- [[Configuring Pravega|Configuring-Pravega]]
+- [[Securing Pravega|Securing-Pravega]]
 
 ## Development
 - Building Pravega
