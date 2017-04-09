@@ -15,6 +15,8 @@
 
 [Dependencies](#dependencies)
 
+[TODOs in the code](#todos)
+
 <a name="introduction"/>
 
 # Introduction
@@ -240,15 +242,7 @@ We don't want a broken test case with say a deadlock preventing a build from com
 The default value we use is 30s, but if you really think that your test is simple enough to always complete in less, then pick a smaller value. Note that jobs share resources in some build systems, so a conservative value is desirable. 
 
 # Lombok
-Pravega uses [[lombok|https://projectlombok.org/]] to reduce boiler plate code. If you use an IDE you'll need to install a plugin to make the IDE understand it. See [[their instruction|https://projectlombok.org/download.html]] on how to do that.
-
-# TODOs in the code
-We don't like TODOs in the code. It is really best if you sort out all issues you can see with the changes before we check the changes in. However, if you exceptionally need to leave a TODO comment in the code, we ask you to:
-
-1. Create an issue explaining the remaining work that needs to be done
-1. Reference the issue number in the comment
-
-E.g., // TODO: Writing to /dev/null sounds like a bad idea (Issue #666)  
+Pravega uses [[lombok|https://projectlombok.org/]] to reduce boiler plate code. If you use an IDE you'll need to install a plugin to make the IDE understand it. See [[their instruction|https://projectlombok.org/download.html]] on how to do that. 
 
 # Dependencies
 Our code makes extensive use of:
@@ -259,3 +253,13 @@ Our code makes extensive use of:
 These libraries should be used whenever possible rather than adding more dependencies. Additionally feel free to make use of annotations in [JSR-305](https://mvnrepository.com/artifact/com.google.code.findbugs/jsr305). However additional dependencies need to be weighed carefully. If possible create a reusable class and place it in Common rather than adding an additional external dependency.
 
 If an additional dependency is needed it should be scoped using a gradle target as narrowly as possible, so that other code does not accidently depend on it.
+
+<a name="todos"/>
+
+# TODOs in the code
+We don't like TODOs in the code. It is really best if you sort out all issues you can see with the changes before we check the changes in. However, if you exceptionally need to leave a TODO comment in the code, we ask you to:
+
+1. Create an issue explaining the remaining work that needs to be done
+1. Reference the issue number in the comment
+
+E.g., // TODO: Writing to /dev/null sounds like a bad idea (Issue #666) 
