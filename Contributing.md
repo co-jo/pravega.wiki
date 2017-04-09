@@ -13,7 +13,7 @@ Pravega really encourages anyone to contribute and to make our system better. We
 <a name="pull requests"/>
 
 # Pull requests
-To produce a pull request against the Pravega, follow these steps:
+To produce a pull request against Pravega, follow these steps:
 - **Create an issue**: Create an issue and describe what you are trying to solve. It doesn't matter whether it is a new feature, a bug fix, or an improvement. All pull requests need to be associated to an issue. 
 - **Issue branch**: Create a new branch on your clone of the repository. Typically, you need to branch off master, but there could be exceptions. To branch off `master`, use `git checkout master; git checkout -b <new-branch-name>`.
 - **Push the changes**: To be able to create a pull request, push the changes to origin: `git push --set-upstream origin <new-branch-name>`. I'm assuming that `origin` is your personal repo, _e.g._, `fpj/pravega.git`.
@@ -24,6 +24,7 @@ To produce a pull request against the Pravega, follow these steps:
   * Clean up the description and remove any commit messages that aren't relevant, like `PR comments` or `Fixed typo`. Any text that goes in the description should be entirely focused on what the issue is fixing rather than comments on small changes.   
   
 <a name="codestyle"/>
+
 # Code Style
 The base for these is [Oracle Code Conventions](http://www.oracle.com/technetwork/java/codeconvtoc-136057.html) - a pretty verbose document, if you have time to read it.
 
