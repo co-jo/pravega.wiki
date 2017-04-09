@@ -19,7 +19,7 @@ To produce a pull request against the Pravega, follow these steps:
   * It needs to start with the title of the pull request plus the pull request number, i.e., `Issue ###: Description (#PR number)`.
   * Clean up the description and remove any commit messages that aren't relevant, like `PR comments` or `Fixed typo`. Any text that goes in the description should be entirely focused on what the issue is fixing rather than comments on small changes.   
   
-<a name="code style"/>
+<a name="codestyle"/>
 # Code Style
 The base for these is [Oracle Code Conventions](http://www.oracle.com/technetwork/java/codeconvtoc-136057.html) - a pretty verbose document, if you have time to read it.
 
@@ -76,6 +76,7 @@ Please refer to [our checkstyle rules](https://github.com/emccode/pravega/blob/m
 - No fallthrough in switch statement. (IE: each case should end with break;)
 - No newlines between the keyword 'new' and name of the class being instantiated.
 
+<a name="threading"/>
 # Threading
 **All top level and non-private classes should be thread safe.**
 
