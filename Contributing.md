@@ -46,7 +46,7 @@ git push --force origin <pr-branch-name>
 
 **Very important**: in the above, I'm assuming that:
 * `upstream` is `pravega/pravega.git`
-* `origin` is `your account/pravega.git`
+* `origin` is `youraccount/pravega.git`
 
 The rebase might introduce conflicts, so you better do it frequently to avoid outrageous sessions of conflict resolving.
   
