@@ -1,7 +1,9 @@
 # Table of contents:
 [Introduction](#introduction)
+
 [Code style](#codestyle)
-[Threading] (#threading)
+
+[Threading](#threading)
 
 <a name="introduction"/>
 # Introduction
