@@ -11,6 +11,10 @@
 
 [Test cases](#tests)
 
+[Lombok](#lombok)
+
+[Dependencies](#dependencies)
+
 <a name="introduction"/>
 
 # Introduction
@@ -27,7 +31,20 @@ To produce a pull request against Pravega, follow these steps:
 - **Create a pull request**: Github gives you the option of creating a pull request. Give it a title following this format `Issue ###: Description`, _e.g., `Issue 1023: Reformat testutils`. Follow the guidelines in the description and try to provide as much information as possible to help the reviewer understand what is being addressed. It is important that you try to do a good job with the description to make the job of the code reviewer easier. A good description not only reduces review time, but also reduces the probability of a misunderstanding with the pull request.
 - **Merging**: If you are a committer and you have write access, make sure that the message that the merge message follows these points:
   * It needs to start with the title of the pull request plus the pull request number, i.e., `Issue ###: Description (#PR number)`.
-  * Clean up the description and remove any commit messages that aren't relevant, like `PR comments` or `Fixed typo`. Any text that goes in the description should be entirely focused on what the issue is fixing rather than comments on small changes.   
+  * Clean up the description and remove any commit messages that aren't relevant, like `PR comments` or `Fixed typo`. Any text that goes in the description should be entirely focused on what the issue is fixing rather than comments on small changes.
+
+Another important point to consider is how to keep up with changes against the base the branch (the one your pull request is comparing against). Let's assume that the base branch is `master`. To make sure that your changes reflect the recent commits, we recommend that you rebase frequently. The command we suggest you use is:
+
+```
+git pull --rebase upstream master
+git push --force origin <pr-branch-name>
+```
+
+**Very important**: in the above, I'm assuming that:
+* `upstream` is `pravega/pravega.git`
+* `origin` is `your account/pravega.git`
+
+The rebase might introduce conflicts, so you better do it frequently to avoid outrageous sessions of conflict resolving.
   
 <a name="codestyle"/>
 
