@@ -6,10 +6,12 @@
 [Threading](#threading)
 
 <a name="introduction"/>
+
 # Introduction
 Pravega really encourages anyone to contribute and to make our system better. We ask contributors, however, to read this guide carefully and follow the established guidelines. We don't claim this is perfect, so these guidelines will change over time as we feel that it is not complete or appropriate. Suggestions on how to improve this guide for contributors are also welcome. 
 
 <a name="pull requests"/>
+
 # Pull requests
 To produce a pull request against the Pravega, follow these steps:
 - **Create an issue**: Create an issue and describe what you are trying to solve. It doesn't matter whether it is a new feature, a bug fix, or an improvement. All pull requests need to be associated to an issue. 
