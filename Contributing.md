@@ -1,6 +1,25 @@
-# Lombok
-Pravega uses [[lombok|https://projectlombok.org/]] to reduce boiler plate code. If you use an IDE you'll need to install a plugin to make the IDE understand it. See [[their instruction|https://projectlombok.org/download.html]] on how to do that.
+# Table of contents:
+[Introduction](#introduction)
+[Code style](#codestyle)
+[Threading] (#threading)
 
+<a name="introduction"\>
+# Introduction
+Pravega really encourages anyone to contribute and to make our system better. We ask contributors, however, to read this guide carefully and follow the established guidelines. We don't claim this is perfect, so these guidelines will change over time as we feel that it is not complete or appropriate. Suggestions on how to improve this guide for contributors are also welcome. 
+
+<a name="pullrequests"\>
+# Pull requests
+To produce a pull request against the Pravega, follow these steps:
+- **Create an issue**: Create an issue and describe what you are trying to solve. It doesn't matter whether it is a new feature, a bug fix, or an improvement. All pull requests need to be associated to an issue. 
+- **Issue branch**: Create a new branch on your clone of the repository. Typically, you need to branch off master, but there could be exceptions. To branch off `master`, use `git checkout master; git checkout -b <new-branch-name>`.
+- **Push the changes**: To be able to create a pull request, push the changes to origin: `git push --set-upstream origin <new-branch-name>`. I'm assuming that `origin` is your personal repo, _e.g._, `fpj/pravega.git`.
+- **Branch name**: Use the following pattern to create your new branch name: `issue-number-description`, _e.g._, `issue-1023-reformat-testutils`.
+- **Create a pull request**: Github gives you the option of creating a pull request. Give it a title following this format `Issue ###: Description`, _e.g., `Issue 1023: Reformat testutils`. Follow the guidelines in the description and try to provide as much information as possible to help the reviewer understand what is being addressed. It is important that you try to do a good job with the description to make the job of the code reviewer easier. A good description not only reduces review time, but also reduces the probability of a misunderstanding with the pull request.
+- **Merging**: If you are a committer and you have write access, make sure that the message that the merge message follows these points:
+  * It needs to start with the title of the pull request plus the pull request number, i.e., `Issue ###: Description (#PR number)`.
+  * Clean up the description and remove any commit messages that aren't relevant, like `PR comments` or `Fixed typo`. Any text that goes in the description should be entirely focused on what the issue is fixing rather than comments on small changes.   
+  
+<a name="codestyle"\>
 # Code Style
 The base for these is [Oracle Code Conventions](http://www.oracle.com/technetwork/java/codeconvtoc-136057.html) - a pretty verbose document, if you have time to read it.
 
@@ -81,7 +100,6 @@ Within the Pravega host there are some more specific rules:
     * Each read should see data from one version. (IE: If events 1, 2, 3 are written it is unacceptable for 1 and 3 to be visible but not 2)
 * All IO proceeds in parallel and is performed by dedicated pools.
 * Callbacks should not perform blocking operations. They may update in-memory objects and queue blocking operations to be done later.
-
 
 # Logging
 
@@ -183,6 +201,9 @@ We don't want a broken test case with say a deadlock preventing a build from com
 ```
 
 The default value we use is 30s, but if you really think that your test is simple enough to always complete in less, then pick a smaller value. Note that jobs share resources in some build systems, so a conservative value is desirable. 
+
+# Lombok
+Pravega uses [[lombok|https://projectlombok.org/]] to reduce boiler plate code. If you use an IDE you'll need to install a plugin to make the IDE understand it. See [[their instruction|https://projectlombok.org/download.html]] on how to do that.
 
 # TODOs in the code
 We don't like TODOs in the code. It is really best if you sort out all issues you can see with the changes before we check the changes in. However, if you exceptionally need to leave a TODO comment in the code, we ask you to:
