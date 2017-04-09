@@ -1,6 +1,8 @@
 # Table of contents:
 [Introduction](#introduction)
 
+[Pull requests](#pullrequests)
+
 [Code style](#codestyle)
 
 [Threading](#threading)
