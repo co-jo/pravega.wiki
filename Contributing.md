@@ -33,7 +33,7 @@ To produce a pull request against Pravega, follow these steps:
 - **Push the changes**: To be able to create a pull request, push the changes to origin: `git push --set-upstream origin <new-branch-name>`. I'm assuming that `origin` is your personal repo, _e.g._, `fpj/pravega.git`.
 - **Branch name**: Use the following pattern to create your new branch name: `issue-number-description`, _e.g._, `issue-1023-reformat-testutils`.
 - **Create a pull request**: Github gives you the option of creating a pull request. Give it a title following this format `Issue ###: Description`, _e.g., `Issue 1023: Reformat testutils`. Follow the guidelines in the description and try to provide as much information as possible to help the reviewer understand what is being addressed. It is important that you try to do a good job with the description to make the job of the code reviewer easier. A good description not only reduces review time, but also reduces the probability of a misunderstanding with the pull request.
-- **Merging**: If you are a committer and you have write access, make sure that the message that the merge message follows these points:
+- **Merging**: If you are a committer and you have write access, make sure that the merge message follows these points:
   * It needs to start with the title of the pull request plus the pull request number, i.e., `Issue ###: Description (#PR number)`.
   * Clean up the description and remove any commit messages that aren't relevant, like `PR comments` or `Fixed typo`. Any text that goes in the description should be entirely focused on what the issue is fixing rather than comments on small changes.
 
