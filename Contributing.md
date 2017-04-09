@@ -5,6 +5,12 @@
 
 [Threading](#threading)
 
+[Logging](#logging)
+
+[Exceptions](#exceptions)
+
+[Test cases](#tests)
+
 <a name="introduction"/>
 
 # Introduction
@@ -107,6 +113,8 @@ Within the Pravega host there are some more specific rules:
 * All IO proceeds in parallel and is performed by dedicated pools.
 * Callbacks should not perform blocking operations. They may update in-memory objects and queue blocking operations to be done later.
 
+<a name="logging"/>
+
 # Logging
 
 To be consistent on what log levels mean what, use the following as a rough guide:
@@ -118,6 +126,8 @@ To be consistent on what log levels mean what, use the following as a rough guid
 * Trace - Anything too detailed or frequent to be Debug. We do not expect production systems to run with trace level enabled.
 
 Full stack traces should be logged at Error levels, but never at info levels or below. They should be logged at Warn level only if it is likely to have anything interesting. (e.g., A connection drop would not).
+
+<a name="exceptions"/>
 
 # Exceptions
 ## Throwing exceptions
@@ -178,7 +188,7 @@ Full stack traces should be logged at Error levels, but never at info levels or 
 7. Catching **InterruptedException**
     - When you catch InterruptedException it removes the interrupt from the thread. For this reason, if something throws InterruptedException you should use Exceptions.handleInterrupted() or FutureHelpers.getAndHandleExceptions() if it is coming from a future. This ensures that the current thread will also be interrupted.
 
-##Exception Structure
+## Exception Structure
 1. Consider having all Pravega exceptions (except runtime exceptions (NullPtr, InvalidState, InvalidArgument)) derive from a common class - this will make it easier to spot & manage:
     - **PravegaException**: top-level exception.
         - **SegmentStoreException**: top-level exception that indicates it was raised by the Segment Store Service (derived from PravegaException)
@@ -194,10 +204,14 @@ Full stack traces should be logged at Error levels, but never at info levels or 
         - The beauty of this is that all exceptions derived from this will have a common message format and are guaranteed to include the segment name. This makes debugging light years faster.
     - ContainerException: similar to StreamSegmentException.
 
+<a name="tests"/>
+
 # Test cases
 By default, all pull requests should include at least one test case. If it is a bug fix, then the test case should reproduce the issue it is fixing. If it is a new feature, then the test case(s) should cover all the new code and changes. Reviewers are expected to enforce this and request test cases from the contributor accordingly.
 
-In some instances, providing a test case is really hard if not impossible, so it is acceptable for some pull requests to not have a test case, e.g., for some nasty race condition that is really hard to reproduce. In some cases, when doing the test is difficult but doable, we expect the contributor to go that extra mile and possibly build some classes that help with future test cases.
+In some instances, providing a test case is really hard if not impossible, so it is acceptable for some pull requests to not have a test case, _e.g._, for some nasty race condition that is really hard to reproduce. In some cases, when doing the test is difficult but doable, we expect the contributor to go that extra mile and possibly build some classes that help with future test cases.
+
+We also have a framework for system tests. Consider writing system tests to see how it runs in a real cluster.
 
 ## Test timeouts
 We don't want a broken test case with say a deadlock preventing a build from completing indefinitely. To avoid such situations, we add to all test cases a `timeout` value like this:
