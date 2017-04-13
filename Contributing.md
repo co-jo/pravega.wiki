@@ -109,6 +109,7 @@ Please refer to [our checkstyle rules](https://github.com/emccode/pravega/blob/m
 - No newlines between the keyword 'new' and name of the class being instantiated.
 
 <a name="threading"/>
+
 # Threading
 **All top level and non-private classes should be thread safe.**
 
