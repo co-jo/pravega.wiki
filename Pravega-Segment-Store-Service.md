@@ -32,7 +32,7 @@ More details about each component described above can be found in the **Componen
 
 ## System Diagram
 
-![System Diagram](https://github.com/emccode/pravega/blob/master/doc/img/Segment.Store.Components.png)
+![System Diagram](https://github.com/pravega/pravega/blob/master/docs/img/Segment.Store.Components.png)
 
 In this image, we show the major components of the _Segment Store_ (for simplicity, only one _Segment Container_ is depicted). All Container components and major links between them (how they interact with each other) are shown. The _Container Metadata_ component is not shown, because every other component communicates with it in one form or another, and adding it would only clutter the diagram.
 
@@ -173,7 +173,7 @@ Possible candidates for Tier-2 storage:
 Here are a few examples on how data flows inside the Pravega Segment Store Service.
 
 ## Appends
-![Segment Store Appends](https://github.com/emccode/pravega/blob/master/doc/img/Segment.Store.Appends.png)
+![Segment Store Appends](https://github.com/pravega/pravega/blob/master/docs/img/Segment.Store.Appends.png)
 
 The diagram above depicts these steps (note the step numbers may not match, but the order is the same):
 
@@ -195,7 +195,7 @@ The diagram above depicts these steps (note the step numbers may not match, but 
 
 ## Reads
 
-![Segment Store Reads](https://github.com/emccode/pravega/blob/master/doc/img/Segment.Store.Reads.png)
+![Segment Store Reads](https://github.com/pravega/pravega/blob/master/docs/img/Segment.Store.Reads.png)
 
 The diagram above depicts these steps (note the step numbers may not match, but the order is the same):
 0.  Segment Store receives read request with **Segment Name**, **Read Offset**, **Max-Length**.
@@ -232,7 +232,7 @@ The diagram above depicts these steps (note the step numbers may not match, but 
 
 ## Synchronization with Tier-2 (Storage Writer)
 
-![Segment Store Sync Tier-2](https://github.com/emccode/pravega/blob/master/doc/img/Segment.Store.SyncTier2.png)
+![Segment Store Sync Tier-2](https://github.com/pravega/pravega/blob/master/docs/img/Segment.Store.SyncTier2.png)
 
 The diagram above depicts these steps (note the step numbers may not match, but the order is the same):
 
@@ -245,7 +245,7 @@ The diagram above depicts these steps (note the step numbers may not match, but 
 5. The _Durable Log_ is truncated (if eligible).
 
 ## Container Startup (Normal/Recovery)
-![Segment Store Container Startup](https://github.com/emccode/pravega/blob/master/doc/img/Segment.Store.Recovery.png)
+![Segment Store Container Startup](https://github.com/pravega/pravega/blob/master/docs/img/Segment.Store.Recovery.png)
 
 The diagram above depicts these steps (note the step numbers may not match, but the order is the same):
 
