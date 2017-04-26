@@ -3,7 +3,7 @@ All contributions need to be submitted via github pull requests, and they must a
 ## Pull Requests
 All submissions to the master are done through pull requests. If you'd like to make a change:
 
-1. [[Create an issue|https://github.com/emccode/pravega/issues/new]] describing the problem / feature.
+1. [[Create an issue|https://github.com/pravega/pravega/issues/new]] describing the problem / feature.
 1. Fork a branch.
 1. Make your change.
 1. Verify all tests are passing and checkstyle is happy.
@@ -24,7 +24,7 @@ After review and voting, a pull request should be merged.
 
 ## Pull Request Workflow
 
-![PR Workflow](https://github.com/emccode/pravega/blob/master/doc/img/Github%20PR%20Workflow.png)
+![PR Workflow](https://github.com/pravega/pravega/blob/master/docs/img/Github%20PR%20Workflow.png)
 
 
 Note: We would like to thank the communities of Docker and its associated projects for setting up a great set of contribution guidelines and acknowledge that our Review process builds on theirs
