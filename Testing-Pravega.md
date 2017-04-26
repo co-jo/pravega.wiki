@@ -1,1 +1,0 @@
-This page will include testing methodology and some benchmarks
