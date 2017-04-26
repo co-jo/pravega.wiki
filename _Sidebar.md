@@ -2,6 +2,7 @@
 - [[About Pravega|Home]]
 - [[Pravega Concepts|Pravega-Concepts]]
 - [[Segment Store Service|Pravega-Segment-Store-Service]]
+- [[Pravega Design Proposals|pdp]]
 - [[Ingest and Read|Ingest-and-Read]]
 
 ## Development
