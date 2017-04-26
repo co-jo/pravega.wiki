@@ -7,5 +7,5 @@
 ## Development
 - [[Contributing to Pravega|Contributing]]
 - [Pravega.io](http://pravega.io) 
-- [Slack Channel](http://emcnautilus.slack.com)
+- [Slack Channel](http://projectpravega.slack.com)
 - [Follow on Twitter](https://twitter.com/ProjectPravega)
