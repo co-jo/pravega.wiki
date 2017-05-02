@@ -236,13 +236,20 @@ In some instances, providing a test case is really hard if not impossible, so it
 We also have a framework for system tests. Consider writing system tests to see how it runs in a real cluster.
 
 ## Test timeouts
-We don't want a broken test case with say a deadlock preventing a build from completing indefinitely. To avoid such situations, we add to all test cases a `timeout` value like this:
+We don't want a broken test case with say a deadlock preventing a build from completing indefinitely. To avoid such situations, we typically add timeouts to test case. A fine-grained way of adding a `timeout` value is to set a parameter along with the `@Test` annotation like this:
 
 ```
-@Test(timeout=30000)
+@Test(timeout = 30000)
 ```
 
-The default value we use is 30s, but if you really think that your test is simple enough to always complete in less, then pick a smaller value. Note that jobs share resources in some build systems, so a conservative value is desirable. 
+Although we prefer to set a timeout to each test case individually so that we have more control, it is also acceptable to set the same timeout to all test cases in a class by using a `@Rule`:
+
+```
+@Rule
+ public final Timeout globalTimeout = new Timeout(30, TimeUnit.SECONDS);
+```
+
+The default value we suggest is 30s, but if you really think that your test is simple enough to always complete in less, then pick a smaller value. Note that jobs share resources in some build systems, so a conservative value is desirable.
 
 # Lombok
 Pravega uses [[lombok|https://projectlombok.org/]] to reduce boiler plate code. If you use an IDE you'll need to install a plugin to make the IDE understand it. See [[their instruction|https://projectlombok.org/download.html]] on how to do that. 
