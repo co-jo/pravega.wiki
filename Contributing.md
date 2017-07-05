@@ -159,7 +159,7 @@ Full stack traces should be logged at Error levels, but never at info levels or 
         - Example 1: Do not throw general "Exception" - unless you have no other choice.
         - Example 2: Do not throw general "IOException" if you have a more specific exception that derives from IOException.
         - Example 3: Do not throw general IllegalStateException if you have a more specific exception. It is OK to use Preconditions.checkState to throw this, (see below), but in case you want to indicate an object has been closed and is no longer usable, you should use ObjectClosedException (which derives from IllegalStateException, but delivers a more specific message) - callers can still catch IllegalStateException (which will handle both), or they may decide to catch ObjectClosedException and take action based on that alone.
-    - Create specific exceptions that derive from a general exception (example: ObjectClosedException extends IllegalStateException)
+    - Create specific exceptions that derive from a general exception (example: ObjectClosedException extends IllegalStateException) See [below](#exception-structure)
     - Declaring exceptions
         - You should declare each type of checked (non-runtime) exception that you may throw
         - It is desirable to aggregate some of these into their closest parent exception (i.e., IOException is good, but Throwable is not OK) if the list is longer than 4 , but you need to document them in the method's JavaDoc.
