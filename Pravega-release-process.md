@@ -52,7 +52,10 @@ This is release candidate X of version A.B.C:
 
 https://github.com/pravega/pravega/tree/vA.B.C-rcX
 
-Please vote +1 if we should release this candidate, and -1 otherwise. We encourage everyone to participate and give feedback, but only the committer votes are binding. The vote passes upon lazy consensus and the vote closes in 72 hours.
+Please vote +1 if we should release this candidate, and -1 otherwise.
+We encourage everyone to participate and give feedback, but only the
+committer votes are binding. The vote passes upon lazy consensus and
+the vote closes in 72 hours.
 
 - The Pravega Engineering Team
 ```
