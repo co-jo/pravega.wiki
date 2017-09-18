@@ -118,7 +118,7 @@ Ensure the `connectorVersion` in `gradle.properties` matches the version that is
 
 Once the flink-connectors artifacts are released to maven central, the staging repository should be removed and then retest the build.
 
-## Maven Releases
+## Maven Releases
 
 * Publish artifacts to maven central using the following command:
 
