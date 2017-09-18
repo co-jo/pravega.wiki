@@ -96,7 +96,7 @@ Ensure the `pravegaVersion` in `gradle.properties` matches the version that is s
 Once the pravega artifacts are released to maven central, the staging repository should be removed and then retest the build.
 
 
-# Publish flink-connectors
+## Publish flink-connectors
 
 Now publish the flink-connectors to maven central using the steps described in Maven Releases. Once the staging repository is created (before performing the Release), verify that the dependencies work by modifying the `pravega/pravega-samples` build to include the staging repository as a repository:
 
