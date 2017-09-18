@@ -10,23 +10,50 @@ In order to perform a release of pravega, you will need the following:
 Bug fix releases do not require creating a new branch. To start a bug fix release, execute the following steps:
 
 * Update the project versions (_pravegaVersion_, _connectorVersion_, _samplesVersion_) gradle property to match the release by dropping the `-SNAPSHOT` and replacing it with `rc0` in the release branch. Make sure to checkout the release branch before making this change, _e.g._, `git checkout r0.1` for a bug fix release against the `r0.1` branch.
-* For every new release candidate, assuming the first one does not make it, update the number, e.g., update to `rc1` if the current one is `rc0`.
-* Tag the release candidate:
+* For every new release candidate, assuming the first one does not make it, update the number, _e.g._, update to `rc1` if the current one is `rc0`.
+* Tag the release candidate and push the tag:
 ```
-git tag 
-
+> git tag 
+> git push upstream <tag> 
 ```  
+
+where tag looks like `vA.B.C-rcX`, `A.B.C` is the release version and `X` is the release candidate number.
 
 ## Create release branches for feature releases
 
 In each repository (`pravega/pravega`, `pravega/flink-connectors`, `pravega/pravega-sample`) do the following:
 
-* Create a release branch for the version (_e.g._, `git branch r0.1`)
+* Create a release branch for the version and push the branch:
+```
+> git checkout master
+> git checkout -b <release-branch>
+> git push upstream <release-branch> 
+```
+
+`<release-branch>` is the name of the branch, _e.g._, `r0.1`. Note that the name only includes the first two digits of a release version as the third digit refers to bug-fix releases.
+
 * Update the project versions (_pravegaVersion_, _connectorVersion_, _samplesVersion_) gradle property to match the release by dropping the `-SNAPSHOT` and replacing it with `rc0`. This creates the first release candidate, which is `rc0`. For every new release candidate, update the number, e.g., update to `rc1` if the current one is `rc0`.
 * Tag the release candidate 
 * Update the master branch for the next version of pravega (_e.g._: 0.2.0-SNAPSHOT)
 
-## Voting on the release candidate
+## Voting the release candidate
+This is a first cut of the voting process. Share the release candidate tag on Slack:
+```
+
+```
+
+and request users and contributors to vote. Here is a message template:
+
+```
+Howdy,
+
+This is release candidate X of version A.B.C:
+
+
+Please vote +1 if we should release this candidate. We encourage all to participate, but only the committer votes are biding. The vote passes upon lazy consensus.
+
+- The Pravega Engineering Team
+```
 
 ## Releasing on GitHub
 
