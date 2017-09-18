@@ -13,11 +13,12 @@ Bug fix releases do not require creating a new branch. To start a bug fix releas
 * For every new release candidate, assuming the first one does not make it, update the number, _e.g._, update to `rc1` if the current one is `rc0`.
 * Tag the release candidate and push the tag:
 ```
-> git tag 
-> git push upstream <tag> 
+> git checkout rA.B`
+> git tag -m "Release candidate X of version A.B.C" vA.B.C-rcX 
+> git push upstream vA.B.C-rcX 
 ```  
 
-where tag looks like `vA.B.C-rcX`, `A.B.C` is the release version and `X` is the release candidate number.
+where `A.B.C` is the release version and `X` is the release candidate number.
 
 ## Create release branches for feature releases
 
@@ -39,7 +40,7 @@ In each repository (`pravega/pravega`, `pravega/flink-connectors`, `pravega/prav
 ## Voting the release candidate
 This is a first cut of the voting process. Share the release candidate tag on Slack:
 ```
-
+https://codecommunity.slack.com/archives/C1QMHTRAS
 ```
 
 and request users and contributors to vote. Here is a message template:
@@ -49,8 +50,9 @@ Howdy,
 
 This is release candidate X of version A.B.C:
 
+https://github.com/pravega/pravega/tree/vA.B.C-rcX
 
-Please vote +1 if we should release this candidate. We encourage all to participate, but only the committer votes are biding. The vote passes upon lazy consensus.
+Please vote +1 if we should release this candidate, and -1 otherwise. We encourage everyone to participate and give feedback, but only the committer votes are binding. The vote passes upon lazy consensus and the vote closes in 72 hours.
 
 - The Pravega Engineering Team
 ```
