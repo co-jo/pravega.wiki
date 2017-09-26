@@ -48,11 +48,23 @@ The controller is the main component implementing the truncation of streams, eit
 
 Truncation of a stream given a cut consists of selecting the appropriate segments and either eliminating them completely (completely within the cut) or truncating them in the case they are part of the cut. Once started, the operation needs to complete eventually and calls to truncate must be idempotent.
 
-For age-based truncation, we propose that the controller implements a timer wheel or similar data structure and set a timer for a stream according to the stream configuration. For example, if a stream *s* sets its retention to be 2 days, then every two days, the controller truncates *s* according to the previous cut and generates a new cut using the offsets of the current segments. 
+For age-based truncation, we propose that the controller implements a timer wheel or similar data structure and set a timer for a stream according to the stream configuration. For example, if a stream *s* sets its retention to be 2 days, then every two days, the controller truncates *s* according to the previous cut and generates a new cut using the offsets of the current segments.
+
+For size-based truncation, the controller periodically produces a cut and obtains the total size of the stream. Once it overflows, the controller performs a truncation and it uses the closest cut above the threshold, the lowest upper bound. Note that this is an approximation rather an exact implementation of size-based truncation.
+
+### REST API changes
+We need a REST API call for `trimStream`.
 
 ## Segment store changes
-The 
+To be able to truncate streams as described in the previous section, the controller must be able to request the segment store to delete segments and truncate segments. The controller must also be able to obtain the length in bytes of segments to compute the overall size of stream.
 
+The segment store already provides a call to delete entire segments. In the case we also opt to truncate open segments rather than only deleting entire, sealed segments, then we need an additional call to truncate at a given offset.
+
+The `StreamSegmentInfo` class contains the length of the segment and whether it is sealed or not. A call to get the segment info seems sufficient for the needs of this proposal.
+
+## Open questions
+1. At the segment store level, what guarantees can we provide with respect to the data being completely removed from the system? For example, if a user requests its information from the system, then the application must be able to comply and remove such data permanently.
+2. How do we truncate data at Tier 2 level?
 
 ## Discarded approaches
 TBD
