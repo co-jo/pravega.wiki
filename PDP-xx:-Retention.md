@@ -1,7 +1,7 @@
 # Proposal for retention in Pravega
 **Status**: Under discussion
 
-**Related issues**:
+**Related issues**: [Issue 284](https://github.com/pravega/pravega/issues/284), [Issue 1215](https://github.com/pravega/pravega/issues/1215)
 
 ## Motivation
 Retention is an integral part of any data system. It is important to enable application to remove their data for at least three reasons:
