@@ -1,5 +1,6 @@
 # Proposal for retention in Pravega
 **Status**: Under discussion
+
 **Related issues**:
 
 ## Motivation
