@@ -12,7 +12,7 @@ We envision in Pravega two broad ways to implement retention:
 1. **Manual**: The client API provides a call to truncate the data of a stream at a given point. This point is given by an abstraction that we call a *stream cut*. A stream cut instance is an opaque object that internally contains a mapping of segments to offsets.
 2. **Automated**: A stream can be configured to be truncated automatically based on either time or size.
 
-This document proposes a set of changes to the components of Pravega to implement retention, with manual and automated.
+This document proposes a set of changes to the components of Pravega to implement retention, both manual and automated.
 
 ## Client API changes
 
