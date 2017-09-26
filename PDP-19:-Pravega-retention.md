@@ -68,4 +68,5 @@ The `StreamSegmentInfo` class contains the length of the segment and whether it 
 3. How do we truncate data at Tier 2 level?
 
 ## Discarded approaches
-TBD
+### Index in the segment store
+We have considered having a index that maps time to offsets of segments. We have discarded this option to avoid introducing the notion of time to the segment store. Guaranteeing even some minimum degree of time accuracy is difficult and consequently it is preferable to avoid this complexity. It is also preferable to let the application introduce its own notion of time, which can be done with the concept of stream cuts. 
