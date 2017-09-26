@@ -63,8 +63,9 @@ The segment store already provides a call to delete entire segments. In the case
 The `StreamSegmentInfo` class contains the length of the segment and whether it is sealed or not. A call to get the segment info seems sufficient for the needs of this proposal.
 
 ## Open questions
-1. At the segment store level, what guarantees can we provide with respect to the data being completely removed from the system? For example, if a user requests its information from the system, then the application must be able to comply and remove such data permanently.
-2. How do we truncate data at Tier 2 level?
+1. Are we only deleting sealed segments or do we plan to truncate open segments as well?
+2. At the segment store level, what guarantees can we provide with respect to the data being completely removed from the system? For example, if a user requests its information from the system, then the application must be able to comply and remove such data permanently.
+3. How do we truncate data at Tier 2 level?
 
 ## Discarded approaches
 TBD
