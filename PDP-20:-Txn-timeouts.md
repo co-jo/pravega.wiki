@@ -27,13 +27,15 @@ One problem with setting new txns this way is that it is difficult to choose the
 3. Maximum execution time
 
 ### Lease timeouts
-We should keep leases, but make the pings internal to the client (making pings internal isn’t high priority).
+The main goal of txn leases is to enable the system to reclaim used resources quickly when a txn has been left open because, for example, the client crashed. This mechanism works by having the writer client pinging the txn periodically to keep the txn open.
+
+The recommendation in this proposal is to keep the lease mechanism, but make the pings internal to the client. We recommend moving the configuration of the timeout to configuration rather than having it present on each API call.
 
 ### Scale grace period
-We should consider rolling txns as a way to avoid having outstanding txns blocking a scale event.
+We propose to remove the scale grace period by means of implementing rolling transactions. Rolling transactions do not block scaling events due to the presence of outstanding txns. The current grace period for stream scaling has the inconvenience described in motivation.
 
 ### Maximum execution time
-We should consider moving any remaining txn to configuration rather than API parameters.
+We propose to either remove this time out or move it to configuration.
 
 ## Open questions
 
