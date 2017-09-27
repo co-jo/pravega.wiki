@@ -8,7 +8,9 @@
 Transactions enable writers to perform multiple writes to a stream atomically. The current API call to begin a transaction looks like this:
 
 ```
-Transaction<Type> beginTxn(long transactionTimeout, long maxExecutionTime, long scaleGracePeriod);
+Transaction<Type> beginTxn(long transactionTimeout, 
+                           long maxExecutionTime,
+                           long scaleGracePeriod);
 ```
 
 The three parameters of the call are configuring different timeouts for a txn:
