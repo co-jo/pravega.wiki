@@ -58,9 +58,15 @@ We need a REST API call for `trimStream`.
 ## Segment store changes
 To be able to truncate streams as described in the previous section, the controller must be able to request the segment store to delete segments and truncate segments. The controller must also be able to obtain the length in bytes of segments to compute the overall size of stream.
 
-The segment store already provides a call to delete entire segments. In the case we also opt to truncate open segments rather than only deleting entire, sealed segments, then we need an additional call to truncate at a given offset.
+The segment store already provides a call to delete entire segments. In the case we also opt to truncate open segments rather than only deleting entire, sealed segments, then we need an additional call to truncate at a given offset (handled in [Issue 1215](https://github.com/pravega/pravega/issues/1215)
 
-The `StreamSegmentInfo` class contains the length of the segment and whether it is sealed or not. A call to get the segment info seems sufficient for the needs of this proposal.
+The `SegmentProperties` interface (returned by `StreamSegmentStore.getStreamSegmentInfo`) contains the length of the segment and whether it is sealed or not. A call to get the segment info seems sufficient for the needs of this proposal.
+
+Some additional APIs that may be needed on the Segment Store in order to make the operations smoother:
+- Bulk `GetStreamSegmentInfo`: able to get info for multiple segments with one call, which should reduce the need for extra over-the-network round trips. This will aid in the implementation of `getStreamCut`
+    - `CompletableFuture<Map<String, SegmentProperties>> getStreamSegmentInfo(Collection<String> streamSegmentNames, Duration timeout);`
+- Bulk `DeleteStreamSegment`: in order to delete multiple segments without having to do extra network round trips.
+    - `CompletableFuture<Void> deleteStreamSegment(Collection<String> streamSegmentNames, Duration timeout);`
 
 ## Open questions
 1. Are we only deleting sealed segments or do we plan to truncate open segments as well?
