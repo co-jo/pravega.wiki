@@ -70,7 +70,9 @@ Some additional APIs that may be needed on the Segment Store in order to make th
 
 ## Open questions
 1. Are we only deleting sealed segments or do we plan to truncate open segments as well?
-2. At the segment store level, what guarantees can we provide with respect to the data being completely removed from the system? For example, if a user requests its information from the system, then the application must be able to comply and remove such data permanently.
+    - Due to implementation details, there is no longer a constraint that we can only truncate sealed segments. From a design POV, the Segment Store can truncate non-sealed segments as well.
+2. At the Segment Store level, what guarantees can we provide with respect to the data being completely removed from the system? For example, if a user requests its information from the system, then the application must be able to comply and remove such data permanently.
+    - This is related to question 3 below. The Segment Store, once it processes the Truncate request for a segment, will disallow access to any part of the segment before that offset. However, the data may still linger around in Tier 1 for a while until the BookKeeper Log is properly truncated and it will definitely stay in Tier2, as there is no Tier2 implementation that natively supports truncating a file at an arbitrary offset from its beginning (some Tier2 implementations implement truncate as a method of trimming data from the end (not beginning) of a file).
 3. How do we truncate data at Tier 2 level?
 
 ## Discarded approaches
