@@ -4,7 +4,7 @@
 **Related issues**: [Issue 284](https://github.com/pravega/pravega/issues/284), [Issue 1215](https://github.com/pravega/pravega/issues/1215)
 
 ## Motivation
-Retention is an integral part of any data system. It is important to enable application to remove their data for at least three reasons:
+Retention is an integral part of any data system. It is important to enable the application to remove their data for at least three reasons:
 1. To reclaim storage space
 2. To comply with legislation
 3. To comply with user requests
