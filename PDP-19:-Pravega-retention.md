@@ -116,17 +116,6 @@ We therefore propose the following approach:
     - Due to implementation details, there is no longer a constraint that we can only truncate sealed segments. From a design POV, the Segment Store can truncate non-sealed segments as well.
 2. At the Segment Store level, what guarantees can we provide with respect to the data being completely removed from the system? For example, if a user requests its information from the system, then the application must be able to comply and remove such data permanently.
     - The Segment Store, once it processes the Truncate request for a segment, will disallow access to any part of the segment before that offset. However, the data may still linger around in Tier 1 for a while until the BookKeeper Log is properly truncated. As for Tier2, please refer to the Tier2 Truncation section above.
-3. To alleviate the problem posed by question 2 above, we can have Segments rolled over on a periodic basis (whether based on time or size). This can be done at two levels
-- Controller rolls over segments: it will seal existing active segments and begin new ones (1:1 split) when the segments reach a certain size or some time elapsed. 
-    - Pros: already a mechanism for this in the Controller, with most steps already implemented
-    - Cons: how to handle open transactions? How do we roll them over. We can't simply rename them, since that means they'd be owned by a different Container and it's possible there's unflushed data in Tier2 which could lead to data loss.
-- Segment Store breaks down Segments into sub-segments in Tier2, and rolls them based on size. 
-    - This is already achieved (to some degree) in the HDFSStorage Adapter, but it's meant for a different purpose.
-    - A Segment would be made up of several ordered subsegments, using this naming scheme: `<segment-name>_<start-offset>` (for instance, Segment `foo` of length 2GB with 500MB rollovers would be made of S2_0, S2_500000000, S2_1000000000 and S3_1500000000).
-    - When truncating, we can delete the sub-segments that are entirely below the truncation offset. 
-    - Pros: completely abstracts this from the outside components, and does not require Controller changes
-    - Cons: we need to build a layer on top of every Tier2 adapter that works with a generic Tier2 adapter which supports this scheme. Care has to be taken with segment fencing, especially with HDFS, where we already subdivide segments. This approach may be very complex to implement.
-
 
 ## Discarded approaches
 ### Index in the segment store
