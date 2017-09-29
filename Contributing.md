@@ -66,7 +66,7 @@ The `--signoff | -s` option will use the configured user name and e-mail, so it 
 * Setting up your e-mail address [https://help.github.com/articles/setting-your-commit-email-address-in-git/]
 
 ## Signing off a commit
-Use either ``--signoff`or `-s` with the commit command. See this [document](https://probot.github.io/apps/dco/) for an example
+Use either `--signoff`or `-s` with the commit command. See this [document](https://probot.github.io/apps/dco/) for an example
 
 ## I have forgot to sign-off a commit in my pull request
 There are a few ways to fix this, one such a way is to squash commits into one that is signed off. Use a command like:
