@@ -75,7 +75,7 @@ There are a few ways to fix this, one such a way is to squash commits into one t
 git rebase --signoff -i <after-this-commit>
 ```
 
-and follow the instructions [here](https://git-scm.com/docs/git-rebase#_interactive_mode).
+where `<after-this-commit>` corresponds to the last commit you want to maintain as is and follow the instructions [here](https://git-scm.com/docs/git-rebase#_interactive_mode).
   
 <a name="codestyle"/>
 
