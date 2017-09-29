@@ -68,11 +68,54 @@ Some additional APIs that may be needed on the Segment Store in order to make th
 - Bulk `DeleteStreamSegment`: in order to delete multiple segments without having to do extra network round trips.
     - `CompletableFuture<Void> deleteStreamSegment(Collection<String> streamSegmentNames, Duration timeout);`
 
+## Tier2 Data truncation.
+No current Tier2 Storage implementation currently supports truncation. The main reason for that is because no backing implementation natively supports truncating from the beginning of a file. `FileSystem` and `HDFS` support truncation, but that's just to reduce the length of the file, and the reduction is from the end. The only solution to truncate a file from the beginning in Tier2 would involve creating a new file and copying over all remaining data to it, via the Segment Store client - this is not a scalable solution especially as segments grow large.
+
+There are two major approaches: 
+### Controller Managed
+Controller rolls over segments: it will seal existing active segments and begin new ones (1:1 split) when the segments reach a certain size or some time elapsed. 
+- Pros: already a mechanism for this in the Controller, with most steps already implemented
+- Cons: 
+    - How to handle open transactions? How do we roll them over. We can't simply rename them, since that means they'd be owned by a different Container and it's possible there's unflushed data in Tier2 which could lead to data loss.
+    - Some special (internal) Streams need exactly one segment. They cannot function with more than one.
+
+### Segment Store Managed
+The easiest solution to conceptualize would be to have each Tier2 implementation do it in its own way. In this way, should their backing storages actually support this natively, it would be done very quickly. However, there is no guarantee of that, or that it will be done according to our specs, or that there won't be some other system-set limit (such as maximum number of times a file can be truncated). In addition, it would have to be implemented in each existing Tier2 storage and would greatly increase the amount of effort required to implement a new Tier2 Storage.
+
+We therefore propose the following approach:
+- (Context) All Tier2 implementations meet a certain, generic contract (they implement the `Storage` interface). Their goal is to translate Pravega SegmentStore verbs to commands that can be issued on their respective backing stored, and viceversa - they should translate incoming messages and errors into something Pravega can digest.
+- We create a new `Storage` implementation, named `RollingStorage`.
+    - Wraps around an existing Tier2 implementation (`Storage` instance), 
+    - Takes in a rolling policy (roll each segment based on size). Alternatively, we can do per-segment policy, since some system-level segments may have other types of retention needs, with different granularity levels.
+    - It is responsible with breaking a Pravega Segment into multiple SubSegments based on the policy and abstracting out all this operations. To the upper layers, this exposes Segments. For the lower layers, we use sub-segments as our target.
+- File layout. A Segment is made of the following
+    - Header file: an append-only, human readable, delimited text file, containing sorted pairs of Offsets and Files. Each offset points to a Data File which contains data that begins at that offset in the Segment
+    - Data Files: contain actual data.
+    - Example: Segment "abc", with rolling policy of 100, of size 249, would likely have:
+        - `abc$header` (contents: `0:abc$offset_0;100:abc$offset_100;200:abc$offset_200;`)
+        - `abc$offset_0` (contains offsets 0-99, and is currently sealed)
+        - `abc$offset_100` (contains offsets 100-199, and is currently sealed)
+        - `abc$offset_200` (**active file** contains offsets 200-249, and is non-sealed)
+- Operation Implementation
+    - Create: Attempt to create header file. If failed, re-throw, otherwise delete any existing data files. We use the header file create atomicity; if we didn't have a header file wed would make this a multi-step process and it would be hard to guarantee correctness during concurrent calls.
+    - Delete: delete existing data files, then delete header file
+    - GetInfo: read header file; compute total length based on last entry; compute sealed status based on header file sealed status.
+    - OpenWrite/OpenRead: fetch contents of header file and cache it. For OpenWrite, also open-fence the **active file**.  The underlying Tier2 implementation will do the fencing work for us
+    - Write: write to active file. Once we exceed max file size, seal it, create a new one, and update header file.
+    - Concat: append contents of source header file to target header file, while adjusting offsets, then delete source file. No need to rename source files. No need for expensive copying of data. This is a universal concat.
+        - We may choose to actually concat the source file into our active file if it's small enough, to prevent having too many files
+    - Read: use cached info in ReadHandle to locate data files.If sought offset is greater than the one in ReadHandle, refresh once, in case the segment changed from underneath us.
+    - Seal: seal header file and active file
+    - Truncate: delete data files that are prior to the truncation offset
+        - Optionally, we may decide to rewrite the entire header file, to clean it up (it's possible that for certain segments it will get pretty long)
+- This solution will work with any Tier2 implementation, will not add any sort of overhead on the hot path, and may even make some back-end (StorageWriter) operations faster (such as concat). 
+- The downside is that we add yet another layer of complexity to our already complex code. 
+
 ## Open questions
 1. Are we only deleting sealed segments or do we plan to truncate open segments as well?
     - Due to implementation details, there is no longer a constraint that we can only truncate sealed segments. From a design POV, the Segment Store can truncate non-sealed segments as well.
 2. At the Segment Store level, what guarantees can we provide with respect to the data being completely removed from the system? For example, if a user requests its information from the system, then the application must be able to comply and remove such data permanently.
-    - This is related to question 3 below. The Segment Store, once it processes the Truncate request for a segment, will disallow access to any part of the segment before that offset. However, the data may still linger around in Tier 1 for a while until the BookKeeper Log is properly truncated and it will definitely stay in Tier2, as there is no Tier2 implementation that natively supports truncating a file at an arbitrary offset from its beginning (some Tier2 implementations implement truncate as a method of trimming data from the end (not beginning) of a file).
+    - The Segment Store, once it processes the Truncate request for a segment, will disallow access to any part of the segment before that offset. However, the data may still linger around in Tier 1 for a while until the BookKeeper Log is properly truncated. As for Tier2, please refer to the Tier2 Truncation section above.
 3. To alleviate the problem posed by question 2 above, we can have Segments rolled over on a periodic basis (whether based on time or size). This can be done at two levels
 - Controller rolls over segments: it will seal existing active segments and begin new ones (1:1 split) when the segments reach a certain size or some time elapsed. 
     - Pros: already a mechanism for this in the Controller, with most steps already implemented
@@ -83,7 +126,6 @@ Some additional APIs that may be needed on the Segment Store in order to make th
     - When truncating, we can delete the sub-segments that are entirely below the truncation offset. 
     - Pros: completely abstracts this from the outside components, and does not require Controller changes
     - Cons: we need to build a layer on top of every Tier2 adapter that works with a generic Tier2 adapter which supports this scheme. Care has to be taken with segment fencing, especially with HDFS, where we already subdivide segments. This approach may be very complex to implement.
-4. How do we truncate data at Tier 2 level?
 
 
 ## Discarded approaches
