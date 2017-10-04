@@ -70,6 +70,12 @@ The `--signoff | -s` option will use the configured user name and e-mail, so it 
 ## Signing off a commit
 Use either `--signoff`or `-s` with the commit command. See this [document](https://probot.github.io/apps/dco/) for an example
 
+### Using Eclipse
+The EGit plugin supports signing commits. See [their instructions](https://wiki.eclipse.org/EGit/User_Guide/One_page). To enable it by default, in Window -> Preferences -> Team -> Git -> Commiting under "Footers" check "Insert Signed-off-by".
+
+### Using Sourcetree
+When you commit right above where you enter the commit message on the far right, the "Commit options..." pull down has a "Sign Off" option. Selecting it will enable it for the commit. There is no configuration to force it always to be on.
+
 ## I have forgot to sign-off a commit in my pull request
 There are a few ways to fix this, one such a way is to squash commits into one that is signed off. Use a command like:
 
