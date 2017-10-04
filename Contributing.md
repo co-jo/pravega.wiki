@@ -63,7 +63,7 @@ To make sure that pull requests have all commits signed off, we use the Probot D
 The `--signoff | -s` option will use the configured user name and e-mail, so it is important to configure it before the first time you commit. Check the following references: 
 
 - Setting up your github user name [[reference](https://help.github.com/articles/setting-your-username-in-git/)]
-- Setting up your e-mail address [https://help.github.com/articles/setting-your-commit-email-address-in-git/]
+- Setting up your e-mail address [[reference](https://help.github.com/articles/setting-your-commit-email-address-in-git/)]
 - Check your IDE, as it may provide a way to automate this for you.
    - Intellij has a checkbox in the top-right corner of the Commit Dialog named `Sign-off commit`. Make sure you also enter your correct email address in the `Author` box right above it.
 
