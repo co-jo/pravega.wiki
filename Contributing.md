@@ -59,16 +59,25 @@ We require that developers sign off their commits to certify that they have perm
 
 To make sure that pull requests have all commits signed off, we use the Probot DCO [plugin](https://probot.github.io/apps/dco/).
 
-## Make sure you have your user name and e-mail set
+## Signing off a commit
+
+### Using the git command line
+Use either `--signoff`or `-s` with the commit command. See this [document](https://probot.github.io/apps/dco/) for an example.
+
+Make sure you have your user name and e-mail set.
 The `--signoff | -s` option will use the configured user name and e-mail, so it is important to configure it before the first time you commit. Check the following references: 
 
 - Setting up your github user name [[reference](https://help.github.com/articles/setting-your-username-in-git/)]
-- Setting up your e-mail address [https://help.github.com/articles/setting-your-commit-email-address-in-git/]
-- Check your IDE, as it may provide a way to automate this for you.
-   - Intellij has a checkbox in the top-right corner of the Commit Dialog named `Sign-off commit`. Make sure you also enter your correct email address in the `Author` box right above it.
+- Setting up your e-mail address [[reference](https://help.github.com/articles/setting-your-commit-email-address-in-git/)]
 
-## Signing off a commit
-Use either `--signoff`or `-s` with the commit command. See this [document](https://probot.github.io/apps/dco/) for an example
+### Using InteliJ
+Intellij has a checkbox in the top-right corner of the Commit Dialog named `Sign-off commit`. Make sure you also enter your correct email address in the `Author` box right above it.
+
+### Using Eclipse
+The EGit plugin supports signing commits. See [their instructions](https://wiki.eclipse.org/EGit/User_Guide/One_page). To enable it by default, in Window -> Preferences -> Team -> Git -> Commiting under "Footers" check "Insert Signed-off-by".
+
+### Using Sourcetree
+When you commit right above where you enter the commit message on the far right, the "Commit options..." pull down has a "Sign Off" option. Selecting it will enable it for the commit. There is no configuration to force it always to be on.
 
 ## I have forgot to sign-off a commit in my pull request
 There are a few ways to fix this, one such a way is to squash commits into one that is signed off. Use a command like:
