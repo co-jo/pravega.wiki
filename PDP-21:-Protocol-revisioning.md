@@ -25,4 +25,10 @@ For a completely incompatible change, the version number for the protocol is inc
 
 ## Open questions
 
+* When should "supplemental information" be "promoted" to an API change?
+
+Clearly API changes are more invasive, and more cumbersome for a end user to rollout. However it may be the case that certain information is sufficiently impactful on behaviour that we wish to force the issue. 
+
+In other cases we may want to simplify the code after some period of time, so that each side can just assume the information will be present. If we think that may be the case, we could increment the version number even when it is not required, as it provides the future option of breaking compatibility with the older version after some time.
+
 ## Discarded approaches
