@@ -1,0 +1,21 @@
+# Proposal for implementation of BK based storage (Tier-2) for Pravega
+
+**Status**: Under Creation
+
+**Related issues**: 
+
+## Motivation
+There are multiple reasons for which users or Pravega may want a Tier-2 based on Apache bookkeeper. Here are a few of these:
+1. Trial deployments: The user just wants a very small distributed Pravega deployment without the hassle of deploying and managing a tier-2 storage. Currently Pravega needs a deployment of tier-1 (Apache Bookkeeper) as well as Tier-2. This may be too much of effort to try out Pravega initially.
+2. Deployment with small footprint: Users may want to use Pravega for not storing data long term. By using Apache Bookkeeper as Tier-2, they can use it as a temporary tier-2 for the short life time of the data.
+3. Two BK deployments: User deploys two Apache bookkeeper deployments, one configured for storing small amount of data on fast disks. This is used as tier-1. Another is configured to use relatively slower disks which can store large amounts of data.
+
+## Approaches
+1. Store data directly in tier-1 instead of storing the data in the form of durablelog and then writing to tier-2
+2. Use Apache bookkeeper as any other tier-2
+We have decided that we will go with option 2.
+
+## Managed Ledger:
+Apache bookkeeper provides low level primitives for a write ahead log. We need to build infrastructure around it called "Managed ledger" to ensure that it can be used as a general purpose storage implementation.
+Currently Pravega already has one implementation of Managed ledger in `BookkeeperLog.java`. 
+Open Question: Shall we improve the existing managed ledger to implement a generic storage OR implement a different managed ledger for tier-2 purpose.
