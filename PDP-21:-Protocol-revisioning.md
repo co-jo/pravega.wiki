@@ -14,6 +14,15 @@ To be able to add new features to the server in the future we will need to make 
 
 We need a mechanism for handling each of these types of changes.
 
+## Proposal
+To support supplemental information, we can add fields to the existing wire protocol types. These will be implicitly ignored if either side is running older code.
+
+To support adding a new API or an API change that is backwards compatible, we can use the protocol revision in the `hello` message to determine support. Upon connecting the client sends the range of versions it supports and the server replies with its range. If we increment the version number of the API every time a new API is added, then when support is added on the server side for the new message type it increments the upper end of it's supported range. The client can use this version number to detect if it can invoke the new API. An older client will still work because the server still understands the version it is using, and this is conveyed to it by the range of versions the server supplied in the Hello.
+
+To support a new reply type we can do the reverse, where the upper supported version is incremented by the client when support for the new version is added, and the server can use this to detect if it can send the new reply type.
+
+For a completely incompatible change, the version number for the protocol is incremented and both the upper and lower supported versions on the client and the server are set to this new value. This will cause any client or server using the old version to immediately detect that it is incompatible.
+
 ## Open questions
 
 ## Discarded approaches
