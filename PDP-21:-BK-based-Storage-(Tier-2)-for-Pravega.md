@@ -12,10 +12,19 @@ There are multiple reasons for which users or Pravega may want a Tier-2 based on
 
 ## Approaches
 1. Store data directly in tier-1 instead of storing the data in the form of durablelog and then writing to tier-2
+If the user is using the same instance of apache bookkeeper deployment, it may be inefficient to write to the same deployment as a durablelog and then come back and write to the same as a tier-2 storage.
+Status: This needs more discussions and change in basic approach. This needs to be discussed further.
 2. Use Apache bookkeeper as any other tier-2
 We have decided that we will go with option 2.
 
 ## Managed Ledger:
 Apache bookkeeper provides low level primitives for a write ahead log. We need to build infrastructure around it called "Managed ledger" to ensure that it can be used as a general purpose storage implementation.
-Currently Pravega already has one implementation of Managed ledger in `BookkeeperLog.java`. 
+Irrespective of the approach above, a managed ledger implementation is necessary. Here are some of the interfaces that we need to implement the `Storage` interface:
+1. Append at an offset / end
+2. Read at a given offset (Random access for read)
+3. Concat (atomic if possible)
+4. Truncate (optional currently) 
+5. Update read/write permission
+6. Store metadata
+Currently Pravega already has one implementation of Managed ledger in `BookkeeperLog.java`. This is more geared towards the durable log implementation and does not have a good amount of behavior as expected from storage interface.
 Open Question: Shall we improve the existing managed ledger to implement a generic storage OR implement a different managed ledger for tier-2 purpose.
