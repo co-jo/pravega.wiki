@@ -41,6 +41,7 @@ For a completely incompatible change, the version number for the protocol is inc
 ## Open questions
 
 * When should we break compatability?
+
 In some cases we may want to simplify the code after some period of time, so that each side can just assume the information will be present. We could do this, breaking compatibility by incrementing the minimum supported version. This comes with an upgrade complexity for users.
 
 ## Discarded approaches
