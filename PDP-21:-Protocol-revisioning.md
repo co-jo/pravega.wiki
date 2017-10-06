@@ -5,6 +5,18 @@
 **Related issues**:
 
 ## Motivation
+Protocol revisioning consists of attributing a version to the collection of messages that form the wire protocol we use for the communication between components in the system. Over time, as we make changes to the protocol, we change the version accordingly so that the different components can understand each other when exchanging messages. We typically bump up the version when making changes to the protocol.
+
+### Version compatibility
+One of the important aspects of protocol versioning is compatibility. Compatibility is the set of rules that specify what components can talk to each other under what versions. There are at least four possibilities for compatibility:
+
+1. *Server is backward compatible*. In this model, the server is able to talk to any client that has the same major version, and any previous minor version. This model is used in a lot off systems because it maps well to the common practice of upgrading the server first and the clients next.
+2. *Client and server have the same version*. In this model, the communication between client and server is possible only if they execute the very same version of the protocol. This model is ok, but not desirable because during an upgrade, clients and servers will not be able to talk to each other, and this interruption is often inconvenient or unacceptable. 
+3. *Version arrays*: A variant of the first option is that client and server exchange version numbers and agree upon a version to use. A typical way of doing it is to have the client initially sending the versions it supports, and the client acknowledge with the corresponding version that it supports.
+
+Our recommendation is to implement either 1 or 3.
+
+### Changes to the protocol
 To be able to add new features to the server in the future we will need to make changes to the protocol for communicating with it. There are different types of changes with different levels of impact.
 1. Supplemental information - Additional information is provided on an existing request or reply. This may or may not be used by the recipient, and does not affect the correctness of the application. For instance ids used to trace requests, or metrics could fall into this catagory.
 1. New API - A new API on the server side requires new request and reply messages. A server that supports the new API is fully compatible with a client that does not, because the client will never make the call. Similarly a new client could interact with an old server, but would be unable to take advantage of the new API.
