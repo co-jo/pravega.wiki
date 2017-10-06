@@ -27,7 +27,10 @@ To be able to add new features to the server in the future we will need to make 
 We need a mechanism for handling each of these types of changes.
 
 ## Proposal
-To support supplemental information, we can add fields to the existing wire protocol types. These will be implicitly ignored if either side is running older code.
+
+To track compatibility there is a version number maintained in WireCommands.java. Each time something is changed, this number is incremented. When the client and server first connect, they send the Hello command which contains a range of protocol versions that they support. 
+
+To support supplemental information, we can add fields to the existing wire protocol types. These will be implicitly ignored if either side is running older code. Even though these changes are fully compatible we should increment the protocol version, and the maximum version supported. This will allow the change to be retroactively be made non-optional in the future, if for whatever reason that is desired.
 
 To support adding a new API or an API change that is backwards compatible, we can use the protocol revision in the `hello` message to determine support. Upon connecting the client sends the range of versions it supports and the server replies with its range. If we increment the version number of the API every time a new API is added, then when support is added on the server side for the new message type it increments the upper end of it's supported range. The client can use this version number to detect if it can invoke the new API. An older client will still work because the server still understands the version it is using, and this is conveyed to it by the range of versions the server supplied in the Hello.
 
@@ -37,10 +40,7 @@ For a completely incompatible change, the version number for the protocol is inc
 
 ## Open questions
 
-* When should "supplemental information" be "promoted" to an API change?
-
-Clearly API changes are more invasive, and more cumbersome for a end user to rollout. However it may be the case that certain information is sufficiently impactful on behaviour that we wish to force the issue. 
-
-In other cases we may want to simplify the code after some period of time, so that each side can just assume the information will be present. If we think that may be the case, we could increment the version number even when it is not required, as it provides the future option of breaking compatibility with the older version after some time.
+* When should we break compatability?
+In some cases we may want to simplify the code after some period of time, so that each side can just assume the information will be present. We could do this, breaking compatibility by incrementing the minimum supported version. This comes with an upgrade complexity for users.
 
 ## Discarded approaches
