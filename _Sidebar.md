@@ -5,3 +5,4 @@
     * [PDP-20: Txn timeouts](https://github.com/pravega/pravega/wiki/PDP-20:-Txn-timeouts)
     * [PDP-21: Protocol revisioning](https://github.com/pravega/pravega/wiki/PDP-21:-Protocol-revisioning)
     * [PDP-22: Bookkeeper based Tier-2](https://github.com/pravega/pravega/wiki/PDP-22:-BK-based-Storage-(Tier-2)-for-Pravega)
+    * [PDP-23: Pravega Security](https://github.com/pravega/pravega/wiki/PDP-23:-Pravega-security---encryption-and-Role-Based-Access-Control)
