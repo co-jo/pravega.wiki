@@ -28,5 +28,5 @@ Irrespective of the approach above, a storage ledger implementation is necessary
 4. Truncate (optional currently) 
 5. Update read/write permission
 6. Store metadata
-Currently Pravega already has one implementation of Managed ledger in `BookkeeperLog.java`. This is more geared towards the durable log implementation and does not have a good amount of behavior as expected from storage interface.
-Open Question: Shall we improve the existing managed ledger to implement a generic storage OR implement a different managed ledger for tier-2 purpose.
+Currently Pravega already has one implementation of storage ledger in `BookkeeperLog.java`. This is more geared towards the durable log implementation and does not have a good amount of behavior as expected from storage interface.
+Open Question: Shall we improve the existing `BookkeeperLog` to implement a generic storage OR implement a different storage ledger for tier-2 purpose.
