@@ -19,9 +19,9 @@ Status: This needs more discussions and change in basic approach. This needs to 
 2. Use Apache bookkeeper as any other tier-2
 We have decided that we will go with option 2.
 
-## Managed Ledger:
-Apache bookkeeper provides low level primitives for a write ahead log. We need to build infrastructure around it called "Managed ledger" to ensure that it can be used as a general purpose storage implementation.
-Irrespective of the approach above, a managed ledger implementation is necessary. Here are some of the interfaces that we need to implement the `Storage` interface:
+## Storage Ledger:
+Apache bookkeeper provides low level primitives for a write ahead log. We need to build infrastructure around it called "Storage ledger" to ensure that it can be used as a general purpose storage implementation.
+Irrespective of the approach above, a storage ledger implementation is necessary. Here are some of the interfaces that we need to implement the `Storage` interface:
 1. Append at an offset / end
 2. Read at a given offset (Random access for read)
 3. Concat (atomic if possible)
