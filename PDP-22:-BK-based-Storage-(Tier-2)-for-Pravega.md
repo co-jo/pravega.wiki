@@ -11,7 +11,9 @@ There are multiple reasons for which users or Pravega may want a Tier-2 based on
 3. Two BK deployments: User deploys two Apache bookkeeper deployments, one configured for storing small amount of data on fast disks. This is used as tier-1. Another is configured to use relatively slower disks which can store large amounts of data.
 
 ## Approaches
-1. Store data directly in tier-1 instead of storing the data in the form of durablelog and then writing to tier-2
+1. Write data only once to bookkeeper:
+Currently data is written to tier-1 in the form of durablelog and then written to Tier-2 permanently. 
+If user has single deployment of Apache bookkeeper, it may make sense to store data directly in tier-1 instead of storing the data in the form of durablelog and then writing to tier-2
 If the user is using the same instance of apache bookkeeper deployment, it may be inefficient to write to the same deployment as a durablelog and then come back and write to the same as a tier-2 storage.
 Status: This needs more discussions and change in basic approach. This needs to be discussed further.
 2. Use Apache bookkeeper as any other tier-2
