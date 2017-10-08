@@ -8,10 +8,18 @@
 Pravega is built for enterprise use from day one. Enterprises really care of security and the access control of the data. 
 This document proposes an approach to implementing security for Pravega.
 
-## Types of security
-1. Encryption
+## Aspects of security
+### 1. Encryption
 
-a. Encryption of data at rest (Tier-2)
-b. Encryption of data in flight (over network and in tier-1)
+#### a. Encryption of data at rest (Tier-2)
+All the tier-2 used have mechanism using which encryption and access control can be enabled. For a secure deployment, Pravega should use these mechanisms. The configuration and credentials for doing this should be passed on to Pravega deployment in a secure manner.
 
-2. Role based access control
+#### b. Encryption of data in flight (over network and in tier-1)
+
+#### c. Communication between different components need to be secured
+1. Communication between BK and ZK
+2. Communication between Pravega segmentstore and ZK
+3. Communication between Pravega controller and Pravega Segmentstore
+4. Communication between Pravega segmentstore and ZK
+
+### 2. Role based access control
