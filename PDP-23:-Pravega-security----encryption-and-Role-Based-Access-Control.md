@@ -10,6 +10,8 @@ This document proposes an approach to implementing security for Pravega.
 
 ## Types of security
 1. Encryption
+
 a. Encryption of data at rest (Tier-2)
 b. Encryption of data in flight (over network and in tier-1)
+
 2. Role based access control
