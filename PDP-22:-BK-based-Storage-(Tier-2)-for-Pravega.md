@@ -2,7 +2,7 @@
 
 **Status**: Under Discussion
 
-**Related issues**: 
+**Related issues**:  1949, 431
 
 ## Motivation
 There are multiple reasons for which users or Pravega may want a Tier-2 based on Apache bookkeeper. Here are a few of these:
