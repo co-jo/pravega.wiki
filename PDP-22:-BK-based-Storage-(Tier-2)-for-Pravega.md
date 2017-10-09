@@ -1,6 +1,6 @@
 # Proposal for implementation of BK based storage (Tier-2) for Pravega
 
-**Status**: Under Creation
+**Status**: Under Discussion
 
 **Related issues**: 
 
