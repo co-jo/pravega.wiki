@@ -15,13 +15,33 @@ This document proposes an approach to implementing security for Pravega.
 All the tier-2 used have mechanism using which encryption and access control can be enabled. For a secure deployment, Pravega should use these mechanisms. The configuration and credentials for doing this should be passed on to Pravega deployment in a secure manner.
 
 #### b. Encryption of data in flight (over network and in tier-1)
-1. All the nodes should authenticate to each other using X.509 certificates
+
+1. All the nodes should authenticate to each other using X.509 certificates. A sample self singed cert will be provided along with Pravega package. Deployers are expected to replace it with a valid root cert from a CA.
+
 2. Traffic between the nodes should be encrypted using SSL/TLS
 
-#### c. Communication between different components need to be secured
+#### c. Communication between different components need to be secured using the existing mechanisms provided with the components
+
 1. Communication between BK and ZK
 2. Communication between Pravega segmentstore and ZK
 3. Communication between Pravega controller and Pravega Segmentstore
 4. Communication between Pravega segmentstore and ZK
 
 ### 2. Role based access control
+
+#### 1. Credentials for Tier-1 and Tier-2
+Options:
+1. Carry the credentials of the user running the operation to Tier-1 and Tier-2. The stream segments should be owned by the user who has created the stream
+2. Pravega uses a pre-determined creds to create and manage data in Tier-1 and tier-2.
+
+The plan is to use option 2.
+
+Rationale: 
+1. The credential management of Pravega users and of tier-2 implementations can be completely different. In some combinations, it might not be possible at all to convert the user from one approach to another.
+2. Tier-2 operations can happen completely out of sync with user interactions with Pravega. User context may not be available duing the delayed operations.
+
+#### 3. Authorization: 
+Pravega will implement a pluggable authorization model. The authorization kicks in only with interactions with the controller. Segmentstore will assume that the interactions have already been approved by the controller. The authorizer model returns whether the user is authorized as well as a string which represents the user identity.
+ 
+#### 4. User access to Pravega resources (streams, segments and reader groups)
+Controller manages mapping of resources to ids. The authorizer implementation just returns a validated user identifier. Controller stores a table containing resource name, ACLs and user id securely. Controller will have APIs to add This table is also one of the resources. Using this entries can be made into the table.
