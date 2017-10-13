@@ -41,7 +41,9 @@ Rationale:
 2. Tier-2 operations can happen completely out of sync with user interactions with Pravega. User context may not be available duing the delayed operations.
 
 #### 3. Authorization: 
-Pravega will implement a pluggable authorization model. The authorization kicks in only with interactions with the controller. Segmentstore will assume that the interactions have already been approved by the controller. The authorizer model returns whether the user is authorized as well as a string which represents the user identity.
- 
+Pravega will implement a pluggable authorization model. The authorization kicks in only with interactions with the controller through grpc or REST. Once the request is authorized, controller generates a cookie. This cookie will be presented to  the segmentstore. Once the cookie is validated, segmentstore will assume that the interactions have already been approved by the controller. The authorizer model returns whether the user is authorized as well as a string which represents the user identity.
+[[https://github.com/arvindkandhare/pravega/blob/pdp25-images/images/PDP25-PravegaAuth.jpg]]
+Advantages: This will mean that we do not have authorization happening twice, once with the controller and then with segmentstore. This will also take the authorization part away from the performance critical path. Signing the cookie with a cert shared between segmentstore and controller will ensure that man in the middle/replay attacks are avoided.
+
 #### 4. User access to Pravega resources (streams, segments and reader groups)
-Controller manages mapping of resources to ids. The authorizer implementation just returns a validated user identifier. Controller stores a table containing resource name, ACLs and user id securely. Controller will have APIs to add This table is also one of the resources. Using this entries can be made into the table.
+The default implementation of the aothorization module, Controller manages mapping of resources to ids. The underlying authorizer implementation just returns a validated user identifier. Controller stores a table containing resource name, ACLs and user id securely. Controller will have APIs to add This table is also one of the resources. Using this entries can be made into the table.
