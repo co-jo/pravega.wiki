@@ -32,7 +32,7 @@ All the tier-2 used have mechanism using which encryption and access control can
 #### 1. Credentials for Tier-1 and Tier-2
 Options:
 1. Carry the credentials of the user running the operation to Tier-1 and Tier-2. The stream segments should be owned by the user who has created the stream
-2. Pravega uses a pre-determined creds to create and manage data in Tier-1 and tier-2.
+2. Pravega uses service credentials to create and manage data in Tier-1 and tier-2.
 
 The plan is to use option 2.
 
@@ -45,8 +45,11 @@ Pravega will implement a pluggable authorization model. The authorization kicks 
 [[https://github.com/arvindkandhare/pravega/blob/pdp25-images/images/PDP25-PravegaAuth.jpg]]
 Advantages: This will mean that we do not have authorization happening twice, once with the controller and then with segmentstore. This will also take the authorization part away from the performance critical path. Signing the cookie with a cert shared between segmentstore and controller will ensure that man in the middle/replay attacks are avoided.
 
-#### 4. User access to Pravega resources (streams, segments and reader groups)
-The default implementation of the aothorization module, Controller manages mapping of resources to ids. The underlying authorizer implementation just returns a validated user identifier. Controller stores a table containing resource name, ACLs and user id securely. Controller will have APIs to add This table is also one of the resources. Using this entries can be made into the table.
+#### 4. User access to Pravega resources (scopes, streams and reader groups)
+The default implementation of the authorization module, Controller manages mapping of resources to ids. The underlying authorizer implementation just returns a validated user identifier. Controller stores a table containing resource name, ACLs and user id securely. Controller will have APIs to add This table is also one of the resources. Using this entries can be made into the table.
+A stream inherits the RBAC behavior of the scope it belongs to. 
+If the behavior is exclusively specified for the stream, it has precedence over the inherited access control definition.
+The default implementation does not have the concept of group and group membership.
 
 #### 5. further reading
 ##### 1. Authorization with oauth2 and grpc
