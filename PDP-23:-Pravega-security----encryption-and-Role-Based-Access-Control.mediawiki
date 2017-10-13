@@ -15,7 +15,7 @@ This document proposes an approach to implementing security for Pravega.
 All the tier-2 used have mechanism using which encryption and access control can be enabled. For a secure deployment, Pravega should use these mechanisms. The configuration and credentials for doing this should be passed on to Pravega deployment in a secure manner.
 
 #### b. Encryption of data in flight (over network and in tier-1)
-
+[[https://github.com/arvindkandhare/pravega/blob/pdp25-images/images/PDP25-PravegaEncryption.jpg]]
 1. All the nodes should authenticate to each other using X.509 certificates. A sample self singed cert will be provided along with Pravega package. Deployers are expected to replace it with a valid root cert from a CA.
 
 2. Traffic between the nodes should be encrypted using SSL/TLS
