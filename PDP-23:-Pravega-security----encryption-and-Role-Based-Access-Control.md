@@ -47,3 +47,7 @@ Advantages: This will mean that we do not have authorization happening twice, on
 
 #### 4. User access to Pravega resources (streams, segments and reader groups)
 The default implementation of the aothorization module, Controller manages mapping of resources to ids. The underlying authorizer implementation just returns a validated user identifier. Controller stores a table containing resource name, ACLs and user id securely. Controller will have APIs to add This table is also one of the resources. Using this entries can be made into the table.
+
+#### 5. further reading
+##### 1. Authorization with oauth2 and grpc
+https://grpc.io/docs/guides/auth.html#authenticate-with-google-using-an-oauth2-token
