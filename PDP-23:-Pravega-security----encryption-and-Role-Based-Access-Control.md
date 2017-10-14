@@ -50,6 +50,10 @@ Token is used to share authorization information between Pravega controller and 
 A token consists of connection id and the resource identifier.
 Segmentstore decrypts this token, validates that the connection id and the resouce id is same as specified in the token and if it matches, performs the given operation.
 
+##### b. Token lifetime and revocation
+Tokens are short lived. Their lifetime is same as the connection life time. Any tokens used by a non existing connection automatically become defunct.
+Revocation of a token can be achieved by stopping the client using the token.
+
 #### 4. User access to Pravega resources (scopes, streams and reader groups)
 The default implementation of the authorization module, Controller manages mapping of resources to ids. The underlying authorizer implementation just returns a validated user identifier. Controller stores a table containing resource name, ACLs and user id securely. Controller will have APIs to add This table is also one of the resources. Using this entries can be made into the table.
 A stream inherits the RBAC behavior of the scope it belongs to. 
