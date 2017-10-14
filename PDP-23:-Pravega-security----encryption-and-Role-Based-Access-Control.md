@@ -45,6 +45,11 @@ Pravega will implement a pluggable authorization model. The authorization kicks 
 [[https://github.com/arvindkandhare/pravega/blob/pdp25-images/images/PDP25-PravegaAuth.jpg]]
 Advantages: This will mean that we do not have authorization happening twice, once with the controller and then with segmentstore. This will also take the authorization part away from the performance critical path. Signing the cookie with a cert shared between segmentstore and controller will ensure that man in the middle/replay attacks are avoided.
 
+##### a. Token format
+Token is used to share authorization information between Pravega controller and segmentstore. It is encrypted by a certificate shared between controller and segmentstore.
+A token consists of connection id and the resource identifier.
+Segmentstore decrypts this token, validates that the connection id and the resouce id is same as specified in the token and if it matches, performs the given operation.
+
 #### 4. User access to Pravega resources (scopes, streams and reader groups)
 The default implementation of the authorization module, Controller manages mapping of resources to ids. The underlying authorizer implementation just returns a validated user identifier. Controller stores a table containing resource name, ACLs and user id securely. Controller will have APIs to add This table is also one of the resources. Using this entries can be made into the table.
 A stream inherits the RBAC behavior of the scope it belongs to. 
