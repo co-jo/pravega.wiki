@@ -59,7 +59,8 @@ The default implementation of the authorization module, Controller manages mappi
 A stream inherits the RBAC behavior of the scope it belongs to. 
 If the behavior is exclusively specified for the stream, it has precedence over the inherited access control definition.
 The default implementation does not have the concept of group and group membership.
-
-#### 5. further reading
+#### 5. Threat Modelling
+TBD
+#### 6. further reading
 ##### 1. Authorization with oauth2 and grpc
 https://grpc.io/docs/guides/auth.html#authenticate-with-google-using-an-oauth2-token
