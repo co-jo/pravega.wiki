@@ -7,3 +7,4 @@
     * [PDP-22: Bookkeeper based Tier-2](https://github.com/pravega/pravega/wiki/PDP-22:-BK-based-Storage-(Tier-2)-for-Pravega)
     * [PDP-23: Pravega Security](https://github.com/pravega/pravega/wiki/PDP-23:-Pravega-security----encryption-and-Role-Based-Access-Control)
     * [PDP-24: Rolling transactions](https://github.com/pravega/pravega/wiki/PDP-24:-Rolling-Transaction)
+    * [PDP-25: Read-Only Segment Store](https://github.com/pravega/pravega/wiki/PDP-25:-Read-only-SegmentStore)
