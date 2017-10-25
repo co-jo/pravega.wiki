@@ -71,8 +71,7 @@ The default implementation does not have the concept of group and group membersh
 ##### 2. List of threats and ranking of threats
 ###### a. List of threats
 ###### b. Categorization of threats
-###### c. Security controls
-####### i. Authentication, Authorization, Cookie management, data input validation, error handling, logging, information auditing, cryptography, session management
+###### c. Security controls : Authentication, Authorization, Cookie management, data input validation, error handling, logging, information auditing, cryptography, session management
 ##### 3. Countermeasures and mitigations
 #### 6. further reading
 ##### 1. Authorization with oauth2 and grpc
