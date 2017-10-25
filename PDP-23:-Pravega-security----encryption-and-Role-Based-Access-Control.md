@@ -62,7 +62,20 @@ A stream inherits the RBAC behavior of the scope it belongs to.
 If the behavior is exclusively specified for the stream, it has precedence over the inherited access control definition.
 The default implementation does not have the concept of group and group membership.
 #### 5. Threat Modelling
-TBD
+##### 1. Application decomposition
+###### a. External dependencies
+###### b. Entry points
+###### c. Assets
+###### d. Trust levels
+###### e. Data flow diagrams
+##### 2. List of threats and ranking of threats
+###### a. List of threats
+###### b. Categorization of threats
+###### c. Security controls
+####### i. Authentication, Authorization, Cookie management, data input validation, error handling, logging, information auditing, cryptography, session management
+##### 3. Countermeasures and mitigations
 #### 6. further reading
 ##### 1. Authorization with oauth2 and grpc
 https://grpc.io/docs/guides/auth.html#authenticate-with-google-using-an-oauth2-token
+##### 2. Application threat modelling
+https://www.owasp.org/index.php/Application_Threat_Modeling
