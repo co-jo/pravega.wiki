@@ -43,12 +43,12 @@ Rationale:
 #### 3. Authorization: 
 Pravega will implement a pluggable authorization model. The authorization kicks in only with interactions with the controller through grpc or REST. Once the request is authorized, controller generates a cookie. This cookie will be presented to  the segmentstore. Once the cookie is validated, segmentstore will assume that the interactions have already been approved by the controller. The authorizer model returns whether the user is authorized as well as a string which represents the user identity.
 [[https://github.com/arvindkandhare/pravega/blob/pdp25-images/images/PDP25-PravegaAuth.jpg]]
-Advantages: This will mean that we do not have authorization happening twice, once with the controller and then with segmentstore. This will also take the authorization part away from the performance critical path. Signing the cookie with a cert shared between segmentstore and controller will ensure that man in the middle/replay attacks are avoided.
+Advantages: This will mean that we do not have authorization happening twice, once with the controller and then with segmentstore. This will also take the authorization part away from the performance critical path. 
 
 ##### a. Token format
 Token is used to share authorization information between Pravega controller and segmentstore. The token follows the JWT (Jason Web Token) format closely.
 [[https://tools.ietf.org/html/rfc7519]]
-It is signed by a certificate shared between controller and segmentstore. More details about how JWT tokens are signed can be found here: [[https://tools.ietf.org/html/rfc7515]]
+It is signed by a asymmetric key shared between controller and segmentstore. More details about how JWT tokens are signed can be found here: [[https://tools.ietf.org/html/rfc7515]]
 A token consists of the resource identifier. Segmentstore has the responsibility of validating the token. It also converts the token from controller primitives (stream/scope) to segmentstore primitives (segments).
 Segmentstore validates signature of this token, validates that the resouce id requested matches the one specified in the token, validates the lifetime of the token and if it matches, performs the given operation.
 
