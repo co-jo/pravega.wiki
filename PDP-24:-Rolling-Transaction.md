@@ -2,7 +2,7 @@
 
 Status: Under discussion
 
-Related issues: Issue 179, Issue 1344
+Related issues: Issue #179, Issue #1344
 
 
 Currently transactions and scale operation have implicit relationship because transactions are tied to parent segments against which they are created. This means we cannot proceed with scale and seal old segments until all transactions against those segments have completed. 
