@@ -2,7 +2,8 @@
 
 Status: Under discussion
 
-Related issues: [Issue 179](https://github.com/pravega/pravega/issues/179), [Issue 1344](https://github.com/pravega/pravega/issues/1344)
+Related issues: [Issue 179](https://github.com/pravega/pravega/issues/179), [Issue 1344](https://github.com/pravega/pravega/issues/1344).
+Discuss on: [Issue 2045](https://github.com/pravega/pravega/issues/2045)
 
 
 Currently transactions and scale operation have implicit relationship because transactions are tied to parent segments against which they are created. This means we cannot proceed with scale and seal old segments until all transactions against those segments have completed. 
