@@ -3,17 +3,17 @@
 **Related issues**: [Issue 1924](https://github.com/pravega/pravega/issues/1924), [Issue 1917](https://github.com/pravega/pravega/issues/1917)
 
 ## Summary
-This proposal discusses a solution that would allow customers to access data in Tier2 directly, in large batches, without interfering with the Segment Store instances that are used for ingesting data. This may be used in a number of scenarios:
+This proposal discusses a solution that enables users to access data in Tier 2 directly, in large batches, without interfering with the Segment Store instances that are used for ingesting data. This may be used in a number of scenarios:
 - Large amounts of reads are needed for various batch operations for processes that do not care about the latest data, but for which throughput is very important.
-    - Reading via the Segment Store's APIs would consume shared resources, such as network bandwidth or threads, which would negatively affect the performance of other operations supported by the Segment Store.
-- Active-passive replication: data are ingested in a data center, but replicated (via Tier2) into a different data center, where it needs to be consumed by various processes.
+- Reading via the Segment Store's APIs would consume shared resources, such as network bandwidth or threads, which would negatively affect the performance of other operations supported by the Segment Store.
+- Active-passive replication: data are ingested in a data center, but replicated (via Tier 2) into a different data center, where it needs to be consumed by various processes.
 
-We therefore propose creating a slimmed down version of the Segment Store that processes Tier2 reads only. We'll call this the Read-Only Segment Store (RSS) for the remainder of this document. The RSS will be a separate instance of the Segment Store (running in a different process) which can be used for read operations alone. No ingests or segment manipulations will be allowed through the RSS. Since the RSS is running separately from the Segment Store used for ingests, it will not affect ingestion performance (latency, throughput, etc.), regardless of how heavy the read operations will be.
+We therefore propose creating a slimmed down version of the Segment Store that processes Tier 2 reads only. We'll call this the Read-Only Segment Store (RSS) for the remainder of this document. The RSS will be a separate instance of the Segment Store (running in a different process) which can be used for read operations alone. No ingests or segment manipulations will be allowed through the RSS. Since the RSS is running separately from the Segment Store used for ingests, it will not affect ingestion performance (latency, throughput, etc.), regardless of how heavy the read operations will be.
 
 ## API Changes
 - Client
-    - New API (TBD) that exposes direct reads from Tier2, without providing ordering between Segments.
-        - Refer to [PR 1998](https://github.com/pravega/pravega/pull/1998) for a proposed implementation.
+    - New API (TBD) that exposes direct reads from Tier 2, without providing ordering between Segments.
+        - Refer to [PR 1998](https://github.com/pravega/pravega/pull/2035) for a proposed implementation.
     - A way to specify (config object or new API) that we want to connect to a RSS or normal Segment Store.
 - Wire Protocol
     - We are planning to use the same transport as before
@@ -33,12 +33,12 @@ We therefore propose creating a slimmed down version of the Segment Store that p
 N/A
 
 ## Discarded Approaches
-- Implement Tier2 access directly into Client.
+- Implement Tier 2 access directly into Client.
     - Pros: 
         - No need for yet another service that needs to be deployed and managed.
         - No extra hop when reading may produce better performance.
     - Cons: 
-        - Upgrade difficulties. If a change to the Tier2 adapter/layout is done Server-side, there may be clients out there that haven't been updated yet (and they may be hard to update due to other factors). This poses difficulties when the Tier2 file layout changes or when there are format changes being introduced.
+        - Upgrade difficulties. If a change to the Tier 2 adapter/layout is done Server-side, there may be clients out there that haven't been updated yet (and they may be hard to update due to other factors). This poses difficulties when the Tier2 file layout changes or when there are format changes being introduced.
         - Thickening the client. This will have the client pull in a lot of extra dependencies (such as all supported Tier2 adapters) making it pretty large.
 
 ## References
