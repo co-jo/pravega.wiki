@@ -70,8 +70,7 @@ For more information on the concept of event time, see [Streaming 101 by Tyler A
     - [Segment Eviction](#segment-eviction)
     - [Reader Checkpoint State (External)](#reader-checkpoint-state-external)
     - [Sealed Segments](#sealed-segments)
-- [Appendix](#appendix)
-  - [Sample Application Output](#sample-application-output)
+  - [Prototype Output](#prototype-output)
 
 # Concepts
 ## Ingestion Time
@@ -328,8 +327,7 @@ The watermark is advanced on all streams including the system streams (e.g. `_sy
 The `AsyncSegmentInputStream` synthesizes a `SegmentRead` response when a `SegmentSealed` error is received, with a watermark
 value of `Long.MAX_VALUE`.  Improve the behavior to use the actual watermark.
 
-# Appendix
-## Sample Application Output
+## Prototype Output
 For reference, output from the `EventTimeITCase` class within the Flink connector test suite.
 ```
 "C:\Program Files\Java\jdk1.8.0_144\bin\java" -ea -Dpravega.uri=tcp://localhost:9090 -Didea.test.cyclic.buffer.size=1048576 "-javaagent:C:\Program Files\JetBrains\IntelliJ IDEA Community Edition 2017.2.5\lib\idea_rt.jar=56276:C:\Program Files\JetBrains\IntelliJ IDEA Community Edition 2017.2.5\bin" -Dfile.encoding=UTF-8 -classpath C:\Users\wrighe3\AppData\Local\Temp\classpath.jar com.intellij.rt.execution.junit.JUnitStarter -ideVersion5 -junit4 io.pravega.connectors.flink.EventTimeITCase
