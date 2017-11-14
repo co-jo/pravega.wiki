@@ -8,3 +8,4 @@
     * [PDP-23: Pravega Security](https://github.com/pravega/pravega/wiki/PDP-23:-Pravega-security----encryption-and-Role-Based-Access-Control)
     * [PDP-24: Rolling transactions](https://github.com/pravega/pravega/wiki/PDP-24:-Rolling-Transaction)
     * [PDP-25: Read-Only Segment Store](https://github.com/pravega/pravega/wiki/PDP-25:-Read-only-SegmentStore)
+    * [PDP-26: Ingestion Watermark](https://github.com/pravega/pravega/wiki/PDP-26:-Ingestion-Watermarks)
