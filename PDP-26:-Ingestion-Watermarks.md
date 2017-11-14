@@ -331,7 +331,7 @@ value of `Long.MAX_VALUE`.  Improve the behavior to use the actual watermark.
 _Issue: Validate the design for potential recovery issues._
 
 ## Prototype Output
-For reference, output from the `EventTimeITCase` class within the Flink connector test suite.
+For reference, output from the `EventTimeITCase` class ([source code](https://github.com/pravega/flink-connectors/blob/issue-41-ingestion-watermark/src/test/java/io/pravega/connectors/flink/EventTimeITCase.java#L88)) within the Flink connector test suite.
 ```
 "C:\Program Files\Java\jdk1.8.0_144\bin\java" -ea -Dpravega.uri=tcp://localhost:9090 -Didea.test.cyclic.buffer.size=1048576 "-javaagent:C:\Program Files\JetBrains\IntelliJ IDEA Community Edition 2017.2.5\lib\idea_rt.jar=56276:C:\Program Files\JetBrains\IntelliJ IDEA Community Edition 2017.2.5\bin" -Dfile.encoding=UTF-8 -classpath C:\Users\wrighe3\AppData\Local\Temp\classpath.jar com.intellij.rt.execution.junit.JUnitStarter -ideVersion5 -junit4 io.pravega.connectors.flink.EventTimeITCase
 18:31:53,507 |-INFO in ch.qos.logback.classic.LoggerContext[default] - Could NOT find resource [logback-test.xml]
