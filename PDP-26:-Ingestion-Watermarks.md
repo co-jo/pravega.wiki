@@ -106,29 +106,37 @@ The basic idea is to record the time of last occurrence of a segment operation (
 For example: In the below diagram, the stream consists of two segments.   The reader has encountered a watermark of `12:00` on segment 1, and `12:01` on segment 2.   We can therefore be certain that no subsequent event (in any segment) will occur before `12:00`.
 
 ```
-            ║ create                                                                                           
-            ║                                                                                                  
-            ║   ║ append                             │ W = 11:55                                               
-            ║   ║                                    │                                                         
-            ║   ║   ║  merge                         │        │ W = 12:00                                      
-            ║   ║   ║                                │        │                                                
-      ┌─────▼───▼───▼───┐                            │        │            │ W = 12:02    ┌───────────────────┐
-      │                 │  updateAttribute           ▼┌────┐┌─▼──┐┃┌────┐┌─▼──┐           │   Reader Group    │
-      │                 │ (LAST_WRITE_TIME) Segment 1 │ A  ││ B  │┃│ C  ││ D  │   chkpt   │       State       │
-      │  Operation Log  │  ══════════════►            └────┘└────┘┃└────┘└────┘  ═══════► │                   │
-      │                 │                             ┌────┐┌────┐┌────┐┃┌────┐           │ S1(O=2,W=12:00)   │
-      │                 │                   Segment 2 │ A  ││ B  ││ C  │┃│ .. │           │ S2(O=3,W=12:01)   │
-      │                 │                             └────┘└────┘└─▲──┘┃└────┘           │                   │
-      └─────────────────┘                                           │                     └───────────────────┘
-                                                                    │ W = 12:01                     ║          
-                                                                                            updateGroupState   
-                                                                                                    ║          
-                                                                                                    ▼          
-                                                  ┃                                       ┌───────────────────┐
-┌────────┐┌────┐┌────┐┌────┐┌────┐┌────┐┌────────┐┃┌────┐┌────┐┌────────┐┌────┐    read   │    EventReader    │
-│W(11:55)││ 1A ││ 2A ││ 1B ││ 2B ││ 2C ││W(12:00)│┃│ 1C ││ 1D ││W(12:01)││ .. │  ◄═══════ │ W=12:00           │
-└────────┘└────┘└────┘└────┘└────┘└────┘└────────┘┃└────┘└────┘└────────┘└────┘           └───────────────────┘
-                                                  ┃                                                            
+            ║ create                                                                       
+            ║                                                                              
+            ║   ║ append                             │ W = 11:55                           
+            ║   ║                                    │                                     
+            ║   ║   ║  merge                         │        │ W = 12:00                  
+            ║   ║   ║                                │        │                            
+      ┌─────▼───▼───▼───┐                            │        │            │ W = 12:02     
+      │                 │  updateAttribute           ▼┌────┐┌─▼──┐┃┌────┐┌─▼──┐            
+      │                 │ (LAST_WRITE_TIME) Segment 1 │ A  ││ B  │┃│ C  ││ D  │            
+      │  Operation Log  │  ══════════════►            └────┘└────┘┃└────┘└────┘  ════╗     
+      │                 │                             ┌────┐┌────┐┌────┐┃┌────┐      ║     
+      │                 │                   Segment 2 │ A  ││ B  ││ C  │┃│ .. │      ║     
+      │                 │                             └────┘└────┘└─▲──┘┃└────┘      ║     
+      └─────────────────┘                                           │                ║     
+                                                                    │ W = 12:01      ║     
+                                                                                     ║     
+                          ╔════════════════════╗                                   chkpt   
+                          ║                    ║          ┌───────────────────┐      ║     
+                          ▼            updateGroupState   │   Reader Group    │      ║     
+                ┌───────────────────┐          ║          │       State       │      ║     
+                │   Event Reader    │          ║          │                   │      ║     
+                │ W=12:00           │          ╚══════════│ S1(O=2,W=12:00)   │◄═════╝     
+                └───────────────────┘                     │ S2(O=3,W=12:01)   │            
+                          ║                               │                   │            
+                          ╚══════════read═════════╗       └───────────────────┘            
+                                                  ▼                                        
+                                                  ┃                                        
+┌────────┐┌────┐┌────┐┌────┐┌────┐┌────┐┌────────┐┃┌────┐┌────┐┌────────┐┌────┐            
+│W(11:55)││ 1A ││ 2A ││ 1B ││ 2B ││ 2C ││W(12:00)│┃│ 1C ││ 1D ││W(12:01)││ .. │            
+└────────┘└────┘└────┘└────┘└────┘└────┘└────────┘┃└────┘└────┘└────────┘└────┘            
+                                                  ┃                                        
 ```
 
 Specific changes are described in the next sections.
