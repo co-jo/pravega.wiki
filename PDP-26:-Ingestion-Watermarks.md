@@ -213,7 +213,7 @@ A end-to-end prototype was developed to demonstrate the viability of the proposa
 
 ## Source Code
 The prototype is split into two pull requests:
-- Pravega: (TODO)
+- Pravega: [pravega/pdp-26-ingestion-watermark](https://github.com/pravega/pravega/compare/pdp-26-ingestion-watermark?expand=1)
 - Flink Connector: (TODO)
 
 ## Incomplete Features and Potential Improvements
