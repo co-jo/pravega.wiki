@@ -77,12 +77,12 @@ For more information on the concept of event time, see [Streaming 101 by Tyler A
 ## Ingestion Time
 
 ### Temporal Operations
-Certain operations on a segment (e.g. creates, appends, merges) constitute _temporal operations_ whose time of occurance is significant.  The timestamp of the temporal operation is drawn from the so-called _ingestion time domain_, defined as the real-world time on the segment server at the time of occurance.
+Certain operations on a segment (e.g. creates, appends, merges) constitute _temporal operations_ whose time of occurrence is significant.  The timestamp of the temporal operation is drawn from the so-called _ingestion time domain_, defined as the real-world time on the segment server at the time of occurrence.
 
 ### Watermarking
-The significance of the time of occurance of a temporal operation is that it serves as a marker for the progression of time as a stream is written.  A reader may then use such time information to advance a _watermark_.  Since streams are an append-only structure, a watermark with timestamp `X` indicates that no event shall follow with an ingestion time _before or at_ time `X`.  Watermarks are useful for stream processing applications where the temporal order of events is significant.
+The significance of the time of occurrence of a temporal operation is that it serves as a marker for the progression of time as a stream is written.  A reader may then use such time information to advance a _watermark_.  Since streams are an append-only structure, a watermark with timestamp `X` indicates that no event shall follow with an ingestion time _before or at_ time `X`.  Watermarks are useful for stream processing applications where the temporal order of events is significant.
 
-The phrase "(exclusive) minimum ingestion time" is sometimes used to describe the watermark.  Implementation-wise, this implies that recorded timestamps should have `1L` subtracted to formulate a watermark (e.g. to accomodate numerous operations occuring within one millisecond). 
+The phrase "(exclusive) minimum ingestion time" is sometimes used to describe the watermark.  Implementation-wise, this implies that recorded timestamps should have `1L` subtracted to formulate a watermark (e.g. to accommodate numerous operations occurring within one millisecond). 
 
 ### Watermark Coordination
 A reader group coordinates its reads to process each stream event exactly once and to formulate a group-level watermark.   The group-level watermark indicates the exclusive minimum ingestion time of any subsequent event across the entire group.  Readers should use this watermark for processing purposes, rather than the watermark associated with assigned segments.  This approach ensures that segment assigment may change without causing the watermark to jump back on any reader (a situation that some stream processors do not support).
@@ -101,6 +101,38 @@ In concept the ingestion time of an event is wholly unrelated to its event time 
 In such a scenario, a stream processor may easily drive an event-time clock using the ingestion time watermarks encountered in the course of reading the stream.  A concrete approach is to subtract an application-specific _event-time lag_ from the ingestion timestamp, thus asserting an upper bound on the buffering and transmission time of the event.  For example, a lag time of five minutes would set the event time clock to 11:55 when the ingestion time clock reaches 12:00, thus asserting that all events prior to 11:55 have been read.  Late-record processing logic could compensate for erroneous assertions.
 
 # Proposed Changes
+## Overview
+The basic idea is to record the time of last occurrence of a segment operation (segment creation, append, merge) as a metadata attribute, to convey that information as a watermark upon segment read, to track it in the reader group state, and to emit a group-wide minimum watermark.
+
+For example: In the below diagram, the stream consists of two segments.   The reader has encountered a watermark of `12:00` on segment 1, and `12:01` on segment 2.   We can therefore be certain that no subsequent event (in any segment) will occur before `12:00`.
+
+```
+            ║ create                                                                                           
+            ║                                                                                                  
+            ║   ║ append                             │ W = 11:55                                               
+            ║   ║                                    │                                                         
+            ║   ║   ║  merge                         │        │ W = 12:00                                      
+            ║   ║   ║                                │        │                                                
+      ┌─────▼───▼───▼───┐                            │        │            │ W = 12:02    ┌───────────────────┐
+      │                 │  updateAttribute           ▼┌────┐┌─▼──┐┃┌────┐┌─▼──┐           │   Reader Group    │
+      │                 │ (LAST_WRITE_TIME) Segment 1 │ A  ││ B  │┃│ C  ││ D  │   chkpt   │       State       │
+      │  Operation Log  │  ══════════════▶            └────┘└────┘┃└────┘└────┘  ═══════▶ │                   │
+      │                 │                             ┌────┐┌────┐┌────┐┃┌────┐           │ S1(O=2,W=12:00)   │
+      │                 │                   Segment 2 │ A  ││ B  ││ C  │┃│ .. │           │ S2(O=3,W=12:01)   │
+      │                 │                             └────┘└────┘└─▲──┘┃└────┘           │                   │
+      └─────────────────┘                                           │                     └───────────────────┘
+                                                                    │ W = 12:01                     ║          
+                                                                                            updateGroupState   
+                                                                                                    ║          
+                                                                                                    ▼          
+                                                  ┃                                       ┌───────────────────┐
+┌────────┐┌────┐┌────┐┌────┐┌────┐┌────┐┌────────┐┃┌────┐┌────┐┌────────┐┌────┐    read   │    EventReader    │
+│W(11:55)││ 1A ││ 2A ││ 1B ││ 2B ││ 2C ││W(12:00)│┃│ 1C ││ 1D ││W(12:01)││ .. │  ◀═══════ │ W=12:00           │
+└────────┘└────┘└────┘└────┘└────┘└────┘└────────┘┃└────┘└────┘└────────┘└────┘           └───────────────────┘
+                                                  ┃                                                            
+```
+
+Specific changes are described in the next sections.
 
 ## Protocol
 ### SegmentRead
