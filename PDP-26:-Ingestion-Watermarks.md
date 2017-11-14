@@ -1,5 +1,5 @@
 # Introduction
-This proposal introduces watermarks to Pravega in the _ingestion time_ domain.  A watermark is a coarse-grained indication of when event data was written to the stream, made available to readers to perform time-aware processing.
+This proposal introduces watermarks to Pravega in the _ingestion time_ domain.  A watermark is a coarse-grained indication of when event data was written to the stream, made available to readers to perform time-aware processing.  A primary focus is on supporting event-time processing in Apache Flink.
 
 Event time processing is considered an important/strategic feature to support.  Existing solutions that defer watermark handling to the Flink application are inadequate, because:
 1. the reader group may process stream events out of order (with respect to the ingestion time of the event), complicating the watermark assigner.
