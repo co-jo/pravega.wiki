@@ -286,6 +286,9 @@ The prototype is split into two pull requests:
 ### Segment Eviction
 The mechanism by which the watermark is advanced on idle segments is probably undermining segment eviction.
 
+### System Streams
+The watermark is advanced on all streams including the system streams (e.g. `_system/_commitStream`).  Should the system streams be avoided?
+
 ### Reader Checkpoint State (External)
 - Include watermarks in reader checkpoint state.  Current solution is to fetch the watermarks at restore time.
 
