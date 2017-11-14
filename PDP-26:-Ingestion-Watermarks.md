@@ -310,7 +310,7 @@ A end-to-end prototype was developed to demonstrate the viability of the proposa
 ## Source Code
 The prototype is split into two pull requests:
 - Pravega: [pravega/pravega/branches/pdp-26-ingestion-watermark](https://github.com/pravega/pravega/compare/pdp-26-ingestion-watermark?expand=1)
-- Flink Connector: [pravega/flink-connectors/branches/issue-41-ingestion-watermark](https://github.com/pravega/flink-connectors/compare/issue-41-ingestion-watermark?expand=1)
+- Flink Connector: [pravega/flink-connectors/branches/issue-41-ingestion-watermark](https://github.com/pravega/flink-connectors/compare/dev-0.2...issue-41-ingestion-watermark?expand=1)
 
 ## Incomplete Features and Potential Improvements
 
@@ -326,6 +326,9 @@ The watermark is advanced on all streams including the system streams (e.g. `_sy
 ### Sealed Segments
 The `AsyncSegmentInputStream` synthesizes a `SegmentRead` response when a `SegmentSealed` error is received, with a watermark
 value of `Long.MAX_VALUE`.  Improve the behavior to use the actual watermark.
+
+### Recovery
+_Issue: Validate the design for potential recovery issues._
 
 ## Prototype Output
 For reference, output from the `EventTimeITCase` class within the Flink connector test suite.
