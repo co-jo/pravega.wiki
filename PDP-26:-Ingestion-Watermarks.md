@@ -86,7 +86,7 @@ The significance of the time of occurrence of a temporal operation is that it se
 The phrase "(exclusive) minimum ingestion time" is sometimes used to describe the watermark.  Implementation-wise, this implies that recorded timestamps should have `1L` subtracted to formulate a watermark (e.g. to accommodate numerous operations occurring within one millisecond). 
 
 ### Watermark Coordination
-A reader group coordinates its reads to process each stream event exactly once and to formulate a group-level watermark.   The group-level watermark indicates the exclusive minimum ingestion time of any subsequent event across the entire group.  Readers should use this watermark for processing purposes, rather than the watermark associated with assigned segments.  This approach ensures that segment assigment may change without causing the watermark to jump back on any reader (a situation that some stream processors do not support).
+A reader group coordinates its reads to process each stream event exactly once and to formulate a group-level watermark.   The group-level watermark indicates the exclusive minimum ingestion time of any subsequent event across the entire group.  Processors should use the group-level watermark, rather than the segment-level watermark, to advance the event time clock.  This approach ensures that segment assignment may change dynamically without causing the watermark to jump back on any reader instance (a situation that Flink does not support).
 
 ### Stream Idleness
 It is important to advance the watermark even when no writes occur on a given segment, i.e. in tail reads.  Otherwise, events may remain buffered indefinitely within the processor as it awaits the further passage of time.
