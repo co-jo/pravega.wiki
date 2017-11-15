@@ -6,6 +6,8 @@ Event time processing is considered an important/strategic feature to support.  
 2. watermark assigners do not have access to the Flink state backend; assigner state is ephemeral.
 3. the reader group may rebalance segment assignment, leading to major jumps (forward or backwards) in time;  Flink requires that the watermark be strictly ascending for a given subtask.
 
+Watermarks effectively encapsulate system internals, e.g. regarding the processing order of the segments that constitute a stream.  Though Pravega guarantees the ordering of events for a given routing key, a total temporal ordering is not guaranteed.   Events with older timestamps may arrive after those with newer timestamps, especially in historical stream processing scenarios.  Thus an event time clock may not be based solely on event timestamps; the clock is best regulated with a watermark.
+
 For more information on the concept of event time, see [Streaming 101 by Tyler Akidau](https://www.oreilly.com/ideas/the-world-beyond-batch-streaming-101) and the [Flink documentation](https://ci.apache.org/projects/flink/flink-docs-release-1.3/dev/event_time.html).
 
 **Status:** Under discussion
