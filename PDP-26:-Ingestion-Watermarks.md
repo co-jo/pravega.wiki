@@ -160,7 +160,7 @@ based on the ingestion clock._
 ### EventRead Interface
 Return a watermark via new methods on the `EventRead` interface: `isWatermark()` and `getWatermark()`.
 
-Provide a new property `isEvent()` to improve the forwards compatibility of client code.
+Provide a new property `isEvent()` to improve the forward compatibility of client code.
 
 ### Time Domain Configuration
 For backwards compatibility reasons, the client should opt-in to watermark reads.  Otherwise a client that isn't
@@ -222,7 +222,7 @@ Introduce a watermark property with implementation-specific semantics.  For `Fut
 Introduce a watermark property indicating the watermark of subsequent (potentially future) content.
 
 ## Segment Store
-Time handling is encapsulated in the segment container, details follow.
+Time handling is encapsulated in the segment store, details follow.
 
 ### Ingestion Time Clock
 Introduce a clock to authoritatively determine the current time in the ingestion time domain.  Construct the clock in the service builder, and provide it to the operation log and other components that process temporal operations.
