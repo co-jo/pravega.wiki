@@ -61,7 +61,15 @@ The default implementation of the authorization module, Controller manages mappi
 A stream inherits the RBAC behavior of the scope it belongs to. 
 If the behavior is exclusively specified for the stream, it has precedence over the inherited access control definition.
 The default implementation does not have the concept of group and group membership.
-#### 5. Threat Modelling
+
+#### 5. Interface changes
+Pravega deployments and client implementations should be able to switch between secure and insecure version with very less/no changes. Pravega deployment should be possible with different combinations of encryption, authentication and authorization. Pravega should also support drop in authorization module where custom authorization can be implemented. Multiple such authorization/authentication schemes may co-exist in a single Pravega deployment.
+
+##### 1. Configuration changes
+##### 2. Pluggable authorization/authentication
+##### 3. Client API changes
+
+#### 6. Threat Modelling
 ##### 1. Application decomposition
 ###### a. External dependencies
 ###### b. Entry points
