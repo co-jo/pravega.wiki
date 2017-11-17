@@ -63,11 +63,32 @@ If the behavior is exclusively specified for the stream, it has precedence over 
 The default implementation does not have the concept of group and group membership.
 
 #### 5. Interface changes
+##### 1. Motivation and approach behind interface changes
 Pravega deployments and client implementations should be able to switch between secure and insecure version with very less/no changes. Pravega deployment should be possible with different combinations of encryption, authentication and authorization. Pravega should also support drop in authorization module where custom authorization can be implemented. Multiple such authorization/authentication schemes may co-exist in a single Pravega deployment.
+These changes are done with consideration to following points:
+###### a. Ease of use
+###### b. Ease of automation
+###### c. Same approach for insecure and secure API
+###### d. Logical switch between insecure and secure version of API
 
-##### 1. Configuration changes
-##### 2. Pluggable authorization/authentication
-##### 3. Client API changes
+##### 2. Configuration changes
+Pravega controller has new configurations which tell it to use encryption and authorization. Each authorization implementation is represented by a unique name. Default Pravega implementation will be known as "Pravega-OSS".
+Path to x.509 certificate and its private key will also be part of the newly added configuration.
+
+##### 3. Pluggable authorization/authentication
+Apart from "Pravega-OSS", other custom implementations of the authorizer interface can exist. Pravega will pick up jars containing other custom implementations of the authorization class from a path mentioned in the configuration.
+
+##### 4. Client API changes
+Here is a list of unsecure client API and secure versions of these:
+StreamManager:
+    API without security: `public static StreamManager create(URI controller)`
+    Secure version of the API: `public static StreamManager create(URI controller, Credentials credentials, boolean isTlsEnabled, String tlsCertFile)`
+
+ClientFactory:
+    API without security: `static ClientFactory withScope(String scope, URI controllerUri)` 
+    Secure version of the API:`static ClientFactory withScope(String scope, URI controllerUri, Credentials creds, boolean enableTls, String tlsCertFile)` 
+
+In these APIs the Credentials class contains an API which decides which authenticator jar to use for these credentials.
 
 #### 6. Threat Modelling
 ##### 1. Application decomposition
