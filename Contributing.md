@@ -30,14 +30,12 @@ Pravega really encourages anyone to contribute and to make our system better. We
 
 # Pull requests
 To produce a pull request against Pravega, follow these steps:
-- **Create an issue**: Create an issue and describe what you are trying to solve. It doesn't matter whether it is a new feature, a bug fix, or an improvement. All pull requests need to be associated to an issue. 
+- **Create an issue**: Create an issue and describe what you are trying to solve. It doesn't matter whether it is a new feature, a bug fix, or an improvement. **All pull requests need to be associated to an issue**. See more here: [Creating an issue](creatingissue)
 - **Issue branch**: Create a new branch on your clone of the repository. Typically, you need to branch off master, but there could be exceptions. To branch off `master`, use `git checkout master; git checkout -b <new-branch-name>`.
 - **Push the changes**: To be able to create a pull request, push the changes to origin: `git push --set-upstream origin <new-branch-name>`. I'm assuming that `origin` is your personal repo, _e.g._, `fpj/pravega.git`.
 - **Branch name**: Use the following pattern to create your new branch name: `issue-number-description`, _e.g._, `issue-1023-reformat-testutils`.
 - **Create a pull request**: Github gives you the option of creating a pull request. Give it a title following this format `Issue ###: Description`, _e.g., `Issue 1023: Reformat testutils`. Follow the guidelines in the description and try to provide as much information as possible to help the reviewer understand what is being addressed. It is important that you try to do a good job with the description to make the job of the code reviewer easier. A good description not only reduces review time, but also reduces the probability of a misunderstanding with the pull request.
-- **Merging**: If you are a committer and you have write access, make sure that the merge message follows these points:
-  * It needs to start with the title of the pull request plus the pull request number, i.e., `Issue ###: Description (#PR number)`.
-  * Clean up the description and remove any commit messages that aren't relevant, like `PR comments` or `Fixed typo`. Ideally, replace all the text in the text box with the text under `Change log description` in the pull request description. I say ideally because it depends on how good of a job the developer has done with the description.
+- **Merging**: If you are a committer, see this document:[(Guidelines for Committers)](https://github.com/pravega/pravega/wiki/Guidelines-for-committers)
 
 Another important point to consider is how to keep up with changes against the base the branch (the one your pull request is comparing against). Let's assume that the base branch is `master`. To make sure that your changes reflect the recent commits, we recommend that you rebase frequently. The command we suggest you use is:
 
@@ -51,6 +49,30 @@ git push --force origin <pr-branch-name>
 * `origin` is `youraccount/pravega.git`
 
 The rebase might introduce conflicts, so you better do it frequently to avoid outrageous sessions of conflict resolving.
+
+<a name="creatingissue"/>
+## Creating an issue
+When creating an issue, there are two important parts: title and description. The title should be succinct, but give a good idea of what the issue is about. Try to add all important keywords to make it clear to the reader. For example, if the issue is about changing the log level of some messages in the segment store, then instead of saying "Log level" say "Change log level in the segment store". The suggested way includes both the goal where in the code we are supposed to do it.
+
+For the description, there three parts:
+- *Problem description*: Describe what it is that we need to change. If it is a bug, describe the observed symptoms. If it is a new feature, describe it is supposed to be with as much detail as possible.
+
+- *Problem location*: This part refers to where in the code we are supposed to make changes. For example, if it is bug in the client, then in this part say at least "Client". If you know more about it, then please add it. For example, if you that there is an issue with `SegmentOutputStreamImpl`, say it in this part.
+
+- *Suggestion for an improvement*: This section is designed to let you give a suggestion for how to fix the bug described in the *Problem description* or how to implement the feature described in that same section. Please make an effort to separate between problem statement (*Problem Description* section) and solution (*Suggestion for an improvement*). 
+
+<a name="creatingpr"/>
+## Creating a pull request
+When creating a pull request, there are also two important parts: title and description. The title can be the same as the one of the issue, but it must be prefixed with the issue number, e.g.:
+```
+Issue 724: Change log level in the segment store
+```
+
+The description has four parts:
+- *Changelog description":
+- *Purpose of the change":
+- *What the code does*:
+- *How to verify it*:
 
 <a name="dco"/>
 
