@@ -67,6 +67,7 @@ We next discuss how to create a pull request.
 <a name="creatingpr"/>
 
 ## Creating a pull request
+
 When creating a pull request, there are also two important parts: title and description. The title can be the same as the one of the issue, but it must be prefixed with the issue number, e.g.:
 ```
 Issue 724: Change log level in the segment store
