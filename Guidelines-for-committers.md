@@ -45,6 +45,9 @@ Branch conflicts will block the merge, they need to be fixed before merging is e
 In three steps:
 1. **Checks**: Make sure that all relevant checks have passed, see the previous section. If they didn't pass, then don't be lazy, help the contributor understand what has gone wrong.
 2. **Merge title**: Make sure the merge title is the same as the pull request one. Typically, the github UI will give you the pull request title as the merge title, but in the one case when the pull request has a single commit, the github UI will replace the merge title with the title of the first commit. In this latter case, you will need to copy and paste to fix it.
-3. **Merge txt body**: This is the box right under the title. It is typically populated with a list, where each bullet corresponds to a commit title. We **remove** that list and **replace** with the change log description in the pull request description above at the top of the pull request conversation tab. Sometimes the description has typos, it is not well explained, or simply too long. It is at the discretion of the committer whether to change that text or not. If you change it, then make sure you know what you are doing.  
+3. **Merge txt body**: This is the box right under the title. It is typically populated with a list, where each bullet corresponds to a commit title. We **remove** that list and **replace** with the change log description in the pull request description above at the top of the pull request conversation tab. Sometimes the description has typos, it is not well explained, or simply too long. It is at the discretion of the committer whether to change that text or not. If you change it, then make sure you know what you are doing. **Make sure to keep exactly one signed-off-by line to indicate that the developer complied with the DCO requirement**. 
 
 ## An example
+Here is a screenshot to show 
+
+
