@@ -60,7 +60,9 @@ For the description, there three parts:
 
 - *Problem location*: This part refers to where in the code we are supposed to make changes. For example, if it is bug in the client, then in this part say at least "Client". If you know more about it, then please add it. For example, if you that there is an issue with `SegmentOutputStreamImpl`, say it in this part.
 
-- *Suggestion for an improvement*: This section is designed to let you give a suggestion for how to fix the bug described in the *Problem description* or how to implement the feature described in that same section. Please make an effort to separate between problem statement (*Problem Description* section) and solution (*Suggestion for an improvement*). 
+- *Suggestion for an improvement*: This section is designed to let you give a suggestion for how to fix the bug described in the *Problem description* or how to implement the feature described in that same section. Please make an effort to separate between problem statement (*Problem Description* section) and solution (*Suggestion for an improvement*).
+
+We next discuss how to create a pull request.
 
 <a name="creatingpr"/>
 
