@@ -51,6 +51,7 @@ git push --force origin <pr-branch-name>
 The rebase might introduce conflicts, so you better do it frequently to avoid outrageous sessions of conflict resolving.
 
 <a name="creatingissue"/>
+
 ## Creating an issue
 When creating an issue, there are two important parts: title and description. The title should be succinct, but give a good idea of what the issue is about. Try to add all important keywords to make it clear to the reader. For example, if the issue is about changing the log level of some messages in the segment store, then instead of saying "Log level" say "Change log level in the segment store". The suggested way includes both the goal where in the code we are supposed to do it.
 
@@ -62,6 +63,7 @@ For the description, there three parts:
 - *Suggestion for an improvement*: This section is designed to let you give a suggestion for how to fix the bug described in the *Problem description* or how to implement the feature described in that same section. Please make an effort to separate between problem statement (*Problem Description* section) and solution (*Suggestion for an improvement*). 
 
 <a name="creatingpr"/>
+
 ## Creating a pull request
 When creating a pull request, there are also two important parts: title and description. The title can be the same as the one of the issue, but it must be prefixed with the issue number, e.g.:
 ```
@@ -69,8 +71,8 @@ Issue 724: Change log level in the segment store
 ```
 
 The description has four parts:
-- *Changelog description":
-- *Purpose of the change":
+- *Changelog description*:
+- *Purpose of the change*:
 - *What the code does*:
 - *How to verify it*:
 
