@@ -48,6 +48,7 @@ In three steps:
 3. **Merge txt body**: This is the box right under the title. It is typically populated with a list, where each bullet corresponds to a commit title. We **remove** that list and **replace** with the change log description in the pull request description above at the top of the pull request conversation tab. Sometimes the description has typos, it is not well explained, or simply too long. It is at the discretion of the committer whether to change that text or not. If you change it, then make sure you know what you are doing. **Make sure to keep exactly one signed-off-by line to indicate that the developer complied with the DCO requirement**. 
 
 ## An example
-Here is a screenshot to show 
+Here is a screenshot to show how the text box should look like:
 
+![PR Merge screenshot](https://github.com/pravega/wiki-images/blob/master/pravega/guidelines-for-committers/pr-merge-screenshot.png)
 
