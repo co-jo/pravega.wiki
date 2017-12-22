@@ -96,3 +96,25 @@ Add the list to the release notes file and attach it the notes box in the releas
 
 Once this is all done, publish the release candidate by clicking on the button on the draft page. Once published, request the developers and community to validate the candidate.
 
+# Releasing
+
+Once you are happy with the release candidate, we can start the release process. There are three main parts for a Pravega release:
+
+1. Releasing on GitHub
+2. Pushing images to Docker Hub
+3. Publishing on Sonatype -> Maven Central
+
+## Releasing on GitHub
+
+The process to do this is pretty much the same as the one of creating a release candidate. The only two differences are:
+1. The tag should not have an `rcA` in it. If the successful rc is `v0.3.0-rc0`, then the release tag is `v0.3.0`.
+2. Do not check the pre-release box.
+
+## Pushing the images to Docker Hub
+
+Run the following steps:
+* `docker login` (using a dockerhub account with write access)
+* `./gradlew clean docker dockerPush` (this pushes the specific version tags)
+* `docker push pravega/pravega:latest pravega/bookkeeper:latest` (this updates the latest tags, if desired)
+
+## Publishing on Sonatype -> Maven Central
