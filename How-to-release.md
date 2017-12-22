@@ -112,9 +112,31 @@ The process to do this is pretty much the same as the one of creating a release 
 
 ## Pushing the images to Docker Hub
 
-Run the following steps:
+For this step, you need a [Docker Hub](https://hub.docker.com) account. If your account is not associated to Pravega, then please get in touch with some committer who can grant you access.
+
+Once you are ready, run the following steps:
 * `docker login` (using a dockerhub account with write access)
 * `./gradlew clean docker dockerPush` (this pushes the specific version tags)
 * `docker push pravega/pravega:latest pravega/bookkeeper:latest` (this updates the latest tags, if desired)
 
 ## Publishing on Sonatype -> Maven Central
+
+For this step, you need a Sonatype account. See this [guide](http://central.sonatype.org/pages/ossrh-guide.html) for how to create an account. Your account also needs to be associated to Pravega to be able to publish the artifacts. 
+
+Once you are ready, run the following steps:
+* Build with the following command:
+```
+./gradlew clean assemble publish -PdoSigning=true -Psigning.password=<signing-password> -PpublishUrl=mavenCentral -PpublishUsername=<sonatype-username> -PpublishPassword=<sonatype-password>
+```
+* Login to Nexus Repository Manager using sonatype credentials with write access to io.pravega group.
+* Under Build Promotion -> Staging Repositories, locate the staging repository that was created for the latest publish (format iopravega-XXXX, for example iopravega-1004)
+* Select the repository and select the Close button in the top menu bar. This will perform validations to ensure that the contents meets the maven requirements (contains signatures, javadocs, sources, etc). This operation takes a short time to complete, press the Refresh button in the top menu bar occasionally until the operation completes.
+* Once the operation completes, locate the URL field in the Summary tab of the newly closed repository (it will be something like https://oss.sonatype.org/content/repositories/iopravega-XXXX where XXXX is the number of the staging repository). This should be tested to ensure that all artifacts are present and functions as expected.
+* To test, use for example, the `flink-connectors` to verify that it can locate and build with the staging artifacts. Concretely:
+    1. Change `pravegaVersion` in `gradle.properties` to the staging version
+    2. Run `./gradlew clean build`
+* When satisfied that everything is working, you can select the Release button in the top menu bar.
+
+# Done!
+
+Check that everything is fine and go have a drink.
