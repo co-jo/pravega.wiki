@@ -136,6 +136,11 @@ Once you are ready, run the following steps:
     1. Change `pravegaVersion` in `gradle.properties` to the staging version
     2. Run `./gradlew clean build`
 * When satisfied that everything is working, you can select the Release button in the top menu bar.
+* Wait until it shows up in Maven Central, it takes some [time](http://central.sonatype.org/pages/ossrh-guide.html#SonatypeOSSMavenRepositoryUsageGuide-9.ActivateCentralSync).
+
+## Change the Pravega version.
+
+Once the release is done, create an issue and corresponding pull request to change the `pravegaVersion` in `gradle.properties` to `X.Y.(Z+1)-SNAPSHOT` for the release branch.
 
 # Done!
 
