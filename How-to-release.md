@@ -17,11 +17,11 @@ If this is a bug-fix release, then there is no need to create a new branch. Firs
 A couple of observations about step 3:
 1. There are two ways to tag:
     *  *Via the command line*:
-```
-   > git checkout rX.Y
-   > git tag vX.Y.Z-rc0
-   > git push upstream vX.Y.Z-rc0
-```
+    ```
+       > git checkout rX.Y
+       > git tag vX.Y.Z-rc0
+       > git push upstream vX.Y.Z-rc0
+    ```
     Make sure you have your `upstream` set up correctly
     
     *  *Via GitHub releases*: when creating a release candidate, GitHub automatically creates the tag for you in the case one does not exist yet. We will take more about release candidates in a minute.
