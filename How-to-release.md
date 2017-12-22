@@ -9,23 +9,23 @@ Preparing the branch consists of making any necessary changes to the branch you 
 
 ## Bug-fix release
 
-If this is a bug-fix release, then there is no need to create a new branch. First identify the branch you'll be working on. It will be named `rx.y`, e.g., `r0.2`. The preparation consists of:
-1. Changing `pravegaVersion` in `gradle.properties` from `x.y.z-SNAPSHOT` to `x.y.z`. For example, if the current value is `pravegaVersion=0.2.1-SNAPSHOT`, then change it to `pravegaVersion=0.2.1`.
+If this is a bug-fix release, then there is no need to create a new branch. First identify the branch you'll be working on. It will be named `rX.Y`, e.g., `r0.2`. The preparation consists of:
+1. Changing `pravegaVersion` in `gradle.properties` from `X.Y.Z-SNAPSHOT` to `X.Y.Z`. For example, if the current value is `pravegaVersion=0.2.1-SNAPSHOT`, then change it to `pravegaVersion=0.2.1`.
 2. Merge this change
-3. Tag the commit with `vx.y.z-rc0`. For example, `v0.2.1-rc0`.
+3. Tag the commit with `vX.Y.Z-rc0`. For example, `v0.2.1-rc0`.
 
 A couple of observations about step 3:
 1. There are two ways to tag:
   a. *Via the command line*:
 ```
-   > git checkout rx.y
-   > git tag vx.y.z-rc0
-   > git push upstream vx.y.z-rc0
+   > git checkout rX.Y
+   > git tag vX.Y.Z-rc0
+   > git push upstream vX.Y.Z-rc0
 ```
   Make sure you have your `upstream` set up correctly
 
   b. *Via GitHub releases*: when creating a release candidate, GitHub automatically creates the tag for you in the case one does not exist yet. We will take more about release candidates in a minute.
-2. It is possible that a release candidate is problematic and we need to do a new release candidate. In this case, we need to repeat this tagging step as many times as needed. Note that when creating a new release candidate tag, we do not need to update the pravega version.
+2. It is possible that a release candidate is problematic and we need to do a new release candidate. In this case, we need to repeat this tagging step as many times as needed. Note that when creating a new release candidate tag, we do not need to update the Pravega version.
 
 ## Major release
 
@@ -36,6 +36,62 @@ A major release changes either the middle or the most significant digit. In this
   > git tag branch-0.3
   > git push upstream branch-0.3
   > git checkout -b r0.3
-  > git push 
-``` 
+  > git push upstream r0.3
+```
+
+Once the steps above are done, we need to make version changes to both `master` and `r0.3`:
+*  In `master`, create an issue and corresponding pull request to change the `pravegaVersion` in `gradle.properties` to `0.4.0-SNAPSHOT`. Note that we are bumping up the middle digit because, in our example, we are releasing `0.3.0`. If we were releasing say `1.0.0`, then we would change `pravegaVersion` to `1.1.0-SNAPSHOT`.
+* In `r0.3`, create an issue and corresponding pull request to change the `pravegaVersion` in `gradle.properties` to `0.3.0`. Once that change is merged, we need to tag the commit point in the same way we described for a bug-fix release. See instructions in the previous section.
+
+# Pushing a release candidate out
+
+## Step 1: Create a release on GitHub
+
+On the GitHub repository page, go to releases and create a new draft. On the draft:
+
+* Mark it as a "pre-release". 
+* Fill out the tag field and select the appropriate branch. Note that this is a release candidate, so the tag should look like `vX.Y.Z-rcA`
+
+## Step 2: Build the distribution
+
+Run the following commands, assuming for the sake of example that the branch we are working on is `r0.3`:
+
+```
+   > git checkout r0.3
+   > ./gradlew clean distribution
+```
+
+The files resulting from the build will be under `build/distributions`. For each one of the `.zip` and `.tgz` files in that directory, generate checksums (currently `md5`, `sha1`, and `sha256`). It is easy to do it with a simple bash script along the lines of:
+
+```
+#!/bin/bash
+
+for file in ./*.jar ; do md5 $file > $file.md5 ; done
+for file in ./*.jar ; do shasum -a 1 $file > $file.sha1 ; done
+for file in ./*.jar ; do shasum -a 256 $file > $file.sha256 ; done
+```
+
+*Note*: In the future, we might want to automate the generation of checksums via gradle.
+
+## Step 3: Upload the files to the pre-release draft
+
+In the pre-release draft on GitHub, upload all the files under `build/distributions`. Follow the instructions on the page, it is straightforward.
+
+## Step 4: Release notes
+
+Create a release notes text file containing the following:
+1. Some introductory text, highlighting the important changes going in the release.
+2. A full list of commits that you can get with the following command:
+```
+   > git log <commit-id-of-last-release>..<current-commit-id>
+```
+
+* `<commit-id-of-last-release>` depends on the kind of release you are doing. If it is bug-fix release, then we can use the tag of the last branch release. For new branches, we have been adding `branch-X.Y` tags at the branch point for convenience. 
+* `<current-commit-id>` is the commit point of the release candidate you are working on. If you have manually tagged the release candidate, then you can go ahead and use it in the log command above.
+
+Add the list to the release notes file and attach it the notes box in the release draft. See previous releases for an example of how to put together notes.
+
+## Step 5: Publishing
+
+Once this is all done, publish the release candidate by clicking on the button on the draft page. Once published, request the developers and community to validate the candidate.
 
