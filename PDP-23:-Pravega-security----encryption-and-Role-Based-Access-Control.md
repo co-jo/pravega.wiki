@@ -90,7 +90,34 @@ ClientFactory:
 
 In these APIs the Credentials class contains an API which decides which authenticator jar to use for these credentials.
 
-#### 6. Threat Modelling
+
+#### 6. Implementation changes
+##### 1. Controller
+###### a. grpc interface changes
+Most of the grpc calls return a delegation token along with the regular return structure.
+Each grpc handler function takes the following steps:
+1. It calls the `authenticateExecuteAndProcessResults` function.
+2. This function hands over the custom headers to appropriate auth handler through `PravegaAuthHandler`
+3. In case of successful authorization the actual function is called.
+4. A valid delegation token is created and handed over to the client along with the actual result of the API.
+5. Any failure in the authentication/authorization process leads to connection drop.
+
+###### b. REST interface changes
+1. In case of REST interface, it is expected that the same custom headers are sent through the http headers.
+
+###### c. Task engine changes
+1. Segment store task engine creates a single delegation token with wild-card permissions.
+2. This token is used for all the interactions with the segmentstore
+3. Any auth error is treated as a retryable exception.
+
+##### 2. Segmentstore
+###### a. PravegaRequestProcessor changes
+
+##### 3. Client implementation changes
+###### a. Handling of delegation token
+###### b. Auth related exception handling
+
+#### 7. Threat Modelling
 ##### 1. Application decomposition
 ###### a. External dependencies
 ###### b. Entry points
