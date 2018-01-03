@@ -113,11 +113,13 @@ Each GRPC handler function takes the following steps:
 
 ##### 2. SegmentStore
 ###### a. PravegaRequestProcessor changes
-
+       PravegaRequestProcessor validates each incoming request through a tokenVerifier.
+ In case of failure of token verification segmentstore returns a `AuthTokenCheckFailed` response and disconnects the connection.
 ##### 3. Client implementation changes
 ###### a. Handling of delegation token
+  Client retrieves delegation token from the recent interactions with the controller and uses it to interact with segmentstore.
 ###### b. Auth related exception handling
-
+Any Authentication failure from segmentstore is treated as a connection dropped. In most of the cases when connection dropped error client implementation retrieves the data from the controller before setting up a new connection with segmentstore. This interaction will refresh the token. In this way the client will have the latest token.
 #### 7. Threat Modelling
 ##### 1. Application decomposition
 ###### a. External dependencies
