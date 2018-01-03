@@ -41,7 +41,7 @@ Rationale:
 2. Tier-2 operations can happen completely out of sync with user interactions with Pravega. User context may not be available duing the delayed operations.
 
 #### 3. Authorization: 
-Pravega will implement a pluggable authorization model. The authorization kicks in only with interactions with the controller through grpc or REST. Once the request is authorized, controller generates a cookie. This cookie will be presented to  the segmentstore. Once the cookie is validated, segmentstore will assume that the interactions have already been approved by the controller. The authorizer model returns whether the user is authorized as well as a string which represents the user identity.
+Pravega will implement a pluggable authorization model. The authorization kicks in only with interactions with the controller through grpc or REST. Once the request is authorized, controller generates a token. This token will be presented to  the segmentstore. Once the token is validated, segmentstore will assume that the interactions have already been approved by the controller. The authorizer model returns whether the user is authorized as well as a string which represents the user identity.
 [[https://github.com/arvindkandhare/pravega/blob/pdp25-images/images/PDP25-PravegaAuth.jpg]]
 Advantages: This will mean that we do not have authorization happening twice, once with the controller and then with segmentstore. This will also take the authorization part away from the performance critical path. 
 
@@ -127,7 +127,7 @@ Each grpc handler function takes the following steps:
 ##### 2. List of threats and ranking of threats
 ###### a. List of threats
 ###### b. Categorization of threats
-###### c. Security controls : Authentication, Authorization, Cookie management, data input validation, error handling, logging, information auditing, cryptography, session management
+###### c. Security controls : Authentication, Authorization, token management, data input validation, error handling, logging, information auditing, cryptography, session management
 ##### 3. Countermeasures and mitigations
 #### 6. further reading
 ##### 1. Authorization with oauth2 and grpc
