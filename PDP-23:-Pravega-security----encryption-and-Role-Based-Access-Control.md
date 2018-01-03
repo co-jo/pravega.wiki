@@ -12,7 +12,7 @@ This document proposes an approach to implementing security for Pravega.
 ### 1. Encryption
 
 #### a. Encryption of data at rest (Tier-2)
-All the tier-2 used have mechanism using which encryption and access control can be enabled. For a secure deployment, Pravega should use these mechanisms. The configuration and credentials for doing this should be passed on to Pravega deployment in a secure manner.
+All the Tier-2 used have mechanisms for which encryption and access control can be enabled. For a secure deployment, Pravega should use these mechanisms. The configuration and credentials for doing this should be passed on to Pravega deployment in a secure manner.
 
 #### b. Encryption of data in flight (over network and in tier-1)
 [[https://github.com/arvindkandhare/pravega/blob/pdp25-images/images/PDP25-PravegaEncryption.jpg]]
@@ -23,9 +23,9 @@ All the tier-2 used have mechanism using which encryption and access control can
 #### c. Communication between different components need to be secured using the existing mechanisms provided with the components
 
 1. Communication between BK and ZK
-2. Communication between Pravega segmentstore and ZK
-3. Communication between Pravega controller and Pravega Segmentstore
-4. Communication between Pravega segmentstore and ZK
+2. Communication between Pravega SegmentStore and ZK
+3. Communication between Pravega controller and Pravega SegmentStore
+4. Communication between Pravega SegmentStore and ZK
 
 ### 2. Role based access control
 
@@ -38,33 +38,33 @@ The plan is to use option 2.
 
 Rationale: 
 1. The credential management of Pravega users and of tier-2 implementations can be completely different. In some combinations, it might not be possible at all to convert the user from one approach to another.
-2. Tier-2 operations can happen completely out of sync with user interactions with Pravega. User context may not be available duing the delayed operations.
+2. Tier-2 operations can happen completely out of sync with user interactions with Pravega. User context may not be available during the delayed operations.
 
 #### 3. Authorization: 
-Pravega will implement a pluggable authorization model. The authorization kicks in only with interactions with the controller through grpc or REST. Once the request is authorized, controller generates a token. This token will be presented to  the segmentstore. Once the token is validated, segmentstore will assume that the interactions have already been approved by the controller. The authorizer model returns whether the user is authorized as well as a string which represents the user identity.
+Pravega will implement a pluggable authorization model. The authorization kicks in only with interactions with the controller through GRPC or REST. Once the request is authorized, controller generates a token. This token will be presented to  the SegmentStore. Once the token is validated, SegmentStore will assume that the interactions have already been approved by the controller. The authorizer model returns whether the user is authorized as well as a string which represents the user identity.
 [[https://github.com/arvindkandhare/pravega/blob/pdp25-images/images/PDP25-PravegaAuth.jpg]]
 Advantages: This will mean that we do not have authorization happening twice, once with the controller and then with segmentstore. This will also take the authorization part away from the performance critical path. 
 
 ##### a. Token format
-Token is used to share authorization information between Pravega controller and segmentstore. The token follows the JWT (Jason Web Token) format closely.
+Token is used to share authorization information between Pravega controller and SegmentStore. The token follows the JWT (JSON Web Token) format closely.
 [[https://tools.ietf.org/html/rfc7519]]
-It is signed by a asymmetric key shared between controller and segmentstore. More details about how JWT tokens are signed can be found here: [[https://tools.ietf.org/html/rfc7515]]
-A token consists of the resource identifier. Segmentstore has the responsibility of validating the token. It also converts the token from controller primitives (stream/scope) to segmentstore primitives (segments).
-Segmentstore validates signature of this token, validates that the resouce id requested matches the one specified in the token, validates the lifetime of the token and if it matches, performs the given operation.
+It is signed by a asymmetric key shared between controller and SegmentStore. More details about how JWT tokens are signed can be found here: [[https://tools.ietf.org/html/rfc7515]].
+A token consists of the resource identifier. SegmentStore has the responsibility of validating the token. It also converts the token from controller primitives (stream/scope) to SegmentStore primitives (segments).
+SegmentStore validates signature of this token, validates that the resource id requested matches the one specified in the token, validates the lifetime of the token and if it matches, performs the given operation.
 
 ##### b. Token lifetime and revocation
 Tokens are short lived. Controller controls their lifetime using the 'exp' claim. [[https://tools.ietf.org/html/rfc7519#section-4.1.4]].
-The expiration time is checked before start of a given segmentstore operation. In case an expired token is observed, segmentstore returns appropriate error to the client. The client can interact with controller and receive a new token after controller reauthenticates it.
+The expiration time is checked before start of a given SegmentStore operation. In case an expired token is observed, SegmentStore returns appropriate error to the client. The client can interact with controller and receive a new token after controller reauthenticates it.
 
 #### 4. User access to Pravega resources (scopes, streams and reader groups)
-The default implementation of the authorization module, Controller manages mapping of resources to ids. The underlying authorizer implementation just returns a validated user identifier. Controller stores a table containing resource name, ACLs and user id securely. Controller will have APIs to add This table is also one of the resources. Using this entries can be made into the table.
+The default implementation of the authorization module, Controller manages mapping of resources to ids. The underlying authorizer implementation just returns a validated user identifier. Controller stores a table containing resource name, ACLs and user id securely. Controller will have APIs to add this table is also one of the resources. Using this entries can be made into the table.
 A stream inherits the RBAC behavior of the scope it belongs to. 
 If the behavior is exclusively specified for the stream, it has precedence over the inherited access control definition.
 The default implementation does not have the concept of group and group membership.
 
 #### 5. Interface changes
 ##### 1. Motivation and approach behind interface changes
-Pravega deployments and client implementations should be able to switch between secure and insecure version with very less/no changes. Pravega deployment should be possible with different combinations of encryption, authentication and authorization. Pravega should also support drop in authorization module where custom authorization can be implemented. Multiple such authorization/authentication schemes may co-exist in a single Pravega deployment.
+Pravega deployments and client implementations should be able to switch between secure and insecure version with very little/no changes. Pravega deployment should be possible with different combinations of encryption, authentication and authorization. Pravega should also support drop in authorization module where custom authorization can be implemented. Multiple such authorization/authentication schemes may co-exist in a single Pravega deployment.
 These changes are done with consideration to following points:
 ###### a. Ease of use
 ###### b. Ease of automation
@@ -80,22 +80,23 @@ Apart from "Pravega-OSS", other custom implementations of the authorizer interfa
 
 ##### 4. Client API changes
 Here is a list of unsecure client API and secure versions of these:
+
 StreamManager:
-    API without security: `public static StreamManager create(URI controller)`
-    Secure version of the API: `public static StreamManager create(URI controller, Credentials credentials, boolean isTlsEnabled, String tlsCertFile)`
+- API without security: `public static StreamManager create(URI controller)`
+- Secure version of the API: `public static StreamManager create(URI controller, Credentials credentials, boolean isTlsEnabled, String tlsCertFile)`
 
 ClientFactory:
-    API without security: `static ClientFactory withScope(String scope, URI controllerUri)` 
-    Secure version of the API:`static ClientFactory withScope(String scope, URI controllerUri, Credentials creds, boolean enableTls, String tlsCertFile)` 
+- API without security: `static ClientFactory withScope(String scope, URI controllerUri)` 
+- Secure version of the API:`static ClientFactory withScope(String scope, URI controllerUri, Credentials creds, boolean enableTls, String tlsCertFile)` 
 
-In these APIs the Credentials class contains an API which decides which authenticator jar to use for these credentials.
+In these APIs the Credentials class contains an API which decides which authenticator JAR to use for these credentials.
 
 
 #### 6. Implementation changes
 ##### 1. Controller
-###### a. grpc interface changes
-Most of the grpc calls return a delegation token along with the regular return structure.
-Each grpc handler function takes the following steps:
+###### a. GRPC interface changes
+Most of the GRPC calls return a delegation token along with the regular return structure.
+Each GRPC handler function takes the following steps:
 1. It calls the `authenticateExecuteAndProcessResults` function.
 2. This function hands over the custom headers to appropriate auth handler through `PravegaAuthHandler`
 3. In case of successful authorization the actual function is called.
@@ -106,11 +107,11 @@ Each grpc handler function takes the following steps:
 1. In case of REST interface, it is expected that the same custom headers are sent through the http headers.
 
 ###### c. Task engine changes
-1. Segment store task engine creates a single delegation token with wild-card permissions.
-2. This token is used for all the interactions with the segmentstore
+1. SegmentStore task engine creates a single delegation token with wild-card permissions.
+2. This token is used for all the interactions with the SegmentStore
 3. Any auth error is treated as a retryable exception.
 
-##### 2. Segmentstore
+##### 2. SegmentStore
 ###### a. PravegaRequestProcessor changes
 
 ##### 3. Client implementation changes
