@@ -48,7 +48,7 @@ Advantages: This will mean that we do not have authorization happening twice, on
 ##### a. Token format
 Token is used to share authorization information between Pravega controller and SegmentStore. The token follows the JWT (JSON Web Token) format closely.
 [[https://tools.ietf.org/html/rfc7519]]
-It is signed by a asymmetric key shared between controller and SegmentStore. More details about how JWT tokens are signed can be found here: [[https://tools.ietf.org/html/rfc7515]].
+It is signed by a symmetric key shared between controller and SegmentStore. More details about how JWT tokens are signed can be found here: [[https://tools.ietf.org/html/rfc7515]].
 A token consists of the resource identifier. SegmentStore has the responsibility of validating the token. It also converts the token from controller primitives (stream/scope) to SegmentStore primitives (segments).
 SegmentStore validates signature of this token, validates that the resource id requested matches the one specified in the token, validates the lifetime of the token and if it matches, performs the given operation.
 
