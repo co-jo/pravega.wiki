@@ -129,7 +129,7 @@ Here are the steps involved in implementing a custom auth handler:
 1. Implement the following interface from Pravega client in a custom jar. The implementations are loaded from the classpath using `ServiceLoader` (https://docs.oracle.com/javase/7/docs/api/java/util/ServiceLoader.html)
 Pravega controller also has one default implementation of implements this interface: `PravegaDefaultAuthHandler`.
 
-`public interface PravegaAuthHandler {
+public interface PravegaAuthHandler {
     enum  PravegaAccessControlEnum {
         NONE,
         READ,
@@ -167,7 +167,8 @@ Pravega controller also has one default implementation of implements this interf
      * 
      * @param serverConfig The server configuration.
      */
-    void setServerConfig(Object serverConfig);`
+    void setServerConfig(Object serverConfig);
+
 2. These binaries are placed in `CLASSPATH` for Pravega controller.
 
 3. Create an implementation of `PravegaCredentials` interface:  A client selects its auth handler by setting a grpc header with a name "method" the value should match the name of the default implementation. This is done by implementing `PravegaCredentials` interface and passing it to client calls.
