@@ -113,9 +113,8 @@ Each GRPC handler function takes the following steps:
 3. Any auth error is treated as a retryable exception.
 
 ##### 2. SegmentStore
-###### a. PravegaRequestProcessor changes
-       PravegaRequestProcessor validates each incoming request through a tokenVerifier.
- In case of failure of token verification segmentstore returns a `AuthTokenCheckFailed` response and disconnects the connection.
+###### a. PravegaRequestProcessor changes:
+PravegaRequestProcessor validates each incoming request through a tokenVerifier. In case of failure of token verification segmentstore returns a `AuthTokenCheckFailed` response and disconnects the connection.
 ##### 3. Client implementation changes
 ###### a. Handling of delegation token
   Client retrieves delegation token from the recent interactions with the controller and uses it to interact with segmentstore.
@@ -129,7 +128,15 @@ Here are the steps involved in implementing a custom auth handler:
 1. Implement the following interface from Pravega client in a custom jar. The implementations are loaded from the classpath using `ServiceLoader` (https://docs.oracle.com/javase/7/docs/api/java/util/ServiceLoader.html)
 Pravega controller also has one default implementation of implements this interface: `PravegaDefaultAuthHandler`.
 
+```
 
+public interface PravegaAuthHandler {
+
+    enum  PravegaAccessControlEnum {
+        NONE,
+        READ,
+        READ_UPDATE
+    }
 
     /**
      * Returns name of the handler. Only the first implementation with a unique name will be loaded.
@@ -150,7 +157,7 @@ Pravega controller also has one default implementation of implements this interf
      * Authorizes the access to a given resources. Pravega controller passes the HTTP headers associated with the call.
      * The implementations of this interface should return the maximum level of authorization possible for the user represented
      * by the headers.
-     * 
+     *
      * @param resource the resource that needs to be accessed.
      * @param headers the context for authorization.
      * @return The level of authorization. Throws exception if not authorized.
@@ -159,10 +166,12 @@ Pravega controller also has one default implementation of implements this interf
 
     /**
      * Sets the configuration. If the auth handler needs to access the server configuration, it can be accessed though this var.
-     * 
+     *
      * @param serverConfig The server configuration.
      */
     void setServerConfig(Object serverConfig);
+
+```
 
 2. These binaries are placed in `CLASSPATH` for Pravega controller.
 
