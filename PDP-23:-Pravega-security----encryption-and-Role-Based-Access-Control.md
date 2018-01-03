@@ -127,7 +127,8 @@ These jars are deployed with controller. Rest of the flow remains the same.
 
 Here are the steps involved in implementing a custom auth handler:
 1. Implement the following interface from Pravega client in a custom jar.
-`package io.pravega.client.auth;
+`
+package io.pravega.client.auth;
 
 import java.util.Map;
 
@@ -181,7 +182,8 @@ public interface PravegaAuthHandler {
      * @param serverConfig The server configuration.
      */
     void setServerConfig(Object serverConfig);
-}`
+}
+`
 
 #### 8. Threat Modelling
 ##### 1. Application decomposition
