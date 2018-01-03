@@ -66,10 +66,11 @@ The default implementation does not have the concept of group and group membersh
 ##### 1. Motivation and approach behind interface changes
 Pravega deployments and client implementations should be able to switch between secure and insecure version with very little/no changes. Pravega deployment should be possible with different combinations of encryption, authentication and authorization. Pravega should also support drop in authorization module where custom authorization can be implemented. Multiple such authorization/authentication schemes may co-exist in a single Pravega deployment.
 These changes are done with consideration to following points:
-###### a. Ease of use
-###### b. Ease of automation
-###### c. Same approach for insecure and secure API
-###### d. Logical switch between insecure and secure version of API
+
+a. Ease of use
+b. Ease of automation
+c. Same approach for insecure and secure API
+d. Logical switch between insecure and secure version of API
 
 ##### 2. Configuration changes
 Pravega controller has new configurations which tell it to use encryption and authorization. Each authorization implementation is represented by a unique name. Default Pravega implementation will be known as "Pravega-OSS".
