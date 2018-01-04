@@ -7,6 +7,8 @@
 
 [Code style](#codestyle)
 
+[Javadoc](#javadoc)
+
 [Threading](#threading)
 
 [Logging](#logging)
@@ -172,6 +174,105 @@ Please refer to [our checkstyle rules](https://github.com/emccode/pravega/blob/m
     - Enforce Javadoc on every public method of every protected/public class (currently disabled because there's lots of places where this is missing).
 - No fallthrough in switch statement. (IE: each case should end with break;)
 - No newlines between the keyword 'new' and name of the class being instantiated.
+
+<a name="javadoc"/>
+
+# Javadoc Guidelines
+The base for these is the [Oracle JavaDoc Conventions](http://www.oracle.com/technetwork/articles/java/index-137868.html). The items below supersede that document.
+
+JavaDoc scopes (from highest to lowest):
+- **Scope 1.** All client-visible APIs (contracts and classes we expect the users to consume in order to make use of Pravega) and all publicly visible code in `common` (which we treat as stuff we'd like to have in the JRE but is not there).
+- **Scope 2.** Inter-application contracts and APIs (i.e., SegmentStore contracts used by Client or Controller and Controller contracts used by SegmentStore or Client).
+- **Scope 3.** Intra-application contracts used by various components in that application that are not exposed outside.
+- **Scope 4.** Individual components and types (classes, interfaces and enums) within an application. This includes "package-private" types, public nested types, as well as any non-private method, field or constructor.
+- **Scope 5.** Non-public nested types and private methods. Essentially everything else.
+
+Refer to the scopes above for each type of JavaDoc listed below. Please note that these are minimum requirements - it is always encouraged to be more detailed with JavaDoc for a particular type of component.
+
+- **Types** (**Classes**, **Interfaces** and **Enums**)
+    - Scopes 1-4 types should have a description explaining the purpose of the type.
+    - Scope 1 Classes: should include a small code example of how to use.
+    - Scope 1-4 enums should have a description on each enum value explaining its meaning.
+    - Required for Scopes 1-4. Recommended for Scope 5.
+- **Constructor**
+    - Default text for a constructor should be `Creates a new instance of the <class-name> class.`. If the constructor does something unusual, it should be described here.
+    - Required for Scopes 1-4.
+- **Methods**
+    - Should include descriptive text (not just reiterating method name). Level 1 requires sample usage, where appropriate.
+    - `@params` tag for every argument and generic type
+    - `@throws` tag for every checked exception. Runtime exceptions are not required, however if those exceptions are used in an unusual way, it is highly recommended documenting that here.
+        - If declaring a common exception (i.e., `@throws StreamingException`, then list possible sub-exceptions under this tag and under what conditions they arise).
+        - If the method returns a type extending from `Future` (i.e., executes asynchronously), do not include exceptions that the returned future can be failed with (see below how to document this). Only include exceptions that are thrown synchronously.
+    - `@returns` tag required for all non-getter methods.
+        - If the method returns a type extending from `Future` list all possible exceptions the returned future may fail here. Do not include them in the `@throws` tag.
+    - If a method overrides a method from a super class or interface it is not necessary to add Javadoc to it as long as it has the `@Override` annotation.
+    - Required for Scopes 1-4. Recommended for Scope 5.
+
+Other miscellaneous things of importance:
+- In addition, any check imposed by checkstyle or the Javadoc Compiler that results in a warning or error should be fixed rather than suppressed. 
+- For Lombok auto-generated getters and setters (done via `@Data`, `@Getter` or `@Setter` annotations) the Javadoc should be set on the field itself. There is no need to add the `@return` or `@param` docs as they will be auto-generated.
+
+## Example:
+This example is for Javadoc illustration purposes only; the methods have been left empty on purpose and no guarantees are made as to the correctness of the code or the design of the class.
+```
+/**
+ * Represents an asynchronous processor for general items.
+ *
+ * @param <ItemT> Type of items to process.
+ */
+public class ItemProcessor<ItemT> implements AutoCloseable {
+    /**
+     * Defines how many items we can have in the queue at any given time.
+     */
+    public static final int MAX_QUEUE_SIZE = 1000;
+    private final Queue<ItemT> queue;
+    private final Executor executor;
+    private final Consumer<ItemT> itemProcessor;
+
+    /**
+     * Creates a new instance of the ItemProcessor class.
+     *
+     * @param itemProcessor A Consumer that will be invoked on each item to process.
+     * @param executor      An Executor to use for background operations.
+     */
+    public ItemProcessor(Consumer<ItemT> itemProcessor, Executor executor) {
+    }
+
+    @Override
+    public void close() {
+    }
+
+    /**
+     * Gets a value indicating the number of items in the queue.
+     */
+    public int getQueueSize() {
+    }
+
+    /**
+     * Queues the given item for processing.
+     *
+     * @param item    The item to process.
+     * @param timeout A timeout for the operation. The item will not be processed if the timeout elapsed prior to this 
+     *                timeout expiring.
+     * @return A CompletableFuture that, when completed, will indicate the item has been processed. If an exception occurred,
+     * it will be completed with the causing exception. Notable exceptions:
+     * * {@link java.util.concurrent.TimeoutException} If the given timeout expired prior to processing the item.
+     * * {@link io.pravega.common.ObjectClosedException} If this instance of ItemProcessor has been closed prior to processing
+     * the item.
+     */
+    public CompletableFuture<Void> process(ItemT item, Duration timeout) {
+    }
+
+    private void executeNextItem() {
+    }
+    
+    private class QueueItem{
+        QueueItem(ItemT item, CompletableFuture<Void> result){
+        }
+        private final ItemT item;
+        private final CompletableFuture<Void> result;
+    }
+}
 
 <a name="threading"/>
 
