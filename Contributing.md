@@ -180,25 +180,25 @@ Please refer to [our checkstyle rules](https://github.com/emccode/pravega/blob/m
 # Javadoc Guidelines
 The base for these is the [Oracle JavaDoc Conventions](http://www.oracle.com/technetwork/articles/java/index-137868.html). The items below supersede that document.
 
-JavaDoc scopes (from highest to lowest):
+Javadoc scopes (from highest to lowest):
 - **Scope 1.** All client-visible APIs (contracts and classes we expect the users to consume in order to make use of Pravega) and all publicly visible code in `common` (which we treat as stuff we'd like to have in the JRE but is not there).
 - **Scope 2.** Inter-application contracts and APIs (i.e., SegmentStore contracts used by Client or Controller and Controller contracts used by SegmentStore or Client).
 - **Scope 3.** Intra-application contracts used by various components in that application that are not exposed outside.
 - **Scope 4.** Individual components and types (classes, interfaces and enums) within an application. This includes "package-private" types, public nested types, as well as any non-private method, field or constructor.
 - **Scope 5.** Non-public nested types and private methods. Essentially everything else.
 
-Refer to the scopes above for each type of JavaDoc listed below. Please note that these are minimum requirements - it is always encouraged to be more detailed with JavaDoc for a particular type of component.
+Refer to the scopes above for each type of Javadoc listed below. Please note that these are minimum requirements - it is always encouraged to be more detailed with Javadoc for a particular type of component.
 
 - **Types** (**Classes**, **Interfaces** and **Enums**)
     - Scopes 1-4 types should have a description explaining the purpose of the type.
     - Scope 1 Classes: should include a small code example of how to use.
     - Scope 1-4 enums should have a description on each enum value explaining its meaning.
-    - Required for Scopes 1-4. Recommended for Scope 5.
+    - Javadoc required for Scopes 1-4 and recommended for Scope 5.
 - **Constructor**
     - Default text for a constructor should be `Creates a new instance of the <class-name> class.`. If the constructor does something unusual, it should be described here.
-    - Required for Scopes 1-4.
+    - Javadoc required for Scopes 1-4.
 - **Methods**
-    - Should include descriptive text (not just reiterating method name). Level 1 requires sample usage, where appropriate.
+    - Should include descriptive text (not just reiterating method name). Scope 1 requires sample usage, where appropriate.
     - `@params` tag for every argument and generic type
     - `@throws` tag for every checked exception. Runtime exceptions are not required, however if those exceptions are used in an unusual way, it is highly recommended documenting that here.
         - If declaring a common exception (i.e., `@throws StreamingException`, then list possible sub-exceptions under this tag and under what conditions they arise).
@@ -206,7 +206,7 @@ Refer to the scopes above for each type of JavaDoc listed below. Please note tha
     - `@returns` tag required for all non-getter methods.
         - If the method returns a type extending from `Future` list all possible exceptions the returned future may fail here. Do not include them in the `@throws` tag.
     - If a method overrides a method from a super class or interface it is not necessary to add Javadoc to it as long as it has the `@Override` annotation.
-    - Required for Scopes 1-4. Recommended for Scope 5.
+    - Javadoc required for Scopes 1-4 and recommended for Scope 5.
 
 Other miscellaneous things of importance:
 - In addition, any check imposed by checkstyle or the Javadoc Compiler that results in a warning or error should be fixed rather than suppressed. 
@@ -228,6 +228,12 @@ public class ItemProcessor<ItemT> implements AutoCloseable {
     private final Queue<ItemT> queue;
     private final Executor executor;
     private final Consumer<ItemT> itemProcessor;
+
+    /**
+     * Keeps track of how many items have been completed since the creation of this ItemProcessor.
+     */
+    @Getter
+    private int completedItemCount;
 
     /**
      * Creates a new instance of the ItemProcessor class.
@@ -273,7 +279,6 @@ public class ItemProcessor<ItemT> implements AutoCloseable {
         private final CompletableFuture<Void> result;
     }
 }
-
 <a name="threading"/>
 
 # Threading
