@@ -179,7 +179,7 @@ public interface PravegaAuthHandler {
 
 2. These binaries are placed in `CLASSPATH` for Pravega controller.
 
-3. Create an implementation of `PravegaCredentials` interface:  A client selects its auth handler by setting a grpc header with a name "method" the value should match the name of the default implementation. This is done by implementing `PravegaCredentials` interface and passing it to client calls.
+3. Create an implementation of `PravegaCredentials` interface:  A client selects its auth handler by setting a grpc header with a name "method" the value should match the name of the custom implementation. This is done by implementing `PravegaCredentials` interface and passing it to client calls.
 
 #### 8. Threat Modelling
 ##### 1. Application decomposition
