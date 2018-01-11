@@ -22,7 +22,7 @@ All the Tier-2 used have mechanisms for which encryption and access control can 
 
 #### c. Encryption of data at rest in tier-1
 1. Tier-1 based on Apache Bookkeeper stores data on disks. This is a temporary storage and it is removed from bookkeeper storage once the data is moved to tier-1.
-2. Pravega segmentstore uses rockdb for local cache on each node. This cache is configured to spill over to disk. This data is also not encrypted. Pravega segmentstore cleans up this directory on clean exit.
+2. Pravega segmentstore uses rocksdb for local cache on each node. This cache is configured to spill over to disk. This data is also not encrypted. Pravega segmentstore cleans up this directory on clean exit.
 
 #### d. Communication between different components need to be secured using the existing mechanisms provided with the components
 
