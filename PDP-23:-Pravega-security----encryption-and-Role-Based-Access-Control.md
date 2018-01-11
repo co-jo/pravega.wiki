@@ -77,11 +77,11 @@ c. Same approach for insecure and secure API
 d. Logical switch between insecure and secure version of API
 
 ##### 2. Configuration changes
-Pravega controller has new configurations which tell it to use encryption and authorization. Each authorization implementation is represented by a unique name. Default Pravega implementation will be known as "Pravega-OSS".
+Pravega controller has new configurations which tell it to use encryption and authorization. Each authorization implementation is represented by a unique name. Default Pravega implementation will be known as "Pravega-Default".
 Path to x.509 certificate and its private key will also be part of the newly added configuration.
 
 ##### 3. Pluggable authorization/authentication
-Apart from "Pravega-OSS", other custom implementations of the authorizer interface can exist. Pravega will pick up jars containing other custom implementations of the authorization class from a path mentioned in the configuration.
+Apart from "Pravega-Default", other custom implementations of the authorizer interface can exist. Pravega will pick up jars containing other custom implementations of the authorization class from a path mentioned in the configuration.
 
 ##### 4. Client API changes
 Here is a list of unsecure client API and secure versions of these:
