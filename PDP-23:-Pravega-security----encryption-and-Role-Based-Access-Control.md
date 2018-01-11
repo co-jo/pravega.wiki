@@ -86,18 +86,69 @@ Path to x.509 certificate and its private key will also be part of the newly add
 Apart from "Pravega-Default", other custom implementations of the authorizer interface can exist. Pravega will pick up jars containing other custom implementations of the authorization class from a path mentioned in the configuration.
 
 ##### 4. Client API changes
-Here is a list of unsecure client API and secure versions of these:
+Parameters related to encryption and authorization/authentication that are sent to the client are encapsulated in a `PravegaClientConfig` object.
 
-StreamManager:
-- API without security: `public static StreamManager create(URI controller)`
-- Secure version of the API: `public static StreamManager create(URI controller, Credentials credentials, boolean isTlsEnabled, String tlsCertFile)`
+```
+public class PravegaClientConfig {
+    /** controllerURI The controller rpc URI. This can be of 2 types
+     1. tcp://ip1:port1,ip2:port2,...
+        This is used if the controller endpoints are static and can be directly accessed.
+     2. pravega://ip1:port1,ip2:port2,...
+        This is used to autodiscovery the controller endpoints from an initial controller list.
+    */
+    private final URI controllerURI;
+    /**
+     * Flag to enable TLS. TODO: This can be read from the URL.
+     */
+    private final boolean enableTls;
+    /**
+     * Credentials to be passed on to the Pravega controller for authentication and authorization.
+     */
+    private final PravegaCredentials credentials;
+    /**
+     * Path to an optional truststore. If this is null or empty, the default JVM trust store is used.
+     */
+    private final String pravegaTrustStore;
+}
+```
 
-ClientFactory:
-- API without security: `static ClientFactory withScope(String scope, URI controllerUri)` 
-- Secure version of the API:`static ClientFactory withScope(String scope, URI controllerUri, Credentials creds, boolean enableTls, String tlsCertFile)` 
+Client API are updated to accept this object as parameter. Here is an updated list of client APIs:
 
-In these APIs the Credentials class contains an API which decides which authenticator JAR to use for these credentials.
+1. ClientFactory::withScope
+```
+ /**
+     * Creates a new instance of Client Factory.
+     *
+     * @param scope The scope string.
+     * @param config Configuration for the client.
+     * @return Instance of ClientFactory implementation.
+     */
+    static ClientFactory withScope(String scope, PravegaClientConfig config) 
+```
 
+2. StreamManager::create
+
+```
+/**
+     * Creates a new instance of StreamManager.
+     *
+     * @param clientConfig Configuration for the client connection to Pravega.
+     * @return Instance of Stream Manager implementation.
+     */
+    public static StreamManager create(PravegaClientConfig clientConfig) 
+  ```      
+3. ReaderGroupManager::withScope
+
+```
+/**
+     * Creates a new instance of ReaderGroupManager.
+     *
+     * @param scope The Scope string.
+     * @param clientConfig Configuration for the client.
+     * @return Instance of Stream Manager implementation.
+     */
+    public static ReaderGroupManager withScope(String scope, PravegaClientConfig clientConfig) 
+```
 
 #### 6. Implementation changes
 ##### 1. Controller
