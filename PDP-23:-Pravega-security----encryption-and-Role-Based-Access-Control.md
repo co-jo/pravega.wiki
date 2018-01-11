@@ -56,7 +56,9 @@ It is signed by a symmetric key shared between controller and SegmentStore. More
 A token consists of the resource identifier. SegmentStore has the responsibility of validating the token. It also converts the token from controller primitives (stream/scope) to SegmentStore primitives (segments).
 SegmentStore validates signature of this token, validates that the resource id requested matches the one specified in the token, validates the lifetime of the token and if it matches, performs the given operation.
 
-##### b. Token lifetime and revocation
+##### b. Why JWT
+Jason Web Token format and implementation gives an efficient way of signing and encrypting claim based tokens. This is a widely used format and has advanced features in-built like token expiry etc which will be useful in the context of Pravega. Please refer to JWT specs for more details.
+##### c. Token lifetime and revocation
 Tokens are short lived. Controller controls their lifetime using the 'exp' claim. [[https://tools.ietf.org/html/rfc7519#section-4.1.4]].
 The expiration time is checked before start of a given SegmentStore operation. In case an expired token is observed, SegmentStore returns appropriate error to the client. The client can interact with controller and receive a new token after controller reauthenticates it.
 
