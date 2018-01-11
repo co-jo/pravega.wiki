@@ -183,7 +183,18 @@ public interface PravegaAuthHandler {
 
 3. Create an implementation of `PravegaCredentials` interface:  A client selects its auth handler by setting a grpc header with a name "method" the value should match the name of the custom implementation. This is done by implementing `PravegaCredentials` interface and passing it to client calls.
 
-#### 8. Threat Modelling
+#### 8. Administrator guide to deploy Pravega in a secure manner
+##### 1. Deploying Dependent components in a secure manner
+ All the external components should be deployed securely. These components will include Apache Bookkeeper, Apache Zookeeper, HDFS (or other options for Tier-2). Refer to individual components deployment guide for this.
+##### 2. Creating server auth certificates:
+ Server auth certificates are created for nodes on which Pravega Segmentstore and controller are installed
+Use certificate generation scripts delivered with Pravega to achieve this.
+##### 3. Configure Pravega Segmentstore and controller with security settings
+ Refer to configuration guide for the settings that needs to be applied.
+##### 4. Install the public certificate used to sign the server certs on client nodes.
+This can be either installed to a custom trust store OR the default trust store. In case a custom trust store is used, it should be mentioned in the `PravegaClientConfig` object passed on to the client.
+
+#### 9. Threat Modelling
 ##### 1. Application decomposition
 ###### a. External dependencies
 ###### b. Entry points
