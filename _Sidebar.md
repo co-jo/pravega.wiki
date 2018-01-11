@@ -9,3 +9,4 @@
     * [PDP-24: Rolling transactions](https://github.com/pravega/pravega/wiki/PDP-24:-Rolling-Transaction)
     * [PDP-25: Read-Only Segment Store](https://github.com/pravega/pravega/wiki/PDP-25:-Read-only-SegmentStore)
     * [PDP-26: Ingestion Watermarks](https://github.com/pravega/pravega/wiki/PDP-26:-Ingestion-Watermarks)
+    * [PDP-27: Admin Tools](https://github.com/pravega/pravega/wiki/PDP-27:-Admin-Tools)
