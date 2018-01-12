@@ -29,7 +29,13 @@ SegmentStore:
 ## Command Syntax and Sample commands
 Every command inside the Shell should follow this syntax:
 `<component> <command> <args>`
+Where:
+- `<component>` is the main target of the command (i.e., `bookkeeper`, `container`, `controller`)
+- `<command>` is the actual target-specific command to execute
+- `<args>` is a space-separated list of arguments that can be passed to the command. TBD whether this will be a `key=value` list or something else.
 
+
+Sample commands (actual list TBD later based on needs):
 - `config <key1=value1> ...` - sets or updates the configuration to use for subsequent commands. 
     - Key here refers to the keys in the config file (i.e. `pravegaservice.listeningPort`) so essentially this would be in lieu of an actual config file. 
     - Most of the uses for this would be to set the ZK address so that subsequent commands can connect appropriately.
