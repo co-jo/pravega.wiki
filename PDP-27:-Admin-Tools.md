@@ -57,6 +57,14 @@ Sample commands (actual list TBD later based on needs):
 (TBD)
 Container fixing
 - Replacing an Operation or DataFrame in an append-only log
+    - This can be done by creating a secondary BookKeeperLog for a container log. Call it "Correction Log".
+    - Write the overridden operations into this log using the exact sequence number as the one in the original log
+    - For overridden DataFrames, create a new operation which clearly indicates the DataFrame address to override; the payload of this operation will be the new contents.
+    - Update the recovery algorithm to load up the contents of this "Correction Log" and use the data in it when reading from the main log during recovery (if an operation or Frame appears twice, use the one from the "Correction Log")
+    - Update the truncation algorithm to truncate both logs when needed. Optionally delete the "Correction Log" if it is empty.
 
 BookKeeper
 - Cleaning up orphan ledgers
+    - Get a list of all Ledgers from `BookKeeperAdmin.listLedgers` (A)
+    - Get a list of all used ledgers from all BookKeeperLog metadata (B)
+    - Delete all ledgers in A - B, making sure that we don't delete ledgers that have just been created but not yet added to the metadata. 
