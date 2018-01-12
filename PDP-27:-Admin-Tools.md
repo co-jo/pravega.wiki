@@ -54,3 +54,9 @@ Sample commands (actual list TBD later based on needs):
 - `container add-op <after-seq-no> <TBD>`: insert an operation immediately after the operation with existing SeqNo.
 
 ## Details
+(TBD)
+Container fixing
+- Replacing an Operation or DataFrame in an append-only log
+
+BookKeeper
+- Cleaning up orphan ledgers
