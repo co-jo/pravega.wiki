@@ -274,7 +274,7 @@ This can be either installed to a custom trust store OR the default trust store.
 ###### b. Categorization of threats
 ###### c. Security controls : Authentication, Authorization, token management, data input validation, error handling, logging, information auditing, cryptography, session management
 ##### 3. Countermeasures and mitigations
-#### 6. further reading
+#### 10. further reading
 ##### 1. Authorization with oauth2 and grpc
 https://grpc.io/docs/guides/auth.html#authenticate-with-google-using-an-oauth2-token
 ##### 2. Application threat modelling
