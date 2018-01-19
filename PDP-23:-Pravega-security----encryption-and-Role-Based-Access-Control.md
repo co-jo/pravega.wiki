@@ -28,10 +28,25 @@ Adding encryption to both these components will be costly as they are on the hig
  
 #### d. Communication between different components need to be secured using the existing mechanisms provided with the components
 
-1. Communication between BK and ZK
-2. Communication between Pravega SegmentStore and ZK
-3. Communication between Pravega controller and Pravega SegmentStore
-4. Communication between Pravega SegmentStore and ZK
+
+1. Communication between Pravega SegmentStore/Controller and ZK
+Here are more details about how ZK can be deployed securely.
+https://cwiki.apache.org/confluence/display/ZOOKEEPER/ZooKeeper+SSL+User+Guide
+and this page describes how ZK can be deployed with authorization enabled:
+https://cwiki.apache.org/confluence/display/ZOOKEEPER/ZooKeeper+and+SASL
+The parameters to connect to ZK is sent through configuration class `ServiceConfig` in case of Pravega segmentstore. It is sent through `ZkClientConfig` in case of Pravega Controller. These classes should take necessary parameters for secure deployment. 
+ 
+2. Communication between Pravega controller and Pravega segmentstore
+ Please refer to the next section for more details on how encryption, authorization and authentication is enabled for the communication between Pravega Controller and Pravega Segmentstore.
+
+3. Communication between Pravega SegmentStore and BK
+Here is a link to how BK is deployed securely.
+   https://bookkeeper.apache.org/docs/4.5.0/security/overview/
+BookKeeper can be deployed either in a secure OR insecure manner. The deployment can also support mix of authenticated, unauthenticated, encrypted and non-encrypted approaches. Pravega should support BookKeeper deployment in each of these combinations. From Pravega side it means configuring Pravega client with all the possible parameters supporting this. These parameters are passed to Pravega segmentstore deployment through 
+the configuration class `BookKeeperConfig`. This class should support new configurations to support secure communication between segment store and BK.
+
+4. Communication between BK and ZK
+   BookKeeper supports secure communications through ZK. Pravega does not proscribe a single way of deploying BK and BK. The deployments should ensure that these components are deployed securely and the communication between them is secure.
 
 ### 2. Role based access control
 
