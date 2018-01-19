@@ -185,7 +185,7 @@ These jars are deployed with controller. Rest of the flow remains the same.
 
 Here are the steps involved in implementing a custom auth handler:
 1. Implement the following interface from Pravega client in a custom jar. The implementations are loaded from the classpath using `ServiceLoader` (https://docs.oracle.com/javase/7/docs/api/java/util/ServiceLoader.html)
-Pravega controller also has one default implementation of implements this interface: `PravegaDefaultAuthHandler`.
+Pravega controller also has one default implementation of implements this interface: `PasswordAuthHandler`.
 
 ```
 
