@@ -16,7 +16,7 @@ All the Tier-2 used have mechanisms for which encryption and access control can 
 
 #### b. Encryption of data in flight (over network and in tier-1)
 [[https://github.com/arvindkandhare/pravega/blob/pdp25-images/images/PDP25-PravegaEncryption.jpg]]
-1. All the nodes should authenticate to each other using X.509 certificates. A sample self singed root cert will be provided along with Pravega package. Pravega also will share scripts using which server authentication certificates can be created for Pravega nodes using this root certificate. Deployers are expected to use a valid root cert from a CA instead of this self signed certificate in production deployment.
+1. All the nodes should authenticate to each other using X.509 certificates. A sample self singed root cert will be provided along with Pravega package. Pravega also will share scripts using which server authentication certificates can be created for Pravega nodes using this root certificate. Deployers are expected to create their own cert instead of this sample certificate in a production deployment.
 
 2. Traffic between the nodes should be encrypted using SSL/TLS
 
