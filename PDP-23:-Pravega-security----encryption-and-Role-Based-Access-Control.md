@@ -167,7 +167,10 @@ Client API are updated to accept this object as parameter. Here is an updated li
      */
     public static ReaderGroupManager withScope(String scope, PravegaClientConfig clientConfig) 
 ```
-
+###### 4.1 Rationale for client API changes
+Pravega client uses configuration objects for configuration of different aspects of Pravega client. e.g. `ReaderConfig`, `SynchronizerConfig`.
+With security related changes, we introduce one more configuration object: `PravegaClientConfig`. This represents the parameters which are constant throughout the life time of the `ClientFactory` object. For a single client factory, the controller URL and the approach to security stays for the life time of the object. Because of this, these parameters are passed through static creator methods for `ClientFactory`: `withScope`. The option of adding these to reader/writer config objects is rejected.
+   
 #### 6. Implementation changes
 ##### 1. Controller
 ###### a. GRPC interface changes
