@@ -51,3 +51,10 @@ Here are some of the interfaces that we need to implement the `Storage` interfac
 Currently Pravega already has one implementation of storage ledger in `BookkeeperLog.java`. This is more geared towards the durable log implementation and does not have a good amount of behavior as expected from storage interface.
 
 Open Question: Shall we improve the existing `BookkeeperLog` to implement a generic storage OR implement a different storage ledger for tier-2 purpose.
+
+Update: It was decided that we will have separate implementations for bookkeeper based tier-1 and tier-2. This is mainly because the expectations and behavior of tier-1 and tier-2 are different.
+
+## Ownership of StorageLedgers and impact of ReadOnlySegmentStore
+
+In case ownership of the StorageLedger changes before the owner closes it successfully, it is possible that LAC may not be updated to the latest one. Because of this, data may not be visible to the current owner immediately. Pravega uses tier-2 to store segment states as well. This needs to be updated as well as immediately visible for correct representation of the segment state.
+To overcome this shortcoming, `openRead` and `openWrite` both need to fence and own the ledger completely. Readonly as well as read-write access needs to explicitly own the ledger.
