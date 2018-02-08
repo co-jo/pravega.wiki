@@ -82,7 +82,10 @@ Problems:
 
 ## Client changes:
 1. Client uses `Segment` object which has segment represented as `String scope, String stream, Integer segmentNumber`. This should change to `String scope, String stream, String segmentId` to support segment name of type `segmentNumber.#TxnId`
+
+## Potentially inefficient scenarios and how we deal with them
+TBD
  
-### Discarded alternatives
+## Discarded alternatives
 1. Always make transaction segments top level segments upon commit
 2. Rename transaction segments in segment store to elevate them to top level segments. 
