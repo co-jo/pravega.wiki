@@ -39,41 +39,33 @@ We can also have a **`getVersion`** api which lets the client know of the latest
 The protobuf serialization takes care of forward and backward compatibility. At the protobuf level, we can add new fields and never reuse a field number to ensure our backward and forward compatibility across revisions are taken care of. For different versions, when we need to significantly change the message format for request or response, we will compose messages such that we carry both older and newer versions.
 
 For example:
-
+```
 message MyMessage {
-
  MyMessageV1 mv1;
-
  MyMessageV2 mv2;
-
 }
-
+```
 We will also ensure that we never remove/replace APIs to keep our service backward compatible.
 
 The two interesting cases that we need to describe in detail are 1) new RPC methods added 2) RPC method signature altered.
 
 1. Altering signature of apis can be made both backward and forward compatible by following a scheme where client sends multiple versions in the request and server responds with the highest version it supports.
-
+```
 rpc MyApi(MyRequest m) returns MyResponse
-
+```
 Messages with version and revision. MyRequestVi has multiple revisions that stay compatible.
-
+```
 message MyRequest {
-
  MyRequestV1 mv1;
-
  MyRequestV2 mv2;
-
 }
-
+```
+```
 message MyResponse {
-
  MyResponseV1 mv1;
-
  MyResponseV2 mv2;
-
 }
-
+```
 1. Addition of new RPC methods has no effect on backward compatibility but breaks the forward compatibility where client has a higher version than server and makes rpc method call that is not defined on the server. The server should respond with appropriate error code to let the client know to let the client know the api is not supported.
 
 ## Metadata:
