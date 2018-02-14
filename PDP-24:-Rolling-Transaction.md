@@ -85,7 +85,9 @@ So only transactions that are being created can impact scale. For this purpose w
 As described, there are two ways commit could be proceeded with: commit within same epoch, and commit in a future epoch. 
 In former case, it continues to work the way it happens presently. 
 In latter case, commit workflow should opportunistically look for sibling transactions from same epoch and make a request to segment store:
-```COMMIT_TRANSACTION(parentSegmentId, newId, List<TxnIds-to-merge>)```
+```
+COMMIT_TRANSACTION(parentSegmentId, newId, List<TxnIds-to-merge>)
+```
 Here parent segmentId is the id of the original parent (which is definitely sealed). This segmentId identifies the segment container owner for the new resultant segment we will create.
 New id is the resultant name of the segment that should be create as parentId.#newId. Controller chooses this newId based on <epoch+txNum> scheme describedabove. By choosing the epoch in the new txn id as epoch in which this txn is elevated into first class segment, it will help improve query performance in finding epoch corresponding to txn. 
 Note: New-id is nice-to-have and we can choose any one of the txn-ids from the list if creating a new id is infeasible. 
@@ -98,6 +100,19 @@ Abort transaction works almost as it does presently, except it will no longer at
 1. Allow transaction segments lifecycle to be decoupled from their parent segments. (From discussion with @andrei no changes are required)
 2. Allow merge of multiple sibling (same parent) transaction segments to be merged together into a new segment that is guaranteed to be owned by same segment container (for example, by reusing one of the merged transaction segment's id).  
 3. Allow creation of new transaction segments even against sealed and potentially deleted segments. (this will be helpful for choosing a new-id while merging multiple transactions from an older epoch into a new name that still follows the scheme parent.#newid)
+New API support:
+Either of the two works, though first one is preferable. 
+Either: 
+```
+// Merge multiple sibling transaction segments and create a new name for the merged segment as parentSegmentId.#newId
+COMMIT_TRANSACTION(parentSegmentId, newId, List<TxnIds-to-merge>)
+```
+Or:
+```
+// Merge multiple sibling transaction segments and use name of one of the segments from the list such that all siblings are merged into the chosen sibling and have final segment as parentSegmentId.#txId
+COMMIT_TRANSACTION(parentSegmentId, c, List<TxnIds-to-merge>)
+```
+
 ## Client changes:
 1. Client uses `Segment` object which has segment represented as `String scope, String stream, Integer segmentNumber`. This should change to `String scope, String stream, String segmentId` to support segment name of type `segmentNumber.#TxnId`
 
