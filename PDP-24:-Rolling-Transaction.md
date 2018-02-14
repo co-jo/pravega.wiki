@@ -75,17 +75,38 @@ Problems:
 3. Update scale workflow to not wait on transactions. Change Scale workflow to complete even if there are transactions against old epoch. 
 4. Potentially change transaction id scheme from random GUID to function(epoch, unique id). Like TXID = new GUID (MSB = epoch. LSB = counter).  
 
-## Segment Store changes: 
-1. Allow creation of transaction segments even against sealed segments. (?)
-2. Allow transaction segments lifecycle to be decoupled from their parent segments. (From discussion with @andrei no changes are required)
-3. Allow merge of multiple sibling (same parent) transaction segments to be merged together into a new segment that is guaranteed to be owned by same segment container (for example, by reusing one of the merged transaction segment's id).  
+Details of controller changes:
+1.	Create Transaction:
+Since Create transaction and seal segments (via scale) can occur concurrently, we need to stall scale while create transaction is ongoing. 
+It is important to note that we don’t want to wait on completion of transactions, merely creation. 
+What works in favour is that once scale starts, as first step, new segments are created and hence any subsequent request to create transaction happens on newer segments. 
+So only transactions that are being created can impact scale. For this purpose we should introduce a new state in transaction called CREATING. Scale does not wait on transactions that have already reached OPEN state while they can actively wait for a fixed duration followed by cancellation of transactions left in CREATING state post this artificial delay before explicitly cancelling them. 
+2.	Commit Transaction:
+As described, there are two ways commit could be proceeded with: commit within same epoch, and commit in a future epoch. 
+In former case, it continues to work the way it happens presently. 
+In latter case, commit workflow should opportunistically look for sibling transactions from same epoch and make a request to segment store:
+```COMMIT_TRANSACTION(parentSegmentId, newId, List<TxnIds-to-merge>)```
+Here parent segmentId is the id of the original parent (which is definitely sealed). This segmentId identifies the segment container owner for the new resultant segment we will create.
+New id is the resultant name of the segment that should be create as parentId.#newId. Controller chooses this newId based on <epoch+txNum> scheme describedabove. By choosing the epoch in the new txn id as epoch in which this txn is elevated into first class segment, it will help improve query performance in finding epoch corresponding to txn. 
+Note: New-id is nice-to-have and we can choose any one of the txn-ids from the list if creating a new id is infeasible. 
 
+The way we can collect multiple transactions into a single request is by changing the scheme where we post single txn-id in commit requests. Instead commit request will only contain epoch. And once the event is picked up, it will look at all outstanding transactions under that epoch and create a temporary node which will capture all the transactions that will be committed as part of processing of this event. This ensures that if such a node exits, during failover, we complete the outstanding work without changing the ordering guarantees of transactions. 
+
+3.	Abort Transaction:
+Abort transaction works almost as it does presently, except it will no longer attempt to signal any incomplete scale operation. 
+## Segment Store changes: 
+1. Allow transaction segments lifecycle to be decoupled from their parent segments. (From discussion with @andrei no changes are required)
+2. Allow merge of multiple sibling (same parent) transaction segments to be merged together into a new segment that is guaranteed to be owned by same segment container (for example, by reusing one of the merged transaction segment's id).  
+3. Allow creation of new transaction segments even against sealed and potentially deleted segments. (this will be helpful for choosing a new-id while merging multiple transactions from an older epoch into a new name that still follows the scheme parent.#newid)
 ## Client changes:
 1. Client uses `Segment` object which has segment represented as `String scope, String stream, Integer segmentNumber`. This should change to `String scope, String stream, String segmentId` to support segment name of type `segmentNumber.#TxnId`
 
 ## Potentially inefficient scenarios and how we deal with them
-TBD
- 
+We still want to allow transactions to have arbitrarily large lease time with no restriction on lease renewal. We do this by removing their interdependence on scale by getting rid of `scaleGracePeriod` completely. 
+This means if such transactions exist and are committed at arbitrary times, we can have lot of epoch transitions with active segments being sealed and recreated everytime such transactions are committed. 
+The proposal works well if transactions are typically short lived (contained within an epoch). And if few transactions from an epoch spill over a scale epoch boundary, their commits will be requested within small time of each other whereby opening possibility of collating multiple transactions. 
+If the applications behavior does not conform to the above behavior, and has large number of transaction commits happen at arbitrary times, each commit will result in an effective scale like behavior. This will be inefficient for applications as they will frequently encounter segment seals. 
+
 ## Discarded alternatives
 1. Always make transaction segments top level segments upon commit
-2. Rename transaction segments in segment store to elevate them to top level segments. 
+2. Rename transaction segments in segment store to elevate them to top level segments.
