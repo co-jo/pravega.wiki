@@ -74,8 +74,10 @@ We follow our custom serialization that supports versions and revisions. Revisio
 
 However, with a version upgrade of metadata, we need to handle the upgrade path differently so that the service stays available as we upgrade different controller instances without breaking forward compatibility.
 
+Upgrade Strategy:
 So we will have to follow an approach where we first upgrade the binary on all controller instances enabling them to handle higher versions while ensuring that we do not perform any writes using the higher version yet. This will make all controller instances capable,  of reading new versions of data while they continue using older version for writes. Once all controller instances have been upgraded, we can change the configuration to allow them to write newer versions too. This approach will ensure that each controller instance is always able to handle all the stored metadata even though newer version breaks the forward compatibility.
 
+Rollbacks with  versions and revisions:
 There is a still a problem if rollbacks were to happen with forward compatibility and it should be handled very carefully. We don&#39;t have a neat solution for forward compatibility in case data is written with incompatible newer version while controllers are rolled back to lower version.
 
 So for metadata, we should ideally try not to have incompatible versions of metadata, rather only use revisions. However, if a need for adding breaking version arises, and there is a case for rolling it back, we should have tooling to transform metadata from newer versions into older versions before we initiate rollbacks. It may require service downtime.
