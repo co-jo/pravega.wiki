@@ -102,8 +102,8 @@ Abort transaction works almost as it does presently, except it will no longer at
 3. Allow creation of new transaction segments even against sealed and potentially deleted segments. (this will be helpful for choosing a new-id while merging multiple transactions from an older epoch into a new name that still follows the scheme parent.#newid)
 
 
-New API support:
-Either of the two works, though first one is preferable. 
+New API support(Either of the following will work, though first one is preferable). 
+
 Either: 
 ```
 // Merge multiple sibling transaction segments and create a new name for the merged segment as parentSegmentId.#newId
