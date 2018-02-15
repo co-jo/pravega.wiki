@@ -100,6 +100,8 @@ Abort transaction works almost as it does presently, except it will no longer at
 1. Allow transaction segments lifecycle to be decoupled from their parent segments. (From discussion with @andrei no changes are required)
 2. Allow merge of multiple sibling (same parent) transaction segments to be merged together into a new segment that is guaranteed to be owned by same segment container (for example, by reusing one of the merged transaction segment's id).  
 3. Allow creation of new transaction segments even against sealed and potentially deleted segments. (this will be helpful for choosing a new-id while merging multiple transactions from an older epoch into a new name that still follows the scheme parent.#newid)
+
+
 New API support:
 Either of the two works, though first one is preferable. 
 Either: 
