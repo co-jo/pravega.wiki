@@ -80,7 +80,8 @@ Details of controller changes:
 Since Create transaction and seal segments (via scale) can occur concurrently, we need to stall scale while create transaction is ongoing. 
 It is important to note that we don’t want to wait on completion of transactions, merely creation. 
 What works in favour is that once scale starts, as first step, new segments are created and hence any subsequent request to create transaction happens on newer segments. 
-So only transactions that are being created can impact scale. For this purpose we should introduce a new state in transaction called CREATING. Scale does not wait on transactions that have already reached OPEN state while they can actively wait for a fixed duration followed by cancellation of transactions left in CREATING state post this artificial delay before explicitly cancelling them. 
+So only transactions that are being created can impact scale. For this purpose we should introduce a new state in transaction called CREATING. Scale does not wait on transactions that have already reached OPEN state while they can actively wait for a fixed duration followed by cancellation of transactions left in CREATING state post this artificial delay before explicitly cancelling them.
+ 
 2.	Commit Transaction:
 As described, there are two ways commit could be proceeded with: commit within same epoch, and commit in a future epoch. 
 In former case, it continues to work the way it happens presently. 
@@ -89,10 +90,12 @@ In latter case, commit workflow should opportunistically look for sibling transa
 COMMIT_TRANSACTION(parentSegmentId, newId, List<TxnIds-to-merge>)
 ```
 Here parent segmentId is the id of the original parent (which is definitely sealed). This segmentId identifies the segment container owner for the new resultant segment we will create.
-New id is the resultant name of the segment that should be create as parentId.#newId. Controller chooses this newId based on <epoch+txNum> scheme describedabove. By choosing the epoch in the new txn id as epoch in which this txn is elevated into first class segment, it will help improve query performance in finding epoch corresponding to txn. 
+New id is the resultant name of the segment that should be create as parentId.#newId. Controller chooses this newId based on <epoch+txNum> scheme described above. By choosing the epoch in the new txn id as epoch in which this txn is elevated into first class segment, it will help improve query performance in finding epoch corresponding to txn. 
 Note: New-id is nice-to-have and we can choose any one of the txn-ids from the list if creating a new id is infeasible. 
 
 The way we can collect multiple transactions into a single request is by changing the scheme where we post single txn-id in commit requests. Instead commit request will only contain epoch. And once the event is picked up, it will look at all outstanding transactions under that epoch and create a temporary node which will capture all the transactions that will be committed as part of processing of this event. This ensures that if such a node exits, during failover, we complete the outstanding work without changing the ordering guarantees of transactions. 
+
+Another advantage of his scheme is that since we can now commit on any epoch at any time, the need to "postpone" commits on new epoch is no longer required. Similarly, we can complete scale quickly and not worry about stalling the event processor checkpoint. So we dont need to encounter ScaleConflict exceptions. And we can give strong ordering guarantees in controller's event processing.  
 
 3.	Abort Transaction:
 Abort transaction works almost as it does presently, except it will no longer attempt to signal any incomplete scale operation. 
