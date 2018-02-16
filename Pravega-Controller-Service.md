@@ -61,9 +61,7 @@ delete (CRUD) operations on entities owned and managed by controller.
 
 We broadly have two categories of entities that controller owns and
 manages:
-
 1.      Streams
-
 2.      Segment Container mapping
 
 ### Controller as a Stream Manager
@@ -165,11 +163,8 @@ A set of segments is consistent if 1) union of key space regions mapping
 to segments in the set covers the entire key space; and 2) There is no
 overlap between key space regions. For example, suppose a set *S* =
 {*S*<sub>1</sub>, *S*<sub>2</sub>, *S*<sub>3</sub>}, such that:
-
 -   Region \[0, 0.3) maps to segment *S*<sub>1</sub>
-
 -   Region \[0.3, 0.6) maps to segment *S*<sub>2</sub>
-
 -   Region \[0.6, 1.0) maps to segment *S*<sub>3</sub>
 
 *S* is a consistent segment set.  
@@ -250,22 +245,16 @@ segment data into three append only tables, namely, segment-table,
 history-table and index-table.
 
 So the three tables are:
-
 1.  Segment Table: segment-info: ⟨segmentid, time, keySpace-start,
     keySpace-end⟩
-
 2.  History Table: epoch: ⟨time, list-of-segments-in-epoch⟩
-
 3.  Index Table: index: ⟨time, offset-in-history-table⟩
 
 ##### Segment Table
 
 The Segment Table stores metadata for each segment. This includes:
-
 1.  Segment id
-
 2.  Key space
-
 3.  Creation time.
 
 The controller stores the segment table in an append-only table with
@@ -380,37 +369,37 @@ per stream:
 
 ###### Bucket
 
-> To enable some scenarios, we may need our background workers to
-> periodically work on each of the streams in our cluster to perform
-> some specific action on them. We bring in a notion of a bucket to
-> distribute this periodic background work across all available
-> controller instances. For this we hash each stream into one of the
-> predefined buckets and then distribute buckets across available
-> controller instances.
->
-> Number of buckets for a cluster is a fixed (configurable) value for
-> the lifetime of a cluster.
+ To enable some scenarios, we may need our background workers to
+ periodically work on each of the streams in our cluster to perform
+ some specific action on them. We bring in a notion of a bucket to
+ distribute this periodic background work across all available
+ controller instances. For this we hash each stream into one of the
+ predefined buckets and then distribute buckets across available
+ controller instances.
+
+ Number of buckets for a cluster is a fixed (configurable) value for
+ the lifetime of a cluster.
 
 ###### Scoped-Stream-Names
 
-> Created directly under a specific bucket Znode. Each stream has a
-> corresponding Znode under one of the buckets in the system.
+ Created directly under a specific bucket Znode. Each stream has a
+ corresponding Znode under one of the buckets in the system.
 
 ###### Retention Set
 
-> One retention set per stream is stored under the corresponding
-> bucket/stream Znode. As we compute stream-cuts periodically, we keep
-> preserving them under this Znode. As some automatic truncation is
-> performed, the stream-cuts that are no longer valid are purged from
-> this set.
+ One retention set per stream is stored under the corresponding
+ bucket/stream Znode. As we compute stream-cuts periodically, we keep
+ preserving them under this Znode. As some automatic truncation is
+ performed, the stream-cuts that are no longer valid are purged from
+ this set.
 
 ##### Completed Transactions
 
-> All completed transactions for all streams are moved under this single
-> znode upon completion (via either commit or abort paths). We can
-> subsequently garbage collect these values periodically following any
-> collection scheme we deem fit. We have not implemented any scheme at
-> this point though.
+ All completed transactions for all streams are moved under this single
+ znode upon completion (via either commit or abort paths). We can
+ subsequently garbage collect these values periodically following any
+ collection scheme we deem fit. We have not implemented any scheme at
+ this point though.
 
 #### Stream Store Caching
 
