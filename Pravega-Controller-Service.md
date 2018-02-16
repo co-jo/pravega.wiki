@@ -310,71 +310,71 @@ per stream:
 
 ###### Stream Configuration
 
-> Znode under which stream configuration is serialized and persisted. A
-> stream configuration contains stream policies that need to be
-> enforced. Presently, we have two policies, namely *ScalingPolicy* and
-> *RetentionPolicy.*
->
-> Scaling policy and Retention policy are supplied by the application at
-> the time of stream creation and enforced by controller by monitoring
-> the rate and size of data in the stream.
->
-> Scaling policy describes if and when to automatically scale based on
-> incoming traffic conditions into the stream. The policy supports two
-> flavours - traffic as rate of events per second and traffic as rate of
-> bytes per second. The application specifies their desired traffic
-> rates into each segment by means of scaling policy and the supplied
-> value is chosen to compute thresholds that determine when to scale a
-> given stream.
->
-> Retention Policy describes the amount of data that needs to be
-> retained into pravega cluster for this stream. We support a time based
-> and a size based retention policy where applications can choose
-> whether they want to retain data in the stream by size or by time by
-> choosing the appropriate policy and supplying their desired values.
+ Znode under which stream configuration is serialized and persisted. A
+ stream configuration contains stream policies that need to be
+ enforced. Presently, we have two policies, namely *ScalingPolicy* and
+ *RetentionPolicy.*
+
+ Scaling policy and Retention policy are supplied by the application at
+ the time of stream creation and enforced by controller by monitoring
+ the rate and size of data in the stream.
+
+ Scaling policy describes if and when to automatically scale based on
+ incoming traffic conditions into the stream. The policy supports two
+ flavours - traffic as rate of events per second and traffic as rate of
+ bytes per second. The application specifies their desired traffic
+ rates into each segment by means of scaling policy and the supplied
+ value is chosen to compute thresholds that determine when to scale a
+ given stream.
+
+ Retention Policy describes the amount of data that needs to be
+ retained into pravega cluster for this stream. We support a time based
+ and a size based retention policy where applications can choose
+ whether they want to retain data in the stream by size or by time by
+ choosing the appropriate policy and supplying their desired values.
 
 ###### Stream State
 
-> Znode which captures the state of the stream. It is an enum with
-> values from Creating, Active, Updating, Scaling, Truncating, Sealing,
-> and Sealed*.* Once Active, a stream transitions between performing a
-> specific operation and active until it is sealed. A transition map is
-> defined in the
-> [State](https://github.com/pravega/pravega/blob/master/controller/src/main/java/io/pravega/controller/store/stream/tables/State.java)
-> class which allows and prohibits various state transitions.
->
-> Stream state describes the current state of the stream. It transitions
-> from ACTIVE to respective action based on the action being performed
-> on the stream. For example, during scaling the state of the stream
-> transitions from ACTIVE to *SCALING* and once scaling completes, it
-> transitions back to ACTIVE. Stream state is used as a barrier to
-> ensure only one type of operation is being performed on a given stream
-> at any point in time. Only certain state transitions are allowed and
-> are described in the State Transition object. Only legitimate state
-> transitions are allowed and any attempt for disallowed transition
-> results in appropriate exception.
+ Znode which captures the state of the stream. It is an enum with
+ values from Creating, Active, Updating, Scaling, Truncating, Sealing,
+ and Sealed*.* Once Active, a stream transitions between performing a
+ specific operation and active until it is sealed. A transition map is
+ defined in the
+ [State](https://github.com/pravega/pravega/blob/master/controller/src/main/java/io/pravega/controller/store/stream/tables/State.java)
+ class which allows and prohibits various state transitions.
+
+ Stream state describes the current state of the stream. It transitions
+ from ACTIVE to respective action based on the action being performed
+ on the stream. For example, during scaling the state of the stream
+ transitions from ACTIVE to *SCALING* and once scaling completes, it
+ transitions back to ACTIVE. Stream state is used as a barrier to
+ ensure only one type of operation is being performed on a given stream
+ at any point in time. Only certain state transitions are allowed and
+ are described in the State Transition object. Only legitimate state
+ transitions are allowed and any attempt for disallowed transition
+ results in appropriate exception.
 
 ###### Truncation Record
 
-> This corresponds to the stream cut which was last used to truncate the
-> given stream. All stream segment queries superimpose the truncation
-> record and return segments that are strictly greater than or equal to
-> the stream cut in truncation record.
+ This corresponds to the stream cut which was last used to truncate the
+ given stream. All stream segment queries superimpose the truncation
+ record and return segments that are strictly greater than or equal to
+ the stream cut in truncation record.
 
 ###### Sealed Segments Record
 
-> Since the segment table is append only, any additional information
-> that we need to persist when a segment is sealed is stored in sealed
-> segments record. Presently, it simple contains a map of segment number
-> to its sealed size.
+ Since the segment table is append only, any additional information
+ that we need to persist when a segment is sealed is stored in sealed
+ segments record. Presently, it simple contains a map of segment number
+ to its sealed size.
 
 ###### Active Transactions
 
-> Each new transaction is created under this Znode. This stores metadata
-> corresponding to each transaction as *ActiveTransactionRecord*. Once a
-> transaction is completed, a new node is created under the global
-> Completed Transaction Znode and removed from under the stream specific
-> active transaction node.
+ Each new transaction is created under this Znode. This stores metadata
+ corresponding to each transaction as *ActiveTransactionRecord*. Once a
+ transaction is completed, a new node is created under the global
+ Completed Transaction Znode and removed from under the stream specific
+ active transaction node.
 
 ##### Buckets
 
