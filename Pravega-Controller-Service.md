@@ -1,144 +1,42 @@
 <span id="_Toc506543504" class="anchor"><span id="_Toc506545512" class="anchor"></span></span>Pravega Controller Service
 ========================================================================================================================
- [Introduction    2](#Introduction)
- [Architecture    3](#Architecture)
- [Controller as Stream Manager    4](#controllerAsStreamManager)
- [Controller as Container Mapper    4](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.64mhoph2oib6)
-
- [System Diagram   
- 5](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.bh0m0848tluh)
-
- [Components   
- 5](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.5o7p0hfircju)
-
- [Service Endpoints   
- 5](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.vd6pmhvm10nr)
-
- [Client-Controller Endpoint   
- 5](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.y0lk89oka8zs)
-
- [Administrative API Endpoint   
- 6](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.kjjgjlqx9h1k)
-
- [Controller Service   
- 6](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.4006r6kwgvw0)
-
- [Stream Store   
- 6](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.lr8pz9hfs9pp)
-
- [Stream-Segment Metadata   
- 7](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.387rngbexid2)
-
- [Segment Table   
- 8](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.1i2cgk5s8ph5)
-
- [History Table   
- 8](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.b0qtg2150f7j)
-
- [Index Table   
- 8](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.jc7gmtyjxfks)
-
- [Other Stream Metadata   
- 8](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.55hi97gf0wmh)
-
- [Stream Configuration   
- 8](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.uqjx36qqv77e)
-
- [Stream State   
- 9](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.lud428v33qfd)
-
- [Truncation Record   
- 9](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.76w84fqy9og2)
-
- [Sealed Segments Record   
- 9](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.w0lk21b49ee4)
-
- [Active Transactions   
- 9](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.hsotui2xyhy8)
-
- [Buckets:   
- 9](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.ca52xkxug079)
-
- [Completed Transactions:   
- 10](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.hn7h566swyfk)
-
- [Stream Store Caching   
- 10](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.d6bwez7jmvdj)
-
- [Host Store   
- 10](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.jp7hjrt6sd6w)
-
- [Stream Buckets   
- 10](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.39iu9ouwqls3)
-
- [Controller Cluster Listener   
- 11](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.n80lcle9gv11)
-
- [Background workers   
- 11](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.yywdk9i1xi7l)
-
- [Task Framework   
- 11](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.uf2d9r2o3dl8)
-
- [Event Processor Framework   
- 12](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.muhprifwsw2k)
-
- [Roles and Responsibilities   
- 13](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.kuzic0ee5rxo)
-
- [Stream Operations   
- 13](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.lynj2fl82mvf)
-
- [Stream State   
- 14](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.6skj9hevvlea)
-
- [Create Stream   
- 14](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.ymjm6lna7kd0)
-
- [Update Stream   
- 14](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.fyh4alpdtzdv)
-
- [Scale Stream   
- 15](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.tivywsu0s819)
-
- [Truncate Stream   
- 15](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.riqiszkv0hl4)
-
- [Seal Stream   
- 16](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.tklbe5nfopss)
-
- [Delete Stream   
- 16](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.ds3b77k06g51)
-
- [Stream Policy Manager   
- 16](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.ydcbh48fyz2t)
-
- [Scaling infrastructure   
- 16](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.p4s5z8bvz67z)
-
- [Retention infrastructure   
- 17](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.7xb3v5oegb8d)
-
- [Transaction Manager   
- 17](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.9aec6cogqjd1)
-
- [Create transaction   
- 17](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.bepexqg3ltyk)
-
- [Commit Transaction   
- 18](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.e700qbyuroon)
-
- [Abort Transaction   
- 18](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.w7pso59kaatt)
-
- [Ping Transaction   
- 18](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.esz430hwfii1)
-
- [Transaction Timeout Management   
- 19](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.hyccbvkrcdt7)
-
- [Segment Container to Host Mapping   
- 19](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.mzw88otu47ss)
+*  [Introduction](#introduction)
+*  [Architecture](#architecture)
+    - [Controller as Stream Manager    ](#controllerAsStreamManager) 
+    - [Controller as Container Mapper    ](#controllerAsContainerMapper)
+* [System Diagram    ](#systemDiagram)
+* [Components    ](#components)
+    - [Service Endpoints    ](#serviceEndpoints)
+        - [Client-Controller Endpoint    ](#clientControllerEP)
+        - [Administrative API Endpoint    ](#administrativeApiEP)
+    - [Controller Service    ](#controllerService)
+    - [Stream Metadata Store    ](#streamStore)
+        - [Stream-Segment Metadata    ](#streamSegmentMetadata)
+        - [Stream Store Caching    ](#streamStoreCaching)
+    - [Host Store    ](#hostStore)
+    - [Stream Buckets    ](#streamBuckets)
+    - [Controller Cluster Listener    ](#controllerClusterListener)
+    - [Background workers    ](#backgroundWorkers)
+* [Roles and Responsibilities    ](#rolesAndResponsibilities)
+    - [Stream Operations    ](#streamOperations)
+        - [Stream State    ](#streamState)
+        - [Create Stream    ](#createStream)
+        - [Update Stream    ](#updateStream)
+        - [Scale Stream    ](#scaleStream)
+        - [Truncate Stream    ](#truncateStream)
+        - [Seal Stream    ](#sealStream)
+        - [Delete Stream    ](#deleteStream)
+    - [Stream Policy Manager    ](#streamPolicyManager)
+        - [Scaling infrastructure    ](#scalingInfrastructure)
+        - [Retention infrastructure    ](#retentionInfrastructure)
+    - [Transaction Manager    ](#transactionManager)
+        - [Create Transaction    ](#createTxn)
+        - [Commit Transaction    ](#commitTxn)
+        - [Abort Transaction    ](#abortTxn)
+        - [Ping Transaction    ](#pingTxn)
+        - [Transaction Timeout Management ](#txnTimeout)
+    - [Segment Container to Host Mapping    ](#containerToHost)
+* [Resources](#resources)
 
 Introduction <a name="introduction"></a>
 ------------
@@ -182,11 +80,11 @@ more than one instance of controller service per cluster.
 Each controller instance is capable of working independently and uses a
 shared persistent store as the source of truth for all state owned and
 managed by controller service. We currently use Apache ZooKeeper as the
-store for persisting all metadata consistently.  Each instance comprises
+store for persisting all metadata consistently.  Each instance comprises
 various subsystems which are responsible for performing specific
 operations on different categories of metadata. These subsystems include
 different API endpoints, metadata store handles, policy managers and
-background workers  
+background workers  
 
 The controller exposes two endpoints which can be used to interact with
 a controller service. The first port is for providing programmatic
@@ -200,8 +98,8 @@ delete (CRUD) operations on entities owned and managed by controller.
 
 We broadly have two categories of entities that controller owns and
 manages:
-1.      Streams
-2.      Segment Container mapping
+1. Streams
+2. Segment Container mapping
 
 ### Controller as a Stream Manager <a name="controllerAsStreamManager"></a>
 
@@ -228,7 +126,7 @@ Upon creating transactions, controller also tracks transaction timeouts
 and aborts transactions whose timeouts have elapsed. Details of
 transaction management can be found later in the document.
 
-### Controller as a Container Mapper
+### Controller as a Container Mapper <a name="controllerAsContainerMapper"></a>
 
 The controller is responsible for managing mapping of Segment Containers
 to Segment Store nodes. One controller instance is chosen as a leader
@@ -237,20 +135,20 @@ lifecycle of segment store nodes as they are added to/removed from the
 cluster and performs redistribution of segment containers across
 available segment store nodes.
 
-System diagram
+System diagram <a name="systemDiagram"></a>
 --------------
 
 The following diagram shows the main components of a controller process.
 We discuss the elements of the diagram in detail next.
 
- <img src="./media/image1.png" width="624" height="334" />
+ <img src="./media/image1.png" width="624" height="334" />
 
 Controller Process Diagram
 
-Components
+Components <a name="components"></a>
 ----------
 
-### Service Endpoints
+### Service Endpoints <a name="serviceEndpoints"></a>
 
 There are two ports exposed by controller: client-controller APIs and
 admin APIs. The client controller communication is exposed as RPC which
@@ -258,7 +156,7 @@ exposes APIs to perform all stream related control plane operations.
 Apart from this controller also exposes an administrative API set
 implemented as REST.
 
-#### Client-Controller API
+#### Client-Controller API<a name="clientControllerEP"></a>
 
 Client Controller communication endpoint is implemented as a gRPC
 interface. The complete list of APIs can be found
@@ -273,7 +171,7 @@ segments while working with a stream. For transactions, the client uses
 specific API calls to request controller to create and commit
 transactions.
 
-#### Administration API 
+#### Administration API <a name="administrativeApiEP"></a>
 
 For administration, the controller implements and exposes a REST
 interface. This includes API calls for stream management as well as
@@ -282,7 +180,7 @@ scopes. We use swagger to describe our REST APIs. The swagger yaml file
 can be found
 [here](https://github.com/pravega/pravega/tree/master/shared/controller-api/src/main/swagger).
 
-### Controller Service
+### Controller Service<a name="controllerService"></a>
 
 This is the backend layer behind the controller endpoints (gRPC and
 REST). All the business logic required to serve controller API calls are
@@ -292,7 +190,7 @@ all read queries. Update queries on metadata require background
 processing and this layer posts the work for asynchronous processing,
 tracks its progress and delivers results back to the caller.
 
-### Stream Metadata Store
+### Stream Metadata Store<a name="streamStore"></a>
 
 A stream is dynamically-changing sequence of segments, where regions of
 the routing key space map to open segments. As the set of segments of a
@@ -306,7 +204,7 @@ overlap between key space regions. For example, suppose a set *S* =
 -   Region \[0.3, 0.6) maps to segment *S*<sub>2</sub>
 -   Region \[0.6, 1.0) maps to segment *S*<sub>3</sub>
 
-*S* is a consistent segment set.  
+*S* is a consistent segment set.  
 
 A stream goes through transformations as it scales over time. A stream
 starts with an initial set of segments that is determined by the stream
@@ -323,7 +221,7 @@ is designed to optimally store and query information pertaining to
 segments and their inter-relationships.
 
 Apart from the epoch information, it keeps some additional metadata,
-such as state and its policies and ongoing transactions on the stream.
+such as [state](#streamState) and its [policies](#streamPolicyManager) and ongoing transactions on the stream.
 
 Various sub-components of controller access the stored metadata for each
 stream via a well-defined
@@ -344,7 +242,7 @@ logic for queries against stream store for all concrete stores that
 support Compare and Swap (CAS). We currently use zookeeper as our
 underlying store which also supports CAS. We store all stream metadata
 in a hierarchical fashion under stream specific znodes (ZooKeeper
-data nodes).
+data nodes).
 
 For the ZooKeeper based store, we structure our metadata into different
 groups to support a variety of queries against this metadata. All stream
@@ -355,7 +253,7 @@ information, segment predecessors and successors. Refer to stream
 metadata interface for details about APIs exposed by stream metadata
 store.
 
-#### Stream Segment Metadata
+#### Stream Segment Metadata<a name="streamSegmentMetadata"></a>
 
 Clients need information about what segments constitute a stream to
 start their processing and they obtain it from the epoch information the
@@ -377,7 +275,7 @@ streams, they may encounter the end of sealed segments and consequently
 need to find new segments to be able to move forward. To enable the
 clients to query for the next segments, the stream store exposes via the
 controller service efficient queries for finding immediate successors
-and predecessors for any arbitrary segment.  
+and predecessors for any arbitrary segment.  
 
 To efficiently store and query the segment information, we have split
 segment data into three append only tables, namely, segment-table,
@@ -389,7 +287,7 @@ So the three tables are:
 2.  History Table: epoch: ⟨time, list-of-segments-in-epoch⟩
 3.  Index Table: index: ⟨time, offset-in-history-table⟩
 
-##### Segment Table
+##### Segment Table<a name="segmentTable"></a>
 
 The Segment Table stores metadata for each segment. This includes:
 1.  Segment id
@@ -404,7 +302,7 @@ increasing order. So this table is very efficient in creating new
 segments and querying segment information response with O(1) processing
 for both these operations.
 
-##### History Table 
+##### History Table <a name="historyTable"></a>
 
 The History Table stores a series of active segments as they transition
 from one epoch to another. Each row in the history table stores an epoch
@@ -414,7 +312,7 @@ epoch. This table is designed to optimize queries to find set of
 segments that form the stream at any arbitrary time. There are three
 most commonly used scenarios where we want to efficiently know the set
 of segments that form the stream - initial set of segments, current set
-of segments and segments at any arbitrary time.  First two queries are
+of segments and segments at any arbitrary time.  First two queries are
 very efficiently answered in O(1) time because they correspond to first
 and last rows in the table.
 
@@ -423,7 +321,7 @@ capture time series of streams segment set changes, so we could easily
 perform binary search to find row which corresponds to segment sets at
 any arbitrary time.
 
-##### Index Table
+##### Index Table<a name="indexTable"></a>
 
 Since history rows are of variable length, we index history rows for
 timestamps in the index table. This enables us to navigate the history
@@ -431,12 +329,12 @@ table and perform binary search to efficiently answer queries to get
 segment set at any arbitrary time. We also perform binary searches on
 history table to determine successors of any given segment.
 
-##### Other Stream Metadata
+##### Other Stream Metadata<a name="otherSreamMetadata"></a>
 
 Apart from the tables, we have the following additional metadata stored
 per stream:
 
-###### Stream Configuration
+1. ###### Stream Configuration
 
  Znode under which stream configuration is serialized and persisted. A
  stream configuration contains stream policies that need to be
@@ -461,7 +359,7 @@ per stream:
  whether they want to retain data in the stream by size or by time by
  choosing the appropriate policy and supplying their desired values.
 
-###### Stream State
+2. ###### Stream State<a name="streamState"></a>
 
  Znode which captures the state of the stream. It is an enum with
  values from Creating, Active, Updating, Scaling, Truncating, Sealing,
@@ -482,21 +380,21 @@ per stream:
  transitions are allowed and any attempt for disallowed transition
  results in appropriate exception.
 
-###### Truncation Record
+3. ###### Truncation Record
 
  This corresponds to the stream cut which was last used to truncate the
  given stream. All stream segment queries superimpose the truncation
  record and return segments that are strictly greater than or equal to
  the stream cut in truncation record.
 
-###### Sealed Segments Record
+4. ###### Sealed Segments Record
 
  Since the segment table is append only, any additional information
  that we need to persist when a segment is sealed is stored in sealed
  segments record. Presently, it simple contains a map of segment number
  to its sealed size.
 
-###### Active Transactions
+5. ###### Active Transactions
 
  Each new transaction is created under this Znode. This stores metadata
  corresponding to each transaction as *ActiveTransactionRecord*. Once a
@@ -506,7 +404,7 @@ per stream:
 
 ##### Buckets
 
-###### Bucket
+1. ###### Bucket
 
  To enable some scenarios, we may need our background workers to
  periodically work on each of the streams in our cluster to perform
@@ -519,12 +417,12 @@ per stream:
  Number of buckets for a cluster is a fixed (configurable) value for
  the lifetime of a cluster.
 
-###### Scoped-Stream-Names
+2. ###### Scoped-Stream-Names
 
  Created directly under a specific bucket Znode. Each stream has a
  corresponding Znode under one of the buckets in the system.
 
-###### Retention Set
+3. ###### Retention Set
 
  One retention set per stream is stored under the corresponding
  bucket/stream Znode. As we compute stream-cuts periodically, we keep
@@ -540,7 +438,7 @@ per stream:
  collection scheme we deem fit. We have not implemented any scheme at
  this point though.
 
-#### Stream Store Caching
+#### Stream Store Caching<a name="streamStoreCaching"></a>
 
 Since there could be multiple concurrent requests for a given stream
 being processed by same controller instance, it is suboptimal to read
@@ -557,9 +455,9 @@ new operation context invalidates the cached entities for a stream and
 each entity is lazily retrieved from the store whenever requested. If a
 value is updated during the course of the operation, it is again
 invalidated in the cache so that other concurrent read/update operations
-on the stream get the new value for their subsequent steps.  
+on the stream get the new value for their subsequent steps.  
 
-### Host Store
+### Host Store<a name="hostStore"></a>
 
 Host store interface is used to store Segment Container to Segment Store
 node mapping. It exposes APIs like getHostForSegment where it computes
@@ -567,7 +465,7 @@ consistent hash of segment id to compute the owner Segment Container.
 Then based on the container-host mapping, it returns the appropriate Uri
 to the caller.
 
-### Stream Buckets
+### Stream Buckets<a name="streamBuckets"></a>
 
 Controller instances map all available streams in the system into
 buckets and distribute buckets amongst themselves so that all long
@@ -582,7 +480,7 @@ responsible for all long running scheduled background work corresponding
 to all nodes under the bucket. Presently this entails running periodic
 workflows to capture stream-cuts for each stream at desired frequencies.
 
-### Controller Cluster Listener
+### Controller Cluster Listener<a name="controllerClusterListener"></a>
 
 Each node in Pravega Cluster registers itself under a cluster Znode as
 an ephemeral node. This includes both controller and segment store
@@ -606,7 +504,7 @@ the cluster listener invokes all registered failover sweepers to
 optimistically try to sweep all the orphaned work previously owned by
 the failed controller host.
 
-### Background workers
+### Background workers<a name="backgroundWorkers"></a>
 
 Controller process has two different mechanisms/frameworks for
 processing background work. These background works typically entail
@@ -626,7 +524,7 @@ Event Processor. Event processor is the classic eat-your-own-dog-food.
 It is built using pravega streams. This provides us a neat mechanism to
 ensure mutually exclusive and ordered processing.
 
-#### Task Framework
+#### Task Framework<a name="taskFramework"></a>
 
 Task framework is designed to run exclusive background processing per
 resource such that in case of controller instance failure, the work can
@@ -650,7 +548,7 @@ resource.
 Currently we use task framework only for create stream tasks. All the
 other background processing is done using event processor framework.
 
-#### Event Processor Framework
+#### Event Processor Framework<a name="eventProcFramework"></a>
 
 Event processors framework is a background worker sub system which reads
 events from an internal stream and processes it, hence the name event
@@ -677,7 +575,7 @@ We have two flavors of event processors, one that performs serial
 processing, which essentially means it reads an event and initiates its
 processing and waits on it to complete before moving on to next event.
 This provides strong ordering guarantees in processing. And it
-checkpoints after processing each event.  Commit transaction is
+checkpoints after processing each event.  Commit transaction is
 implemented using this base flavor of event processor. The degree of
 parallelism for processing these events is upper bounded by number of
 segments in the internal stream and lower bounded by number of readers.
@@ -692,7 +590,7 @@ implies, allows us to process multiple events concurrently. Here the
 reader thread reads an event, schedules it’s asynchronous processing and
 returns to read the next event. There is a ceiling on number of events
 that are concurrently processed at any point in time and as processing
-of some event completes, newer events are allowed to be fetched.  The
+of some event completes, newer events are allowed to be fetched.  The
 checkpoint scheme here becomes slightly more involved because we want to
 guarantee at least once processing.
 
@@ -720,10 +618,10 @@ streams to go on concurrently. Workflows like scale, truncation, seal,
 update and delete stream are implemented for processing on the Request
 Event processor.
 
-Roles and Responsibilities
+Roles and Responsibilities<a name="rolesAndResponsibilities"></a>
 --------------------------
 
-### Stream Operations
+### Stream Operations<a name="streamOperations"></a>
 
 Controller is the store of truth for all stream related metadata.
 Pravega clients (EventStreamReaders and EventStreamWriters), in
@@ -747,9 +645,9 @@ policy manager (auto-scale and retention).
 
 <img src="./media/image2.png" width="624" height="338" />
 
-**Request Processing Flow**
+Request Processing Flow
 
-#### Create Stream
+#### Create Stream<a name="createStream"></a>
 
 Create stream is implemented as a task on Task Framework. Create stream
 workflow first creates initial stream metadata with stream state set to
@@ -758,7 +656,7 @@ own and create segments for this stream and calls create-segment
 concurrently. Once all create segments complete, the create stream task
 completes thus moving the stream to ACTIVE state. All failures are
 retried few times with exponential backoffs. However, if it is unable to
-complete any step, the stream is left dangling in CREATING state. * *
+complete any step, the stream is left dangling in CREATING state. * *
 
 #### Update Stream
 
@@ -782,7 +680,7 @@ configuration is updated in the metadata store followed by notifying
 segment stores for all active segments of the stream about change in
 policy. Now the state is reset to ACTIVE.
 
-#### Scale Stream
+#### Scale Stream<a name="scaleStream"></a>
 
 Scale can be invoked either by explicit API call (referred to as manual
 scale) or performed automatically based on scale policy (referred to as
@@ -813,7 +711,7 @@ sealed successfully, the partial record in history table is now
 completed whereby completing the scale workflow. The state is now reset
 to ACTIVE.
 
-#### Truncate Stream
+#### Truncate Stream<a name="truncateStream"></a>
 
 Truncate follows similar mechanism to update and has a temporary
 stream-property for truncation that is used to supply input for truncate
@@ -827,7 +725,7 @@ this truncation request. It then calls into respective segment stores to
 delete identified segments. Post deletion, we call truncate on segments
 that are described in the stream cut at the offsets as described in the
 stream cut. Following this the truncation record is updated with the new
-truncation point and deleted segments.  The state is reset to ACTIVE.
+truncation point and deleted segments.  The state is reset to ACTIVE.
 
 #### Seal Stream
 
@@ -840,7 +738,7 @@ Once the stream is set to sealing state, all active segments for the
 stream are sealed by calling into segment store. After this the stream
 is marked as SEALED in the stream metadata.
 
-#### Delete Stream
+#### Delete Stream<a name="deleteStream"></a>
 
 Delete stream can be requested via an explicit API call into controller.
 The request first verifies if the stream is in SEALED state. Only sealed
@@ -851,7 +749,7 @@ stream from its inception by calling into segment store. Once all
 segments are deleted successfully, the stream metadata corresponding to
 this stream is cleaned up.
 
-### Stream Policy Manager
+### Stream Policy Manager<a name="streamPolicyManager"></a>
 
 Controller is not just the store for stream policy but it actively
 enforces those user-defined policies for their streams. Presently we
@@ -864,7 +762,7 @@ Similarly, users can define retention policies and controller
 periodically monitors data in streams and decides when and where to
 truncate automatically based on user-defined policy.
 
-#### Scaling infrastructure
+#### Scaling infrastructure<a name="scalingInfra"></a>
 
 Scaling infrastructure is built in conjunction with segment stores. As
 controller creates new segments in segment stores, it passes user
@@ -883,7 +781,7 @@ purpose it simply marks the segment as cold in the metadata store. And
 if and when there are neighboring segments that are marked as cold,
 controller consolidates them and posts a scale down request for them.
 The scale requests processing is then performed asynchronously on the
-Request Event processor.   
+Request Event processor.   
 
 #### Retention infrastructure
 
@@ -907,7 +805,7 @@ based on the defined retention policy. For example, in time based
 retention, the latest stream-cut older than specified retention period
 is chosen as the truncation point.
 
-### Transaction Manager
+### Transaction Manager<a name="transactionManager"></a>
 
 Another important role played by controller is that of transaction
 manager. It is responsible for creation and committing and abortion of
@@ -927,12 +825,12 @@ enforced.
 
 <img src="./media/image3.png" width="624" height="340" />
 
-**Transaction Management Diagram**
+Transaction Management Diagram
 
 Client calls into controller process to create, ping commit or abort
 transactions. Each of these flows is described in detail below.
 
-#### Create transaction
+#### Create transaction<a name="createTxn"></a>
 
 Writers interact with Controller to create new transactions. Controller
 looks at active segments and requests segment store to create special
@@ -941,9 +839,9 @@ segments. While creating transactions, controller ensures that parent
 segments are not sealed as we attempt to create a transaction. And
 during the lifespan of a transaction, should a scale commence, it should
 wait for transactions on older epoch to finish before the scale proceeds
-to seal segments from old epoch.   
+to seal segments from old epoch.   
 
-#### Commit Transaction
+#### Commit Transaction<a name="commitTxn"></a>
 
 Upon receiving request to commit a transaction, controller first marks
 the transaction for commit in the transaction specific metadata.
@@ -961,9 +859,9 @@ transaction is removed from under its epoch root. Then if there is an
 ongoing scale, then it calls to attempt to complete the ongoing scale.
 Trying to complete scale hinges on ability to delete old epoch which can
 be deleted if and only if the tree under it is empty, meaning there is
-no outstanding transaction on old epoch (refer to scale workflow).   
+no outstanding transaction on old epoch (refer to scale workflow).   
 
-#### Abort Transaction
+#### Abort Transaction<a name="abortTxn"></a>
 
 Abort, like commit, can be requested explicitly by the application.
 However, abort can also be initiated automatically if the transaction’s
@@ -979,7 +877,7 @@ Like commit, once the transaction is aborted, its node is deleted from
 its epoch root and if there is an ongoing scale, it complete scale flow
 is attempted.
 
-#### Ping Transaction
+#### Ping Transaction<a name="pingTxn"></a>
 
 Since controller has no visibility into data path with respect to data
 being written to segments in a transaction, Controller is unaware if a
@@ -990,7 +888,7 @@ allow applications to renew transaction timeout period. This mechanism
 is called ping and whenever application pings a transaction, controller
 resets its timer for respective transaction.
 
-#### Transaction Timeout Management
+#### Transaction Timeout Management<a name="txnTimeout"></a>
 
 Controllers track each transaction for their timeouts. This is
 implemented as timer wheel service. Each transaction, upon creation gets
@@ -1006,9 +904,9 @@ Each transaction that a controller is monitoring for timeouts is added
 to this processes index. If such a controller instance fails or crashes,
 other controller instances will receive node failed notification and
 attempt to sweep all outstanding transactions from the failed instance
-and monitor their timeouts from that point onwards.
+and monitor their timeouts from that point onward.
 
-### Segment Container to Host Mapping
+### Segment Container to Host Mapping<a name="containerToHost"></a>
 
 Controller is also responsible for assignment of segment containers to
 segment store nodes. The responsibility of maintaining this mapping
@@ -1022,11 +920,8 @@ if changes are found, it shuts down and relinquishes containers it no
 longer owns and attempts to acquire ownership of containers that are
 assigned to it.
 
-Resources
+Resources<a name="resources"></a>
 ---------
-
-[Pravega](http://pravega.io/)
-
-[Code](https://github.com/pravega/pravega/tree/master/controller)
-
-[Other Documents](http://pravega.io/docs/latest/)
+- [Pravega](http://pravega.io/)
+- [Code](https://github.com/pravega/pravega/tree/master/controller)
+- [Other Documents](http://pravega.io/docs/latest/)
