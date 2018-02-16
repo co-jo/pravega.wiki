@@ -1,7 +1,146 @@
 <span id="_Toc506543504" class="anchor"><span id="_Toc506545512" class="anchor"></span></span>Pravega Controller Service
 ========================================================================================================================
+ [Introduction    2](#Introduction)
+ [Architecture    3](#Architecture)
+ [Controller as Stream Manager    4](#controllerAsStreamManager)
+ [Controller as Container Mapper    4](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.64mhoph2oib6)
 
-Introduction
+ [System Diagram   
+ 5](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.bh0m0848tluh)
+
+ [Components   
+ 5](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.5o7p0hfircju)
+
+ [Service Endpoints   
+ 5](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.vd6pmhvm10nr)
+
+ [Client-Controller Endpoint   
+ 5](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.y0lk89oka8zs)
+
+ [Administrative API Endpoint   
+ 6](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.kjjgjlqx9h1k)
+
+ [Controller Service   
+ 6](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.4006r6kwgvw0)
+
+ [Stream Store   
+ 6](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.lr8pz9hfs9pp)
+
+ [Stream-Segment Metadata   
+ 7](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.387rngbexid2)
+
+ [Segment Table   
+ 8](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.1i2cgk5s8ph5)
+
+ [History Table   
+ 8](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.b0qtg2150f7j)
+
+ [Index Table   
+ 8](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.jc7gmtyjxfks)
+
+ [Other Stream Metadata   
+ 8](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.55hi97gf0wmh)
+
+ [Stream Configuration   
+ 8](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.uqjx36qqv77e)
+
+ [Stream State   
+ 9](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.lud428v33qfd)
+
+ [Truncation Record   
+ 9](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.76w84fqy9og2)
+
+ [Sealed Segments Record   
+ 9](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.w0lk21b49ee4)
+
+ [Active Transactions   
+ 9](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.hsotui2xyhy8)
+
+ [Buckets:   
+ 9](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.ca52xkxug079)
+
+ [Completed Transactions:   
+ 10](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.hn7h566swyfk)
+
+ [Stream Store Caching   
+ 10](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.d6bwez7jmvdj)
+
+ [Host Store   
+ 10](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.jp7hjrt6sd6w)
+
+ [Stream Buckets   
+ 10](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.39iu9ouwqls3)
+
+ [Controller Cluster Listener   
+ 11](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.n80lcle9gv11)
+
+ [Background workers   
+ 11](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.yywdk9i1xi7l)
+
+ [Task Framework   
+ 11](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.uf2d9r2o3dl8)
+
+ [Event Processor Framework   
+ 12](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.muhprifwsw2k)
+
+ [Roles and Responsibilities   
+ 13](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.kuzic0ee5rxo)
+
+ [Stream Operations   
+ 13](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.lynj2fl82mvf)
+
+ [Stream State   
+ 14](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.6skj9hevvlea)
+
+ [Create Stream   
+ 14](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.ymjm6lna7kd0)
+
+ [Update Stream   
+ 14](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.fyh4alpdtzdv)
+
+ [Scale Stream   
+ 15](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.tivywsu0s819)
+
+ [Truncate Stream   
+ 15](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.riqiszkv0hl4)
+
+ [Seal Stream   
+ 16](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.tklbe5nfopss)
+
+ [Delete Stream   
+ 16](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.ds3b77k06g51)
+
+ [Stream Policy Manager   
+ 16](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.ydcbh48fyz2t)
+
+ [Scaling infrastructure   
+ 16](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.p4s5z8bvz67z)
+
+ [Retention infrastructure   
+ 17](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.7xb3v5oegb8d)
+
+ [Transaction Manager   
+ 17](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.9aec6cogqjd1)
+
+ [Create transaction   
+ 17](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.bepexqg3ltyk)
+
+ [Commit Transaction   
+ 18](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.e700qbyuroon)
+
+ [Abort Transaction   
+ 18](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.w7pso59kaatt)
+
+ [Ping Transaction   
+ 18](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.esz430hwfii1)
+
+ [Transaction Timeout Management   
+ 19](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.hyccbvkrcdt7)
+
+ [Segment Container to Host Mapping   
+ 19](https://docs.google.com/document/d/1MuaRTlfdhP8Ie68PytrovhMi9O7-K8L1AwjdggJAAtg/edit#heading=h.mzw88otu47ss)
+
+Introduction <a name="introduction"></a>
 ------------
 
 The controller service is a core component of Pravega that implements
@@ -31,7 +170,7 @@ lifecycle, new segments can be created and existing segments sealed. The
 controller decides when to perform these operation such that streams
 continue to be available and consistent to the clients accessing them.
 
-Architecture
+Architecture <a name="architecture"></a>
 ------------
 
 The *Controller Service* is made up of one or more instances of
@@ -64,7 +203,7 @@ manages:
 1.      Streams
 2.      Segment Container mapping
 
-### Controller as a Stream Manager
+### Controller as a Stream Manager <a name="controllerAsStreamManager"></a>
 
 Streams are logical abstractions composed using individual segments such
 that a predefined set of logically consistent stream invariants are
