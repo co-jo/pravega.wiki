@@ -132,17 +132,17 @@ But for more expected behaviour of short lived transactions with commit requests
 
 There is still a possibility of cascading effect while committing transactions during scale. 
 Take for example:
-epoch0: S00, S01 ... S0n
-epoch1: S10, S11 ... ... S1m
+* epoch0: S00, S01 ... S0n
+* epoch1: S10, S11 ... ... S1m
 
 Transactions on epoch0 can be committed after epoch0 is sealed. Which means they will become first class segments so it will require epoch1 to be sealed and a duplicate recreated. Now transactions on epoch1 encounter a "scale like scenario" with epoch1 being sealed. So when they are committed, they will again require sealing of existing segments and recreation of duplicate segments. 
 Something like:
-epoch0: S00, S01 ... S0n
-epoch1: S10, S11 ... ... S1m
-epoch2: S00.Txn, S01.Txn ... S0n.Txn
-epoch3: S10', S11' ... ... S1m'
-epoch4: S10.Txn, S11.Txn ... ... S1m.Txn
-epoch5: S10'', S11'' ... ... S1m''
+* epoch0: S00, S01 ... S0n
+* epoch1: S10, S11 ... ... S1m
+* epoch2: S00.Txn, S01.Txn ... S0n.Txn
+* epoch3: S10', S11' ... ... S1m'
+* epoch4: S10.Txn, S11.Txn ... ... S1m.Txn
+* epoch5: S10'', S11'' ... ... S1m''
 
 This can keep cascading without any additional scale coming in and lead to performance overheads for our clients and potential explosion of metadata on controller.
 
