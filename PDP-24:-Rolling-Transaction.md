@@ -32,7 +32,8 @@ But with the generalization the segment store does not need to have the notion o
 -	Anchor part of the name ensures that they all reside on the same segment container. 
 -	Segments with such naming can be created independent of presence and state of anchor segment (Note: Currently transactions can only be created against parent segments if they exist and are not sealed. But we can do away with such requirements). 
 So segment store can modify its `createSegment` primitive to include two parameters instead of one. 
-```class SegmentId {
+```
+class SegmentId {
    String scope;
    String stream; 
    long anchor;
@@ -42,7 +43,8 @@ So segment store can modify its `createSegment` primitive to include two paramet
 ```
 // if only anchor is supplied in segemntId then we create segment with name scope/stream/anchor
 // if both anchor and secondaryId are supplied in segemntId then we create segment with name scope/stream/anchor.#secondaryId
-createSegment(SegmentId segmentId)
+
+def createSegment(SegmentId segmentId)
 ```
 
 The other important aspect of a transaction segment is the ability to merge it into parent segment. We should generalize `mergeTransaction` into `mergeSegments` primitive. 
@@ -51,6 +53,7 @@ The other important aspect of a transaction segment is the ability to merge it i
 /*
 * If into and toBeMerged share same anchor and toBeMerged is sealed and into is open, then toBeMerged can be appended into. 
 */
+
 def mergeSegments(Segment into, Segment toBeMerged)
 ``` 
 With above primitives we can perform a scheme on controller such that controller composes a notion of transactions using these segments and merges them as and when necessary. Controller will continue to create segments with only anchor and no secondary ids for regular segments. And for transactions it will create segments with an anchor and transaction id as secondary id. 
@@ -140,7 +143,8 @@ Abort transaction works almost as it does presently, except it will no longer at
 ## Segment Store changes: 
 Replace transaction concept with a more generalized concept of segments with new segment id that has anchors and secondary ids.
 -	SegmentId = function(anchor, secondaryId)
-```class SegmentId {
+```
+class SegmentId {
    String scope;
    String stream; 
    long anchor;
@@ -150,15 +154,10 @@ Replace transaction concept with a more generalized concept of segments with new
 -	Remove `create-txn`, `commit-txn` and `abort-txn` primitives.
 -	Add following new primitives:
 ```
-// if only anchor is supplied in segemntId then we create segment with name scope/stream/anchor
-// if both anchor and secondaryId are supplied in segemntId then we create segment with name scope/stream/anchor.#secondaryId
-createSegment(SegmentId segmentId)
+def createSegment(SegmentId segmentId)
 ```
 
 ```
-/*
-* If into and toBeMerged share same anchor and toBeMerged is sealed and into is open, then toBeMerged can be appended into. 
-*/
 def mergeSegments(Segment into, Segment toBeMerged)
 ``` 
 
