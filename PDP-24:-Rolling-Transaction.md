@@ -1,5 +1,4 @@
 # Proposal for rolling transaction in Pravega
-
 Status: Under discussion
 
 Related issues: [Issue 179](https://github.com/pravega/pravega/issues/179), [Issue 1344](https://github.com/pravega/pravega/issues/1344).
@@ -15,26 +14,57 @@ Another problem is that even though writers are continuously writing data into a
 
 We should be able to commit a transaction even after its parent segments have been sealed. If we are able to achieve this then transactions become decoupled from scale and can be committed at any point in time. This allows transactions to have large timeouts whereby removing the need for regular pings for these transactions. 
 
-Currently when we commit a transaction, we merge txn segments into the parent segments. We propose to have two modes of transaction commits: 
-1. If transaction epoch is same as current epoch, we will perform regular transaction segment merge. 
-2. If transaction epoch is behind current epoch, we will make transaction segments first class segments. 
+Proposal:
+Currently when we commit a transaction, we merge txn segments into the parent segments. The proposal is to generalize the notion of transactions on segment store such that transactional segments become no different from regular segments. 
+Then on controller, by performing metadata manipulation, we can elevate transaction segments to first class segments within a stream by decoupling their relationship with their parent segments. 
 
-There are two ways in which we can achieve (2) -
-1. "Elevate" transaction segment by renaming it to follow regular segment's naming convention. (introduce rename segment primitive in segment store) 
-2. "Elevate" transaction segment by manipulating metadata in controller. (Note: we do not rename the segment but use txn segments original name which contains reference to parent segment). 
+### Proposal details:
+We can generalize the concept of a transaction such that segment store need to expose transaction as first class entities. We can build a notion of a transaction externally if Segment store were to expose two primitives – 1) ability to create segments with a new scheme; and 2) ability to merge segments satisfying some invariants. 
+To achieve this, we can have the naming of a segment follow a scheme such that it is composed of two values -
+1. anchor id (required)
+2. secondary id (optional)
+An anchor Id is compulsory part of a segment-id and is used to identify the segment container ownership. 
+But a composition of `anchorId` , `secondaryId`  uniquely identifies a segment. 
+So anchor id can be seen as equivalent of existing segment ids. And secondary ids are equivalent of transaction ids. But they are more generic in their behavior.  
+So translating this into existing scheme, if secondary id is null, the resultant id is same as existing segment ids. 
+If secondary id is supplied, it is equivalent to parent.#txnId. 
+But with the generalization the segment store does not need to have the notion of a parent and child relationship anymore. Segments `anchor`, `anchor.#secondaryId1`, `anchor.#secondaryId2` … are all unique and independent segments. 
+-	Anchor part of the name ensures that they all reside on the same segment container. 
+-	Segments with such naming can be created independent of presence and state of anchor segment (Note: Currently transactions can only be created against parent segments if they exist and are not sealed. But we can do away with such requirements). 
+So segment store can modify its `createSegment` primitive to include two parameters instead of one. 
+```class SegmentId {
+   String scope;
+   String stream; 
+   long anchor;
+   UUID secondaryId;
+}
+```
+```
+// if only anchor is supplied in segemntId then we create segment with name scope/stream/anchor
+// if both anchor and secondaryId are supplied in segemntId then we create segment with name scope/stream/anchor.#secondaryId
+createSegment(SegmentId segmentId)
+```
 
-Advantages of `2` over `1` are: `1` will mean the new renamed segment may have a different segement container ownership from where the txn segment was created. This will mean reads from this txn segment will become inefficient. 
-Disadvantage of `2` over `1` are: we will need to change the metadata scheme in controller. We will also need to update the client-controller protocol to handle changes to segmentId's scheme from integer to string. 
+The other important aspect of a transaction segment is the ability to merge it into parent segment. We should generalize `mergeTransaction` into `mergeSegments` primitive. 
+`mergeSegments` will allow merging of any two segments if they have the same anchor. Other constraints of a transaction merge and merge segment are equivalent. The segment-to-be-merged has to be sealed and segment-to-merge-into should be open.
+```
+/*
+* If into and toBeMerged share same anchor and toBeMerged is sealed and into is open, then toBeMerged can be appended into. 
+*/
+def mergeSegments(Segment into, Segment toBeMerged)
+``` 
+With above primitives we can perform a scheme on controller such that controller composes a notion of transactions using these segments and merges them as and when necessary. Controller will continue to create segments with only anchor and no secondary ids for regular segments. And for transactions it will create segments with an anchor and transaction id as secondary id. 
+So now we can have two modes of transaction commits: 
+1. If transaction epoch is same as current epoch, controller will perform regular transaction segment merge into parent segment. `merge(parent, parent.#txnId)`
+2. If transaction epoch is behind current epoch, controller will make transaction segment a first class segment in the stream and potentially merge multiple transaction segments together. 
 
-Since `1` will have a performance cost penalty while `2` has additional code complexity on controller, my suggestion is to choose `2`.
-
-### Proposal:
+## Controller changes:
 
 - Linearize scale and commit transactions on a single processing channel (Stream Event Processor + Request Handler). 
 This will ensure that while committing a transaction, no scale is being performed concurrently. 
 
 - When commit for a txn is processed, one of the two things can happen:
-1. If txn was created on the currently active epoch, then merge this txn with its parent segments (same as current flow)
+1. If txn was created on the currently active epoch, then merge this txn with its parent(/anchor) segments (same as current flow)
 2. If txn creation epoch is behind current active epoch, seal `active segments`, elevate txn segments as first class segments and successors to active segments, recreate identical `active segments`
 
 Transaction commits across epochs follow a workflow similar to scale - create new duplicate segments, add txn segments and partial record in history table, then seal existing active segments. 
@@ -64,102 +94,83 @@ case 2: after `4.b` : t3 epoch: 4.. t3 segments => s41.#t3, s42.#t3, s43.#t3 ...
 As an optimization, we can collect and merge multiple transactions from old epoch which have been marked for commit by merging them together into a single new epoch. 
 We can do this because we first mark a transaction for commit and then execute the commit workflow. This allows us to collate few transactions that may belong to same epoch and have been committed.
 
-Problems:
-1. Create Transaction and Scale workflows can run concurrently. This means transactions can be created as active segments are getting sealed. 
-2. Currently we maintain only two latest epoch nodes in the store (during a scale, only the latest otherwise) under which transactions are created. But with this proposed change transactions can live in a much older epochs, so we will need a mechanism to efficiently fetch the transaction metadata based on just the transaction id. 
-
-## Controller changes:
-
 1. Linearize commit transaction workflow on Event Processor.
 2. Introduce two modes of commit workflow for transaction. 
-3. Update scale workflow to not wait on transactions. Change Scale workflow to complete even if there are transactions against old epoch. 
-4. Potentially change transaction id scheme from random GUID to function(epoch, unique id). Like TXID = new GUID (MSB = epoch. LSB = counter).  
+3. Update scale workflow to not wait on transaction completion. 
+- Change Scale workflow to complete even if there are transactions against old epoch. 
+4. Change transaction id scheme from random GUID to `function(epoch, unique id)`. For example TXID = new GUID (MSB = epoch. LSB = counter).  
 
 Details of controller changes:
 1.	Create Transaction:
-Since Create transaction and seal segments (via scale) can occur concurrently, we need to stall scale while create transaction is ongoing. 
-It is important to note that we don’t want to wait on completion of transactions, merely creation. 
-What works in favour is that once scale starts, as first step, new segments are created and hence any subsequent request to create transaction happens on newer segments. 
-So only transactions that are being created can impact scale. For this purpose we should introduce a new state in transaction called CREATING. Scale does not wait on transactions that have already reached OPEN state while they can actively wait for a fixed duration followed by cancellation of transactions left in CREATING state post this artificial delay before explicitly cancelling them.
+Create transaction can continue to work as it does in the current scheme with the difference of segment id being created following the aforesaid scheme as opposed to generated randomly. Controller will no longer call `createTransaction` primitive. Rather it will create multiple segments by `createSegments` primitive for each active segment in the epoch as anchor and txnId as secondary id. 
+```
+1. generate txnId = new UUID(epoch-number, distributedCounter.increment) 
+2. for each segment in epoch.activeSegments
+3. createSegment(segment.anchor, txnId)
+```
  
 2.	Commit Transaction:
-As described, there are two ways commit could be proceeded with: commit within same epoch, and commit in a future epoch. 
-In former case, it continues to work the way it happens presently. 
-In latter case, commit workflow should opportunistically look for sibling transactions from same epoch and make a request to segment store:
+As described earlier, there are two ways commit could be proceeded with: commit within same epoch, and commit in a future epoch. 
+In former case, we merge txn segment into parent segment. 
 ```
-COMMIT_TRANSACTION(parentSegmentId, newId, List<TxnIds-to-merge>)
+1.	for each segment in epoch.activeSegments
+2.	sealSegment(segment.anchor.#txnId)
+3.	mergeSegment(segment.anchor, segment.anchor.#txnId)
 ```
-Here parent segmentId is the id of the original parent (which is definitely sealed). This segmentId identifies the segment container owner for the new resultant segment we will create.
-New id is the resultant name of the segment that should be create as parentId.#newId. Controller chooses this newId based on <epoch+txNum> scheme described above. By choosing the epoch in the new txn id as epoch in which this txn is elevated into first class segment, it will help improve query performance in finding epoch corresponding to txn. 
-Note: New-id is nice-to-have and we can choose any one of the txn-ids from the list if creating a new id is infeasible. 
+In latter case, we need to commit transactions into a new logical segment that is placed on same segment container as the parent segment and elevate it to being a first class segment. 
+```
+1.	newId = generateUniqueNewId(currentEpoch) 
+// loop over multiple transactions from the same epoch that are marked for commit. 
+2.	For each txn in List-of-txn-to-commit-from-same-epoch
+3.	for each segment in txn.Epoch.activeSegments
+4.	sealSegment(segment.anchor.#TxnId)
+5.	createSegment(segment.anchor, segment.anchor.#newId)
+6.	mergeSegment(segment.anchor.#uniqueCounter, segment.anchor.#txnId)
+7.	loop end
+8.	loop end
+9.	sealSegment(segment.anchor.#newId)
+Now we can include this new segment “segment.anchor.#newId” as a first class segment in the stream.
+```
 
-The way we can collect multiple transactions into a single request is by changing the scheme where we post single txn-id in commit requests. Instead commit request will only contain epoch. And once the event is picked up, it will look at all outstanding transactions under that epoch and create a temporary node which will capture all the transactions that will be committed as part of processing of this event. This ensures that if such a node exits, during failover, we complete the outstanding work without changing the ordering guarantees of transactions. 
-
-Another advantage of his scheme is that since we can now commit on any epoch at any time, the need to "postpone" commits on new epoch is no longer required. Similarly, we can complete scale quickly and not worry about stalling the event processor checkpoint. So we dont need to encounter ScaleConflict exceptions. And we can give strong ordering guarantees in controller's event processing.  
+On controller, presently we post specific commit requests for transactions. However, we can change that to now post epoch instead of txn-id for commits. That way we can collect multiple transactions into a single request by taking all pending transactions marked for commit and loop over them and perform a single commit. To ensure ordering guarantees across retries and failovers, the event processing will create a temporary node which will capture all the transactions that will be committed as part of processing of this event. This ensures that if such a node exits, during failover, we complete the outstanding work without changing the ordering guarantees of transactions. 
 
 3.	Abort Transaction:
-Abort transaction works almost as it does presently, except it will no longer attempt to signal any incomplete scale operation. 
+Abort transaction works almost as it does presently, except it will no longer attempt to signal any incomplete scale operation. Also primitives it calls on segment store changes. It will call seal and delete segment for txn segments as opposed to abort-transaction. 
+ 
 ## Segment Store changes: 
-1. Allow transaction segments lifecycle to be decoupled from their parent segments. (From discussion with @andrei no changes are required)
-2. Allow merge of multiple sibling (same parent) transaction segments to be merged together into a new segment that is guaranteed to be owned by same segment container (for example, by reusing one of the merged transaction segment's id).  
-3. Allow creation of new transaction segments even against sealed and potentially deleted segments. (this will be helpful for choosing a new-id while merging multiple transactions from an older epoch into a new name that still follows the scheme parent.#newid)
+Replace transaction concept with a more generalized concept of segments with new segment id that has anchors and secondary ids.
+-	SegmentId = function(anchor, secondaryId)
+```class SegmentId {
+   String scope;
+   String stream; 
+   long anchor;
+   UUID secondaryId;
+}
+```
+-	Remove `create-txn`, `commit-txn` and `abort-txn` primitives.
+-	Add following new primitives:
+```
+// if only anchor is supplied in segemntId then we create segment with name scope/stream/anchor
+// if both anchor and secondaryId are supplied in segemntId then we create segment with name scope/stream/anchor.#secondaryId
+createSegment(SegmentId segmentId)
+```
 
-
-New API support(Either of the following will work, though first one is preferable). 
-
-Either: 
 ```
-// Merge multiple sibling transaction segments and create a new name for the merged segment as parentSegmentId.#newId
-COMMIT_TRANSACTION(parentSegmentId, newId, List<TxnIds-to-merge>)
-```
-Or:
-```
-// Merge multiple sibling transaction segments and use name of one of the segments from the list such that all siblings are merged into the chosen sibling and have final segment as parentSegmentId.#txId
-COMMIT_TRANSACTION(parentSegmentId, c, List<TxnIds-to-merge>)
-```
+/*
+* If into and toBeMerged share same anchor and toBeMerged is sealed and into is open, then toBeMerged can be appended into. 
+*/
+def mergeSegments(Segment into, Segment toBeMerged)
+``` 
 
 ## Client changes:
-1. Client uses `Segment` object which has segment represented as `String scope, String stream, Integer segmentNumber`. This should change to `String scope, String stream, String segmentId` to support segment name of type `segmentNumber.#TxnId`
+1. Client uses `Segment` object which has segment represented as `String scope, String stream, Integer segmentNumber`. This should change to `String scope, String stream, int anchor, uuid secondaryId`. This means all calls into segment store uses new definition of segment id. But everything else remains same. 
 
 ## Potentially inefficient scenarios and how we deal with them
-We have three potentially inefficient scenarios that come up with rolling transactions scheme:
-
-1. Transactions can commit at any time, whereby causing a scale like occurrence on the stream if commit comes after its original epoch was sealed. 
- 
 We still want to allow transactions to have arbitrarily large lease time with no restriction on lease renewal. We do this by removing their interdependence on scale by getting rid of `scaleGracePeriod` completely. 
 This means if such transactions exist and are committed at arbitrary times, we can have lot of epoch transitions with active segments being sealed and recreated everytime such transactions are committed. 
 The proposal works well if transactions are typically short lived (contained within an epoch). And if few transactions from an epoch spill over a scale epoch boundary, their commits will be requested within small time of each other whereby opening possibility of collating multiple transactions. 
-
 If the applications behavior does not conform to the above behavior, and has large number of transaction commits happen at arbitrary times, each commit will result in an effective scale like behavior. This will be inefficient for applications as they will frequently encounter segment seals. 
-
 But for more expected behaviour of short lived transactions with commit requests on same epoch coming within short span of each other opens a possibility of clubbing them together to reduce the churn. 
-
-2. Possibility of cascading effect while committing transactions during scale which may lead to lot of new epochs being created unnecessarily. 
-Take for example:
-* epoch0: S00, S01 ... S0n
-* epoch1: S10, S11 ... ... S1m
-
-Transactions on epoch0 can be committed after epoch0 is sealed. Which means they will become first class segments so it will require epoch1 to be sealed and a duplicate recreated. Now transactions on epoch1 encounter a "scale like scenario" with epoch1 being sealed. So when they are committed, they will again require sealing of existing segments and recreation of duplicate segments. 
-Something like:
-* epoch0: S00, S01 ... S0n
-* epoch1: S10, S11 ... ... S1m
-* epoch2: S00.Txn, S01.Txn ... S0n.Txn
-* epoch3: S10', S11' ... ... S1m'
-* epoch4: S10.Txn, S11.Txn ... ... S1m.Txn
-* epoch5: S10'', S11'' ... ... S1m''
-
-This can keep cascading without any additional scale coming in and lead to performance overheads for our clients and potential explosion of metadata on controller.
-
-To solve this, we need to associate duplicate segments with the original segment such that transactions from original epoch can be safely merged with duplicate epoch without requiring creation of newer epochs. We can achieve this by following transaction like naming scheme for duplicate epochs. This will effectively make them appear like siblings for transactions from original epoch and they can now be merged without requiring another seal operation. Thus cascading can be avoided. 
-
-In the above example it would mean epoch3 looks something like `S10.#2, S11.#2 ... ... S1m.#2` and we will not need epoch4 and epoch 5 as transactions on epoch2 can be merged into epoch4 directly as with our naming scheme we have ensured they appear like siblings and their keyspaces are identical for us to allow such merges. 
-
-However, this opens up requirement for ability to create transactions against sealed segments. Because segments from epoch1 would have been sealed but we have first class segments that are named using transaction like naming scheme. So we need ability to call createTxn(S10.#2, TxnId) it should create a new segment called S10.#TxnId (note: s10 is already sealed here but S10.#2 is not). This will make S10.#2 and S10.#TxnId effective siblings and as per earlier requirement, they can be merged. 
-
-3. Currently createTxn is very efficient as transactions on old epoch block any scale to proceed until they are created and completed. However, with scale now needs to wait on any transaction in "creating" state until it is created and active before proceeding with sealing. However, since transactions can fail during creation phase and are typically cleaned up when their timeouts kick in, this can make the scale stall for large periods. 
-So in order to avoid such occurrences we need to make scale cancel transaction creations after waiting for a reasonable period. This may cause some create transactions to fail (with a very low probability, as creates should not take longer that the wait period and seal is attempted only after new epoch's creation so newer transactions are created on new epoch). 
-
-So even though we introduce a potential failure path during create transaction, where a create request can be cancelled by a scale, its probability will be very low and creates should continue to be as efficient as they are in present scheme.    
 
 
 ## Discarded alternatives
