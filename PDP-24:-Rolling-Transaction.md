@@ -154,6 +154,8 @@ To solve this, we need to associate duplicate segments with the original segment
 
 In the above example it would mean epoch3 looks something like `S10.#2, S11.#2 ... ... S1m.#2` and we will not need epoch4 and epoch 5 as transactions on epoch2 can be merged into epoch4 directly as with our naming scheme we have ensured they appear like siblings and their keyspaces are identical for us to allow such merges. 
 
+However, this opens up requirement for ability to create transactions against sealed segments. Because segments from epoch1 would have been sealed but we have first class segments that are named using transaction like naming scheme. So we need ability to call createTxn(S10.#2, TxnId) it should create a new segment called S10.#TxnId (note: s10 is already sealed here but S10.#2 is not). This will make S10.#2 and S10.#TxnId effective siblings and as per earlier requirement, they can be merged. 
+
 3. Currently createTxn is very efficient as transactions on old epoch block any scale to proceed until they are created and completed. However, with scale now needs to wait on any transaction in "creating" state until it is created and active before proceeding with sealing. However, since transactions can fail during creation phase and are typically cleaned up when their timeouts kick in, this can make the scale stall for large periods. 
 So in order to avoid such occurrences we need to make scale cancel transaction creations after waiting for a reasonable period. This may cause some create transactions to fail (with a very low probability, as creates should not take longer that the wait period and seal is attempted only after new epoch's creation so newer transactions are created on new epoch). 
 
