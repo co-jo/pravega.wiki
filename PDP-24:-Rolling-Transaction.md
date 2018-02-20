@@ -130,6 +130,28 @@ If the applications behavior does not conform to the above behavior, and has lar
 
 But for more expected behaviour of short lived transactions with commit requests on same epoch coming within short span of each other opens a possibility of clubbing them together to reduce the churn. 
 
+There is still a possibility of cascading effect while committing transactions during scale. 
+Take for example:
+epoch0: S00, S01 ... S0n
+epoch1: S10, S11 ... ... S1m
+
+Transactions on epoch0 can be committed after epoch0 is sealed. Which means they will become first class segments so it will require epoch1 to be sealed and a duplicate recreated. Now transactions on epoch1 encounter a "scale like scenario" with epoch1 being sealed. So when they are committed, they will again require sealing of existing segments and recreation of duplicate segments. 
+Something like:
+epoch0: S00, S01 ... S0n
+epoch1: S10, S11 ... ... S1m
+epoch2: S00.Txn, S01.Txn ... S0n.Txn
+epoch3: S10', S11' ... ... S1m'
+epoch4: S10.Txn, S11.Txn ... ... S1m.Txn
+epoch5: S10'', S11'' ... ... S1m''
+
+This can keep cascading without any additional scale coming in and lead to performance overheads for our clients and potential explosion of metadata on controller.
+
+One way to solve this is to associate duplicate segments with the original segment following transaction like naming scheme. This will effectively make them appear like siblings, and cascading can be avoided. In the above example it would mean epoch3 looks something like `S10.#2, S11.#2 ... ... S1m.#2` and we will not need epoch4 and epoch 5 as transactions on epoch2 can be merged into epoch4 directly as with our naming scheme we have ensured they appear like siblings and their keyspaces are identical for us to allow such merges. 
+
+
+
+
+
 ## Discarded alternatives
 1. Always make transaction segments top level segments upon commit
 2. Rename transaction segments in segment store to elevate them to top level segments.
