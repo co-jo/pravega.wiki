@@ -122,6 +122,10 @@ COMMIT_TRANSACTION(parentSegmentId, c, List<TxnIds-to-merge>)
 1. Client uses `Segment` object which has segment represented as `String scope, String stream, Integer segmentNumber`. This should change to `String scope, String stream, String segmentId` to support segment name of type `segmentNumber.#TxnId`
 
 ## Potentially inefficient scenarios and how we deal with them
+We have three potentially inefficient scenarios that come up with rolling transactions scheme:
+
+1. Transactions can commit at any time, whereby causing a scale like occurrence on the stream if commit comes after its original epoch was sealed. 
+ 
 We still want to allow transactions to have arbitrarily large lease time with no restriction on lease renewal. We do this by removing their interdependence on scale by getting rid of `scaleGracePeriod` completely. 
 This means if such transactions exist and are committed at arbitrary times, we can have lot of epoch transitions with active segments being sealed and recreated everytime such transactions are committed. 
 The proposal works well if transactions are typically short lived (contained within an epoch). And if few transactions from an epoch spill over a scale epoch boundary, their commits will be requested within small time of each other whereby opening possibility of collating multiple transactions. 
@@ -130,7 +134,7 @@ If the applications behavior does not conform to the above behavior, and has lar
 
 But for more expected behaviour of short lived transactions with commit requests on same epoch coming within short span of each other opens a possibility of clubbing them together to reduce the churn. 
 
-There is still a possibility of cascading effect while committing transactions during scale. 
+2. Possibility of cascading effect while committing transactions during scale which may lead to lot of new epochs being created unnecessarily. 
 Take for example:
 * epoch0: S00, S01 ... S0n
 * epoch1: S10, S11 ... ... S1m
@@ -146,10 +150,14 @@ Something like:
 
 This can keep cascading without any additional scale coming in and lead to performance overheads for our clients and potential explosion of metadata on controller.
 
-One way to solve this is to associate duplicate segments with the original segment following transaction like naming scheme. This will effectively make them appear like siblings, and cascading can be avoided. In the above example it would mean epoch3 looks something like `S10.#2, S11.#2 ... ... S1m.#2` and we will not need epoch4 and epoch 5 as transactions on epoch2 can be merged into epoch4 directly as with our naming scheme we have ensured they appear like siblings and their keyspaces are identical for us to allow such merges. 
+To solve this, we need to associate duplicate segments with the original segment such that transactions from original epoch can be safely merged with duplicate epoch without requiring creation of newer epochs. We can achieve this by following transaction like naming scheme for duplicate epochs. This will effectively make them appear like siblings for transactions from original epoch and they can now be merged without requiring another seal operation. Thus cascading can be avoided. 
 
+In the above example it would mean epoch3 looks something like `S10.#2, S11.#2 ... ... S1m.#2` and we will not need epoch4 and epoch 5 as transactions on epoch2 can be merged into epoch4 directly as with our naming scheme we have ensured they appear like siblings and their keyspaces are identical for us to allow such merges. 
 
+3. Currently createTxn is very efficient as transactions on old epoch block any scale to proceed until they are created and completed. However, with scale now needs to wait on any transaction in "creating" state until it is created and active before proceeding with sealing. However, since transactions can fail during creation phase and are typically cleaned up when their timeouts kick in, this can make the scale stall for large periods. 
+So in order to avoid such occurrences we need to make scale cancel transaction creations after waiting for a reasonable period. This may cause some create transactions to fail (with a very low probability, as creates should not take longer that the wait period and seal is attempted only after new epoch's creation so newer transactions are created on new epoch). 
 
+So even though we introduce a potential failure path during create transaction, where a create request can be cancelled by a scale, its probability will be very low and creates should continue to be as efficient as they are in present scheme.    
 
 
 ## Discarded alternatives
