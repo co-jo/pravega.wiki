@@ -16,10 +16,10 @@ We should be able to commit a transaction even after its parent segments have be
 
 Proposal:
 Currently when we commit a transaction, we merge txn segments into the parent segments. The proposal is to generalize the notion of transactions on segment store such that transactional segments become no different from regular segments. 
-Then on controller, by performing metadata manipulation, we can elevate transaction segments to first class segments within a stream by decoupling their relationship with their parent segments. 
+Then on controller, by performing metadata manipulation, we can elevate transaction segments to first class segments within a stream by decoupling their relationship with their parent epoch. 
 
 ### Proposal details:
-We can generalize the concept of a transaction such that segment store need to expose transaction as first class entities. We can build a notion of a transaction externally if Segment store were to expose two primitives – 1) ability to create segments with a new scheme; and 2) ability to merge segments satisfying some invariants. 
+We can generalize the concept of a transaction such that segment store need to no longer expose transaction as first class entities. We can build a notion of a transaction externally if Segment store were to expose two primitives – 1) ability to create segments with a new scheme; and 2) ability to merge segments satisfying some invariants. 
 To achieve this, we can have the naming of a segment follow a scheme such that it is composed of two values -
 1. anchor id (required)
 2. secondary id (optional)
