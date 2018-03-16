@@ -1,7 +1,11 @@
-Using a time index to guarentee weak fairness.
+# Motovation
+Today on the reader when data is coming from multiple segments there is no way to maintain even approximate order. Events are pulled from segment and given to the reading application based what segment has more data in memory. This can result in some parts of keyspace getting very far ahead of others. Unless they merge down to a common segment there will never be any event that causes them to adjust to be closer to one another. So the longer a reader group has been running the more out of order its events become. While we do not provide any guarantees that this violates, it represents a significant inconvenience to many applications.
 
 # Goal
 To acheive best effort ordering on a cross routing key basis.
+
+# Method
+A time index is stored on the server, and the values passed to the client. These are used to determine the order of events on a cross segment basis and provide weak fairness.
 
 # API changes
 None.
