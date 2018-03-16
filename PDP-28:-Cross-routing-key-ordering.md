@@ -52,3 +52,6 @@ This data constitutes an event offset to time index. It can be used to locate th
 When `StorageWriter` moves data to Tier-2 it should also move the corresponding time index there. This can be written to a file. Once the data is written to tier-2 it can be evicted from memory just like the data in the segment.
 
 If a read arrives at `PravegaRequestProcessor` from a new client, it will not have a token. If the offset is 0 the the token can be assumed to be zero. However, if it is not, we can locate the correct offset with a binary or better yet a Newtonian search. (If the segment is 10MB in length and we are being asked to read at 8.5MB in, instead of selecting a guess 50% of the way between the start and end of the index, pick one 85% of the way.)
+
+# Transactions
+We need not track index data on transaction segments. This is because if we were to track it there and merge it, it would violate the monotonically of the values. Instead we should use a single point for the transaction at the time of merge. So the MergeTransactionOperation would need to contain the a value from the clock.
