@@ -4,6 +4,14 @@ Today on the reader, when data is coming from multiple segments, there is no way
 # Goal
 To achieve best effort ordering on a cross routing key basis.
 
+# Non-Goals
+This proposal is narrow in focus and is not attempting to solve some related problems:
+* Put hard bounds on how out of order events can be.
+* Provide a solution for event time.
+* Provide a solution for watermarking in the Flink connector.
+
+These are important in their own right, and may be relevant to the discussion of adoption, but are out of scope for the proposal itself.
+
 # Method
 A time index is stored on the server, and the values passed to the client. These are used to determine the order of events on a cross segment basis and provide weak fairness.
 
