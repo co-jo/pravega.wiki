@@ -41,15 +41,15 @@ Additionally, in `AsyncSegmentInputStreamImpl`, it would hold in memory the toke
 In `EventStreamReaderImpl`, the `getLag()` function can return the data from the time index. This will fulfill [Issue 191](https://github.com/pravega/pravega/issues/191). The `getLag()` function is already used by the `ReaderGroupStateManager` to determine how to rebalance segments, but this would anchor it to be much more accurate. 
 
 # Server side changes
-In every `DataFrame` written to Tier-1 we would add an additional long. This value would be obtained from a monotonic clock class. 
+In every `StreamSegmentAppendOperation` (on non-transaction segments) and every `MergeTransactionOperation` written to Tier-1 we would add an additional long. This value would be obtained from a monotonic clock class. 
 
 The clock would be shared across segment and be at approximately the same value across hosts. This could be derived from a wall clock enforcing monotonically, or be pulled from a central source and tracked using nanotime for deltas.
 
-In `OperationProcessor`, we would update a new component of metadata for the segment on append. This would consist of offset, clock pairs using the value that was written to tier-1 for the last `DataFrame` of the append. This metadata would make sense to store in RocksDB as it is non-constant in size. We can use the concatenate operator to keep the stored content concise. 
+In `OperationProcessor`, we would update a new component of metadata for the segment on append. This would consist of offset, clock pairs using the value that was written to tier-1 for the last `DataFrame` of the append. The `ReadIndex` can store this in RocksDB as it is non-constant in size. We can use the concatenate operator to keep the stored content concise. 
 
-This data constitutes an event offset to time index. It can be used to locate the time for an event being read. When a `ReadSegment` request arrives with a token, that token can be interpreted as a offset into this index data. Then the entries for the relevant range for the index can be returned along with a token for where the next read should occur at.
+This data constitutes an event offset to time index. The `ReadIndex` can use this to locate the time for an event being read. When a `ReadSegment` request arrives with a token, that token can be interpreted as a offset into this index data. Then the entries for the relevant range for the index can be returned along with a token for where the next read should occur at.
 
-When `StorageWriter` moves data to Tier-2 it should also move the corresponding time index there. This can be written to a file. Once the data is written to tier-2 it can be evicted from memory just like the data in the segment.
+When `StorageWriter` moves data to Tier-2 the corresponding time index should also be moved there and the `ReadIndex` updated. The data can be written as its own file. Once the data is written to tier-2 it can be evicted from memory just like the data in the segment.
 
 If a read arrives at `PravegaRequestProcessor` from a new client, it will not have a token. If the offset is 0 the the token can be assumed to be zero. However, if it is not, we can locate the correct offset with a binary or better yet a Newtonian search. (If the segment is 10MB in length and we are being asked to read at 8.5MB in, instead of selecting a guess 50% of the way between the start and end of the index, pick one 85% of the way.) 
 
