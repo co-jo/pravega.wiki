@@ -28,7 +28,7 @@ In SegmentInputSteamImpl on the client it would track the ordering information r
 
 Additionally in AsyncSegmentInputStreamImpl, it would hold in memory the token it received from the last SegmentRead and pass it into the next ReadSegment request.
 
-
+In EventStreamReaderImpl the getLag() function can return the data from the time index. This will fulfill [Issue 191](https://github.com/pravega/pravega/issues/191). The getLag() function is already used by the ReaderGroupStateManager to determine how to rebalance segments, but this would anchor it to be much more accurate. 
 
 # Server side changes
 In every DataFrame written to Tier-1 we would add an additional long. This value would be obtained from a monotonic clock class. 
