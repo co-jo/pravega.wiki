@@ -191,6 +191,24 @@ hdfs.hdfsUrl=<hdfs-ip>:8020
 ```
 `$ bin/pravega-segmentstore`
 
+## Running in the cloud(AWS)
+Prerequisties:
+* Terraform needs to be installed
+* AWS account
+
+```
+$ cd deployment/aws
+$ sudo terraform apply 
+```
+Following inputs need to be provided when prompted:
+* AWS access key, AWS secret key 
+* AWS key pair absolute path
+* AWS region  (Only us-east-1 and us-west-1 are supported as of now)
+
+### Customise Pravega Cluster
+Change default value of `pravega_num` in `variable.tf`
+
+
 # Verify Pravega Client checksum(.tgz)
 ##  md5:
 `$ md5sum pravega-client.tgz`
