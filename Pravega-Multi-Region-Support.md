@@ -4,12 +4,12 @@
 
 The goal is to have the data in streams created in one region to be read (typically via batch client) in another region.
 
-A _region_ can be viewed as a logical representation of a geographic locality with stable high bandwidth low latency connectivity within a region. A region should not be confused with a datacenter. A region is a Pravega specific logical grouping such that we can satisfy both:
+A _region_ can be viewed as a logical representation of a geographic locality with stable high bandwidth low latency connectivity within a region. A region should not be confused with a datacenter. We will define a region in Pravega as specific logical grouping such that we can have both possible scenarios:
 
-- Multiple regions created within the same datacenter.
-- One region spanning multiple datacenters.
+- Multiple regions can be created within the same datacenter.
+- One region can span multiple datacenters.
 
-Following are the properties that uniquely describe a logical region:
+Following are the properties that uniquely describe a logical Pravega region:
 
 - Each region should be identified by a unique region identifier.
 - Each segment store cluster will belong to exactly one region.
