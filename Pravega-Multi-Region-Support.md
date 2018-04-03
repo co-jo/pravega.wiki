@@ -27,7 +27,7 @@ Another constraint under which we will discuss proposals is with respect to stab
 
 1. Enable access to stream data in different regions such that clients access stream&#39;s data via a Pravega cluster in their proximity.
 2. Provide applications seamless ability to work with data from multiple regions including writing to streams within the local region.
-  1. Writing data into different region is not in scope for this design. Applications may choose to perform remote writes but it is not our objective to facilitate it.
+    1. Writing data into different region is not in scope for this design. Applications may choose to perform remote writes but it is not our objective to facilitate it.
 
 To achieve these we will describe how we can set up a combination of Read-Write and Read-Only Pravega clusters in different datacenters where tier-2 data is available such that readers can optimally access stream data for both batch and stream processing and the result of processing can be seamlessly ingested into Pravega.
 
@@ -213,18 +213,18 @@ So in each region, there can be multiple RW Pravega clusters and RO Pravega clus
 Each RW Pravega cluster will comprise of:
 
 1. a RW segment store cluster
-  1. configured with a tier-1 and tier-2
-  2. configured to use the cluster local zookeeper deployment
+    1. configured with a tier-1 and tier-2
+    2. configured to use the cluster local zookeeper deployment
 2. a RW controller cluster is configured with
-  1. Stream-Metadata-Store configured to use cluster local zookeeper deployment
-  2. HostStore configured to use cluster local zookeeper deployment
+    1. Stream-Metadata-Store configured to use cluster local zookeeper deployment
+    2. HostStore configured to use cluster local zookeeper deployment
 
 Each RO Pravega cluster will comprise of:
 
 1. a RO segment store cluster configured to read from tier-2
 2. a RO controller cluster is configured with
-  1. Stream-Metadata-Store configured with observer Zookeeper node (part of zookeeper cluster in corresponding RW cluster in different region)
-  2. HostStore configured with a local zookeeper cluster
+    1. Stream-Metadata-Store configured with observer Zookeeper node (part of zookeeper cluster in corresponding RW cluster in different region)
+    2. HostStore configured with a local zookeeper cluster
 
 So an application can access all streams managed by each independent cluster as long as it knows the controller URI. Depending on the cluster it is accessing, it will either have RO or RW access to streams in the cluster.
 
@@ -244,11 +244,11 @@ Salient features of such a deployment:
 So following will be typical flow of events:
 
 1. Application will extract region from stream-id and perform index look up to get controller URI for the region-id.
-  1. If region-id is same as local region, then access will be to RW Pravega cluster.
-  2. If region-id is for a remote region, then access will be to RO Pravega cluster.
-  3. If the application wishes to access a remote region for write access OR access or remote region for read for which RO cluster is not set up in its local region, then it is out of scope for Pravega to supply remote controller URIs.
+    1. If region-id is same as local region, then access will be to RW Pravega cluster.
+    2. If region-id is for a remote region, then access will be to RO Pravega cluster.
+    3. If the application wishes to access a remote region for write access OR access or remote region for read for which RO cluster is not set up in its local region, then it is out of scope for Pravega to supply remote controller URIs.
 2. Access controller to get stream metadata and segment store URI.
-  1. Controller will always redirect clients to segment store nodes from its local cluster.
+    1. Controller will always redirect clients to segment store nodes from its local cluster.
 
 #### Example
 ```
@@ -286,8 +286,8 @@ _Disadvantages_:
 
 1. Introduction of a new concept of index.
 2. Additional steps involved in setting up RO Pravega clusters against remote regions:
-  1. Each time a new RO Pravega cluster is set up, it will need to include one or more zk observer nodes pointing to zk cluster in original region.
-  2. An entry needs to be added to the index for this region.
+    1. Each time a new RO Pravega cluster is set up, it will need to include one or more zk observer nodes pointing to zk cluster in original region.
+    2. An entry needs to be added to the index for this region.
 3. Client code changes:
-  1. needs to support multiple controller URIs
+    1. needs to support multiple controller URIs
 
