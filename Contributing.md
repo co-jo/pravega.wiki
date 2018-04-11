@@ -279,6 +279,7 @@ public class ItemProcessor<ItemT> implements AutoCloseable {
         private final CompletableFuture<Void> result;
     }
 }
+```
 <a name="threading"/>
 
 # Threading
