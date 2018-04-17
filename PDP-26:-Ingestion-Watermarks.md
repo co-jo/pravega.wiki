@@ -341,14 +341,14 @@ value of `Long.MAX_VALUE`.  Improve the behavior to use the actual watermark.
 _Issue: Validate the design for potential recovery issues._
 
 ## Prototype Output
-For reference, output from the `EventTimeITCase` class ([source code](https://github.com/pravega/flink-connectors/blob/issue-41-ingestion-watermark/src/test/java/io/pravega/connectors/flink/EventTimeITCase.java#L88)) within the Flink connector test suite.  Selected output highlighting the handling of three specific events, from an early (A), on-time (B), and late (C) sensor.  Observe that the events have been effectively reordered into event-time order.
+For reference, output from the `EventTimeITCase` class ([source code](https://github.com/pravega/flink-connectors/blob/issue-41-ingestion-watermark/src/test/java/io/pravega/connectors/flink/EventTimeITCase.java#L88)) within the Flink connector test suite.  Selected output highlighting the handling of three specific events, from an on-time (A), early (B), and late (C) sensor.  Observe that the events have been effectively reordered into event-time order.
 ```
 DEBUG i.p.c.flink.FlinkPravegaReader - Advancing the event time watermark: Watermark @ 1510626708681
 ...
 DEBUG i.p.c.f.u.AbstractStreamBasedWriter - Writing: (1510626750230,B)
 DEBUG i.p.c.f.u.AbstractStreamBasedWriter - Writing: (1510626719197,A)
 DEBUG i.p.c.f.u.AbstractStreamBasedWriter - Writing: (1510626691235,C)
-DEBUG i.p.c.f.EventTimeOrderingOperator - Discarded a late record: Record @ 1510626691235 : (1510626691235,C)
+DEBUG i.p.c.f.EventTimeOrderingOperator - Discarded a late record: (1510626691235,C)
 ...
 DEBUG i.p.c.flink.FlinkPravegaReader - Advancing the event time watermark: Watermark @ 1510626726273
 (1510626719197,A)
