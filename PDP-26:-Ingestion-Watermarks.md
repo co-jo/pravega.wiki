@@ -345,8 +345,8 @@ For reference, output from the `EventTimeITCase` class ([source code](https://gi
 ```
 DEBUG i.p.c.flink.FlinkPravegaReader - Advancing the event time watermark: Watermark @ 1510626708681
 ...
-DEBUG i.p.c.f.u.AbstractStreamBasedWriter - Writing: (1510626719197,A)
 DEBUG i.p.c.f.u.AbstractStreamBasedWriter - Writing: (1510626750230,B)
+DEBUG i.p.c.f.u.AbstractStreamBasedWriter - Writing: (1510626719197,A)
 DEBUG i.p.c.f.u.AbstractStreamBasedWriter - Writing: (1510626691235,C)
 DEBUG i.p.c.f.EventTimeOrderingOperator - Discarded a late record: Record @ 1510626691235 : (1510626691235,C)
 ...
