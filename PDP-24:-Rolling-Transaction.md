@@ -21,9 +21,9 @@ Then on controller, by performing metadata manipulation, we can elevate transact
 ### Proposal details:
 We can generalize the concept of a transaction such that segment store need to no longer expose transaction as first class entities. We can build a notion of a transaction externally if Segment store were to expose two primitives – 1) ability to create segments with a new scheme; and 2) ability to merge segments satisfying some invariants. 
 To achieve this, we can have the naming of a segment follow a scheme such that it is composed of two values -
-1. primary id (required)
-2. secondary id (optional)
-The primary Id is compulsory part of a segment-id and is used to identify the segment container ownership. 
+1. primary id 
+2. secondary id 
+The primary Id is part of a segment-id and is used to identify the segment container ownership. 
 However, a composition of `primaryId` and `secondaryId`  uniquely identifies a segment. 
 So primary id can be seen as equivalent of existing segment ids. And secondary ids are equivalent of transaction ids. But they are more generic in their behavior.  
 So translating this into existing scheme, if secondary id is null, the resultant id is same as existing segment ids. 
@@ -32,12 +32,13 @@ But with the generalization the segment store does not need to have the notion o
 -	primary part of the name ensures that they all reside on the same segment container. 
 -	Segments with such naming can be created independent of presence and state of primary segment (Note: Currently transactions can only be created against parent segments if they exist and are not sealed. But we can do away with such requirements). 
 So segment store can modify its `createSegment` primitive to include two parameters instead of one. 
+A logical definition of segment id would be
 ```
 class SegmentId {
    String scope;
    String stream; 
-   int primaryId;
-   UUID secondaryId;
+   Object primaryId;
+   Object secondaryId;
 }
 ```
 ```
@@ -136,6 +137,26 @@ In latter case, we need to commit transactions into a new logical segment that i
 Now we can include this new segment “segment.primary.#newId” as a first class segment in the stream.
 ```
 
+If you notice, we need ability to create duplicate segments for original segments to encode. We need an ability to distinguish them from their original, but at the same time, have the ability to identify the common root. 
+To this effect, we will enhance the "integer" based segment number to become a "long" based segment id. 
+This will comprise of two parts - the `int segment number` and `int epoch`. 
+The epoch in which segment is created will effectively be prepended to its number. 
+So new definition of `SegmentId` will look like:
+```def SegmentId {
+String scope
+String stream
+int segmentNumber // primary
+int epoch // secondary
+Optional UUID // secondary
+}
+```
+
+Notice that primary will be used for mapping. And secondary will be used for identifying the segment. 
+Benefits of such an approach:
+1. we can easily encode duplicate segments using this scheme. 
+2. we can easily differentiate between regular segments and transaction segments at controller and client (they continue to work exactly as they do now). 
+3. we have the ability to create duplicates any time we need to and merging transaction segments into duplicates effectively allows us the ability to elevate transcation segments to first class segments which follow the consisted id scheme. 
+
 On controller, presently we post specific commit requests for transactions. However, we can change that to now post epoch instead of txn-id for commits. That way we can collect multiple transactions into a single request by taking all pending transactions marked for commit and loop over them and perform a single commit. To ensure ordering guarantees across retries and failovers, the event processing will create a temporary node which will capture all the transactions that will be committed as part of processing of this event. This ensures that if such a node exits, during failover, we complete the outstanding work without changing the ordering guarantees of transactions. 
 
 3.	Abort Transaction:
@@ -162,8 +183,10 @@ def createSegment(SegmentId segmentId)  // no changes needed here
 def mergeSegments(Segment into, Segment toBeMerged)
 ``` 
 
+Update mapping function to rely only on primary id (it already does that). 
+
 ## Client changes:
-1. Client uses `Segment` object which has segment represented as `String scope, String stream, Integer segmentNumber`. This should change to `String scope, String stream, int primary, uuid secondaryId`. This means all calls into segment store uses new definition of segment id. But everything else remains same. 
+1. Client uses `Segment` object which has segment represented as `String scope, String stream, Integer segmentNumber`. This should change to `String scope, String stream, long primary, uuid secondaryId`. This means all calls into segment store uses new definition of segment id. But everything else remains same. 
 
 ## Potentially inefficient scenarios and how we deal with them
 We still want to allow transactions to have arbitrarily large lease time with no restriction on lease renewal. We do this by removing their interdependence on scale by getting rid of `scaleGracePeriod` completely. 
