@@ -86,6 +86,6 @@ following labels to indicate their degree of priority (from more urgent to less 
 Although there could be multiple variations in issue transitions, here is a
 possible and the most common workflow. 
 
-![issue Workflow](https://github.com/emccode/pravega/blob/master/doc/img/Github%20Issue%20Workflow.png)
+![issue Workflow](https://github.com/emccode/pravega/blob/master/documentation/src/docs/img/Github%20Issue%20Workflow.png)
 
 Note: We would like to thank the communities of Docker and its associated projects for setting up a great set of contribution guidelines and acknowledge that our Issue Triaging guidelines build on theirs
