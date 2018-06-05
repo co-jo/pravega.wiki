@@ -24,7 +24,7 @@ After review and voting, a pull request should be merged.
 
 ## Pull Request Workflow
 
-![PR Workflow](https://github.com/pravega/pravega/blob/master/docs/img/Github%20PR%20Workflow.png)
+![PR Workflow](https://github.com/pravega/pravega/blob/master/documentation/src/docs/img/Github%20PR%20Workflow.png)
 
 
 Note: We would like to thank the communities of Docker and its associated projects for setting up a great set of contribution guidelines and acknowledge that our Review process builds on theirs
