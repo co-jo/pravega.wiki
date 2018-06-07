@@ -233,11 +233,11 @@ CreateTransaction:
 CommitTransaction:
 1. if activeEpoch.getReferenceEpoch == transaction.getEpoch merge segments into active epoch
 2. else rolling transaction: 
-2.1 create duplicate epoch of transaction.getEpoch 
-2.2 merge txn segments (also collect all its sibling transactions that are set to committing) into epoch created in 2.1
-2.3 create duplicate of active epoch
-2.4 add new epoch records for both duplicate epochs
-2.5 seal current active epoch
+    - create duplicate epoch of transaction.getEpoch 
+    - merge txn segments (also collect all its sibling transactions that are set to committing) into epoch created in 2.1
+    - create duplicate of active epoch
+    - add new epoch records for both duplicate epochs
+    - seal current active epoch
 
 Scale:
 It no longer waits on transactions.
