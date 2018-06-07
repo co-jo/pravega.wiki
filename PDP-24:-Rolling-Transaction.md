@@ -195,6 +195,36 @@ The proposal works well if transactions are typically short lived (contained wit
 If the applications behavior does not conform to the above behavior, and has large number of transaction commits happen at arbitrary times, each commit will result in an effective scale like behavior. This will be inefficient for applications as they will frequently encounter segment seals. 
 But for more expected behaviour of short lived transactions with commit requests on same epoch coming within short span of each other opens a possibility of clubbing them together to reduce the churn. 
 
+## Implementation Details
+Mapping:
+###SegmentId
+```long segmentId = Function(segmentNumber, epoch) = 32bit<epoch>32bit<segmentNumber>```
+Here the segmentNumber is primary and is used to determine segment container mapping. 
+Epoch is secondary and uniquely identifies a segment and distinguishes between duplicate segments.  
+Fully qualified segment name = ```/scope/stream/segmentNumber/#epoch.epoch```
+
+###TransactionId
+```UUID txn id = function(epoch, uniqueNumber) = 16 bit epoch + 96 bit counter. ```
+```Fully qualified txn segment name = Fully qualified segment name = /scope/stream/segmentNumber/#epoch.epoch/#transaction.txnId```
+So a transaction can be merged into any segment that shares the primary part (=`/scope/stream/segmentNumber`) with it
+and anytime we create duplicate segments they look like :  `/scope/stream/segmentNumber/#epoch.newepoch`
+now controller stores history table where each epoch is a list of "long" segmentIds.. 
+each epoch is either a new epoch (created from a new scale) or a duplicate epoch (created during rolling Txn)
+
+A transaction continues to be differentiated from regular segments. 
+
+###Controller Metadata 
+Epochs:
+Each epoch also contains a `reference epoch`. This refers to the root epoch whose duplicate this epoch is. 
+For fresh epochs, created after a new scale operation, they will have a loopback reference to themselves. 
+For duplicate epochs, they will refer to the original epoch whose duplicate they are. So for example, if epoch `2` was created as a duplicate of epoch `0` then `2` will have reference epoch set to `0`. Now say a new epoch `4` needs to be created which is a duplicate of `2`. It will refer to the reference epoch in `2` which is `0`.
+
+So the logic is: 
+scale: newEpochRecord.reference = newEpoch
+rollingtxn: duplicateEpochRecord.reference = originalEpochRecord.reference
+
+Transactions:
+All transactions will always be created against the reference epoch. This way all transactions sharing the same root epoch can be collected together and we can optimize and merge them together if needed. 
 
 ## Discarded alternatives
 1. Always make transaction segments top level segments upon commit
