@@ -226,6 +226,23 @@ So the logic is:
 ##### Transactions:
 All transactions will always be created against the reference epoch. This way all transactions sharing the same root epoch can be collected together and we can optimize and merge them together if needed. 
 
+CreateTransaction:
+1. txnId = generateTransactionId (activeEpoch.getReference, counter)
+2. createSegments(segmentId = activeEpoch.getReference.getSegments, txnId)
+
+CommitTransaction:
+1. if activeEpoch.getReferenceEpoch == transaction.getEpoch merge segments into active epoch
+2. else rolling transaction: 
+2.1 create duplicate epoch of transaction.getEpoch 
+2.2 merge txn segments (also collect all its sibling transactions that are set to committing) into epoch created in 2.1
+2.3 create duplicate of active epoch
+2.4 add new epoch records for both duplicate epochs
+2.5 seal current active epoch
+
+Scale:
+It no longer waits on transactions.
+All transaction commits and scale operations are linearized and only one of them can be processed at any time. So during txn commit no scale can happen and vice versa. 
+
 ## Discarded alternatives
 1. Always make transaction segments top level segments upon commit
 2. Rename transaction segments in segment store to elevate them to top level segments.
