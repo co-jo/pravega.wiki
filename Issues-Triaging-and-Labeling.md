@@ -6,7 +6,7 @@ classified issue should have:
 1.  **Where Applicable**, *One label* categorizing its difficulty (exp/\*).
 1.  **Where Applicable**, *One label* estimating how long it might take (est/\*).
 1.  **When Applicable**, Associate the issue to a milestone, i.e. sprint.
-1.  **When associated to a milestone**, "One label" prioritizing how urgent the issue is. 
+1.  **When associated with a milestone**, "One label" prioritizing how urgent the issue is. 
 
 ## Issue kind
 
@@ -37,7 +37,7 @@ classified issue should have:
 
 ## Experience level
 
-Experience level primarily defines complexity of the issue, and is also a way for a contributor to find an issue based on their skill set. Experience types are applied to the issue or pull request using labels.
+Experience level primarily defines the complexity of the issue and is also a way for a contributor to find an issue based on their skill set. Experience types are applied to the issue or pull request using labels.
 
 | **Level**        | **Experience level guideline**                                                                                                                                    |
 |------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -62,11 +62,11 @@ to issues. These labels prevent duplicating effort.
   
 ## Estimating issue
 
-To plan more accurately and manage expectations of other collaborators, you can apply estimation labels to issues. These labels will help other contributors understand how much work would they need to put into. The higher number, the more work involved. For complexity of the work, we will use exp/\* labels. 
+To plan more accurately and manage expectations of other collaborators, you can apply estimation labels to issues. These labels will help other contributors understand how much work would they need to put into. The higher number, the more work involved. For the complexity of the work, we will use exp/\* labels. 
 
 | **Estimation**             | **Description**                                                                                                                                                      |
 |----------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| est/1, 3, 5, 8, 13, 21, 40 | Apply these labels to a issue based on how many hours it will take to complete. If an issue takes more than 40 hours, breaking down into manageable pieces is recommended. |
+| est/1, 3, 5, 8, 13, 21, 40 | Apply these labels to an issue based on how many hours it will take to complete. If an issue takes more than 40 hours, breaking down into manageable pieces is recommended. |
 
 
 ## Prioritizing issue
