@@ -32,7 +32,7 @@ Pravega really encourages anyone to contribute and to make our system better. We
 
 # Issues and Pull requests
 To produce a pull request against Pravega, follow these steps:
-- **Create an issue**: Create an issue and describe what you are trying to solve. It doesn't matter whether it is a new feature, a bug fix, or an improvement. **All pull requests need to be associated to an issue**. See more here: [Creating an issue](creatingissue)
+- **Create an issue**: Create an issue and describe what you are trying to solve. It doesn't matter whether it is a new feature, a bug fix, or an improvement. **All pull requests need to be associated to an issue**. See more here: [Creating an issue](https://github.com/pravega/pravega/wiki/Contributing#creating-an-issue)
 - **Issue branch**: Create a new branch on your fork of the repository. Typically, you need to branch off master, but there could be exceptions. To branch off `master`, use `git checkout master; git checkout -b <new-branch-name>`.
 - **Push the changes**: To be able to create a pull request, push the changes to origin: `git push --set-upstream origin <new-branch-name>`. I'm assuming that `origin` is your personal repo, _e.g._, `fpj/pravega.git`.
 - **Branch name**: Use the following pattern to create your new branch name: `issue-number-description`, _e.g._, `issue-1023-reformat-testutils`.
