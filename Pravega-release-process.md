@@ -134,4 +134,4 @@ To publish the Docker images to Dockerhub, do the following:
 * Have published the pravega JARs to maven central following the steps above in the Maven Releases section.
 * `sudo docker login` (using a dockerhub account with write access)
 * `sudo ./gradlew clean docker dockerPush` (this pushes the specific version tags)
-* `sudo docker push pravega/pravega:latest pravega/bookkeeper:latest` (this updates the latest tags, if desired)
+* `sudo docker push pravega/pravega:latest && sudo docker push pravega/bookkeeper:latest` (this updates the latest tags, if desired)
