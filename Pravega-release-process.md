@@ -1,8 +1,7 @@
 # Creating a Release of Pravega
 In order to perform a release of pravega, you will need the following:
 
-* pravega GPG signing key
-* pravega GPG signing key password
+* pravega GPG signing key and password
 * dockerhub username/password with access to the pravega repository
 * sonatype username/password with access to the io.pravega group
 
@@ -71,14 +70,20 @@ In each repository (`pravega/pravega`, `pravega/flink-connectors`, `pravega/prav
 * Upload any of the build artifacts. These can be grabbed for the last successful jenkins build
 * Click Publish Release
 
-## Publishing Pravega
+## Maven Releases
 
-To publish the Docker images to Dockerhub, do the following:
+* Publish artifacts to maven central using the following command:
 
-* docker login (using a dockerhub account with write access)
-* `./gradlew clean docker dockerPush` (this pushes the specific version tags)
-* `docker push pravega/pravega:latest pravega/bookkeeper:latest` (this updates the latest tags, if desired)
-* Publish the pravega JARs to maven central following the steps below in the Maven Releases section. Once the staging repository is created (before performing the Release), verify that the dependencies work by modifying the `pravega/flink-connectors` build to include the staging repository as a repository:
+```
+./gradlew clean assemble publish -PdoSigning=true -Psigning.password=<signing-password> -PpublishUrl=mavenCentral -PpublishUsername=<sonatype-username> -PpublishPassword=<sonatype-password>  
+```
+
+* Login to Nexus Repository Manager using sonatype credentials with write access to io.pravega group.
+* Under Build Promotion -> Staging Repositories, locate the staging repository that was created for the latest publish (format iopravega-XXXX, for example iopravega-1004)
+* Select the repository and select the Close button in the top menu bar. This will perform validations to ensure that the contents meets the maven requirements (contains signatures, javadocs, sources, etc). This operation takes a short time to complete, press the Refresh button in the top menu bar occasionally until the operation completes.
+* Once the operation completes, locate the URL field in the Summary tab of the newly closed repository (it will be something like `https://oss.sonatype.org/content/repositories/iopravega-XXXX` where XXXX is the number of the staging repository). This should be tested to ensure that all artifacts are present and functions as expected.
+
+* Once the staging repository is created (before performing the Release), verify that the dependencies work by modifying the `pravega/flink-connectors` build to include the staging repository as a repository:
 
 `pravega/flink-connectors/build.gradle`
 
@@ -98,6 +103,7 @@ Ensure the `pravegaVersion` in `gradle.properties` matches the version that is s
 
 Once the pravega artifacts are released to maven central, the staging repository should be removed and then retest the build.
 
+* When satisfied that everything is working, you can select the Release button in the top menu bar. NOTE: Once this completes you will not be able to remove or modify the artifacts so be sure everything is in good working order before doing this step.
 
 ## Publish flink-connectors
 
@@ -121,16 +127,11 @@ Ensure the `connectorVersion` in `gradle.properties` matches the version that is
 
 Once the flink-connectors artifacts are released to maven central, the staging repository should be removed and then retest the build.
 
-## Maven Releases
+## Publishing Docker images
 
-* Publish artifacts to maven central using the following command:
+To publish the Docker images to Dockerhub, do the following:
 
-```
-./gradlew clean assemble publish -PdoSigning=true -Psigning.password=<signing-password> -PpublishUrl=mavenCentral -PpublishUsername=<sonatype-username> -PpublishPassword=<sonatype-password>  
-```
-
-* Login to Nexus Repository Manager using sonatype credentials with write access to io.pravega group.
-* Under Build Promotion -> Staging Repositories, locate the staging repository that was created for the latest publish (format iopravega-XXXX, for example iopravega-1004)
-* Select the repository and select the Close button in the top menu bar. This will perform validations to ensure that the contents meets the maven requirements (contains signatures, javadocs, sources, etc). This operation takes a short time to complete, press the Refresh button in the top menu bar occasionally until the operation completes.
-* Once the operation completes, locate the URL field in the Summary tab of the newly closed repository (it will be something like `https://oss.sonatype.org/content/repositories/iopravega-XXXX` where XXXX is the number of the staging repository). This should be tested to ensure that all artifacts are present and functions as expected.
-* When satisfied that everything is working, you can select the Release button in the top menu bar. NOTE: Once this completes you will not be able to remove or modify the artifacts so be sure everything is in good working order before doing this step.
+* Have published the pravega JARs to maven central following the steps above in the Maven Releases section.
+* docker login (using a dockerhub account with write access)
+* `./gradlew clean docker dockerPush` (this pushes the specific version tags)
+* `docker push pravega/pravega:latest pravega/bookkeeper:latest` (this updates the latest tags, if desired)
