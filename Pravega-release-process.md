@@ -69,6 +69,8 @@ In each repository (`pravega/pravega`, `pravega/flink-connectors`, `pravega/prav
 * Add a title and description
 * Upload any of the build artifacts. These can be grabbed for the last successful jenkins build
 * Click Publish Release
+* Release descriptions can be edited after the fact if needed. This provides a way to convert a release candidate into a final release.
+* A new version release should include release notes which should include the `git log` of all the commits since the last release. (You can upload a local text file by dragging it into the description box.)
 
 ## Maven Releases
 
