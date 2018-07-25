@@ -20,7 +20,7 @@
 
 * `branch-name`  - the branch against which you want to run system tests.
 
-* `image-version`  - should be same as `branch-name`
+* `image-version`  - should be same as `branch-name`.
 
 * `commit-id`  - the commit id for the latest commit to your branch.
 
@@ -66,6 +66,3 @@ log-files
 
 
 
-
-
-* On Jarvis Clusters
