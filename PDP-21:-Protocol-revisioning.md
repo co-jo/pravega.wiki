@@ -1,6 +1,6 @@
 #  Protocol revisioning
 
-**Status**: Under discussion
+**Status**: Implemented
 
 **Related issues**:
 
