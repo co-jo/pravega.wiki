@@ -12,3 +12,4 @@
     * [PDP-27: Admin Tools](https://github.com/pravega/pravega/wiki/PDP-27:-Admin-Tools)
     * [PDP-28: Cross routing key ordering](https://github.com/pravega/pravega/wiki/PDP-28:-Cross-routing-key-ordering)
     * [PDP-29: (Reserved)](https://github.com/pravega/pravega/wiki/PDP-29:-(Reserved))
+    * [PDP-30: Byte stream API](https://github.com/pravega/pravega/wiki/PDP-30-ByteStream-API)
