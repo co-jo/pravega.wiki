@@ -52,28 +52,93 @@ The client would add a new reader and writer Interface. As well as change where 
 A new abstract class would be created `ByteStreamWriter` and it would have a corresponding implementation class.
 (Unfortunately it needs to be an abstract class and not an interface because `OutputStream` is a class)
 ```java
-public abstract class ByteStreamWriter extends OutputStream {
-
-    public abstract long getOffset();
+/**
+ * Allows for writing raw bytes directly to a segment. This is intended as low level building block
+ * for creating higher level components and is not appropriate for most applications to use
+ * directly.
+ * 
+ * This class does not frame, attach headers, or otherwise modify the bytes written to it in any
+ * way. So unlike {@link EventStreamWriter} or {@link RevisionedStreamClient} the data written
+ * cannot be split apart when read. As such, any bytes written by this API can ONLY be read using
+ * {@link ByteStreamReader}. Similarly, unless some sort of framing is added it is probably an error
+ * to have multiple ByteStreamWriters write to the same segment as this will result in interleaved
+ * data.
+ * 
+ * The methods on this class are non-blocking unless otherwise specified. As such data passed to a
+ * {@link #write(byte[])} call cannot be assumed to be persisted until a flush has been called.
+ * 
+ * It is safe to invoke methods on this class from multiple threads but doing so will not result in
+ * an increase in performance.
+ */
+public abstract class ByteStreamWriter extends OutputStream {  
     
+    /**
+     * Similar to {@link #write(byte[], int, int)}
+     * 
+     * Writes the provided data to the segment. The data is buffered internally to avoid blocking.
+     * As such it cannot be assumed to be durably stored until a flush completes.
+     * 
+     * It is intended that this method not block, but it may in the event that the server becomes
+     * disconnected for sufficiently long or is sufficiently slow that that backlog of data to be
+     * written becomes a memory issue. If this behavior is undesirable the method
+     * {@link #setThrowBeforeBlocking(boolean)} can be used to make this call throw an exception
+     * instead of blocking.
+     */
     public abstract void write(ByteBuffer src) throws IOException;
     
+    /**
+     * @see java.io.OutputStream#write(byte[], int, int)
+     * 
+     * Writes the provided data to the segment. The data is buffered internally to avoid blocking.
+     * As such it cannot be assumed to be durably stored until a flush completes.
+     * 
+     * It is intended that this method not block, but it may in the event that the server becomes
+     * disconnected for sufficiently long or is sufficiently slow that that backlog of data to be
+     * written becomes a memory issue. If this behavior is undesirable the method
+     * {@link #setThrowBeforeBlocking(boolean)} can be used to make this call throw an exception
+     * instead of blocking.
+     */
     @Override
     public abstract void write(byte b[], int off, int len) throws IOException;
     
+    /**
+     * @param shouldThrow True if {@link #write(byte[])} should throw an exception rather than block
+     *            in the event that data is backing up.
+     */
+    abstract void setThrowBeforeBlocking(boolean shouldThrow);
+
+    /**
+     * Flushes the buffer and closes the writer.
+     * If there is data to flush, this is a blocking method.
+     * 
+     * @see java.io.OutputStream#close()
+     */
     @Override
     public abstract void close();
     
     /**
-     * blocking
+     * Blocks until all data written has been durably persisted.
+     * @see java.io.OutputStream#flush()
      */
     @Override
     public abstract void flush() throws IOException;
+    
+    /**
+     * Closes the writer similar to {@link #close()} but also seals it so that no future writes can
+     * ever be made.
+     */
+    public abstract void closeAndSeal();
 
+    /**
+     * Similar to {@link #flush()} but does not block the calling thread, and instead returns a
+     * future that will be completed when the flush is done.
+     */
     public abstract CompletableFuture<Void> flushAsync();
     
     /**
-     * blocking
+     * This makes a synchronous RPC call to the server to obtain the total number of bytes written
+     * to the segment in its history. This is the sum total of the bytes written in all calls to
+     * {@link #write(byte[])} that have been flushed.
      */
     public abstract long fetchPersistedOffset();
     
@@ -85,19 +150,42 @@ Most of these methods extend the Java's existing OutputStream class. The reason 
 A new abstract class `ByteStreamReader` would be added an a corresponding implementation provided.
 (Unfortunately it needs to be an abstract class and not an interface because `InputStream` is a class)
 ```java
+/**
+ * Allows for reading raw bytes from a segment. This class is designed such that it can be used with
+ * or without blocking. To avoid blocking use the {@link #onDataAvailable()} method to make sure to
+ * only call {@link #read(byte[])} when there is data {@link #available()}.
+ *
+ * It is safe to invoke methods on this class from multiple threads, but doing so will not increase
+ * performance.
+ */
 public abstract class ByteStreamReader extends InputStream implements AsynchronousChannel, AutoCloseable {
-    
-    /**
-     * Returns a future that will be completed when there is data available to be read.
-     */
-    public abstract CompletableFuture<Integer> onDataAvailable();
 
+    /**
+     * Returns the current byte offset in the segment.
+     * This call does not block.
+     */
     abstract long getOffset();
     
+    /**
+     * Jumps to the provided offset. Future read calls will read from this position.
+     * This makes a synchronous RPC to the server to validate the offset provided. 
+     * 
+     * @param offset The offset to jump to.
+     * @throws InvalidOffsetException If the offset provided does not exist in the segment.
+     */
     abstract void jumpToOffset(long offset) throws InvalidOffsetException;
     
+    /**
+     * Returns the number of bytes that can be read without blocking.
+     * @see java.io.InputStream#available()
+     */
     @Override
     public abstract int available();
+    
+    /**
+     * This make a RPC to the server to fetch the highest offset in the segment.
+     */
+    public abstract long fetchTailOffset();
     
     /**
      * Don't call this. It is very wasteful.
@@ -112,24 +200,62 @@ public abstract class ByteStreamReader extends InputStream implements Asynchrono
     public abstract int read(byte b[]) throws IOException;
     
     /**
-     * will only block if {@link #available()} is 0.
+     * If {@link #available()} is non-zero will read bytes out of a in-memory buffer into the
+     * provided array.
+     * If {@link #available()} is zero will wait for additional data to arrive and
+     * then fill the provided array. This method will only block if {@link #available()} is 0.
+     * 
+     * @return The number of bytes copied into the provided buffer. Or -1 if the stream is sealed
+     *         and there are no more bytes to read.
+     * @see java.io.InputStream#read(byte[], int, int)
      */
     @Override
     public abstract int read(byte b[], int off, int len) throws IOException;
     
     /**
-     * non-blocking but future reads may fail if the provided offset is off the end of the stream.
+     * This method skips forward by the provided number of bytes. This method is non-blocking but
+     * may not be able to skip n bytes.
+     * 
+     * @see java.io.InputStream#skip(long) in such a case it will return the number of bytes it
+     *      skipped.
+     * It may be preferable to call {@link #jumpToOffset(long)} for large jumps are that does
+     * not have this property.
      */
     @Override
     public abstract long skip(long n);
+    
+    /**
+     * @see java.io.InputStream#close()
+     */
     @Override
     public abstract void close();
+    
+    /**
+     * @see java.io.InputStream#mark(int)
+     */
     @Override
     public abstract void mark(int readlimit);
+    
+    /**
+     * @see java.io.InputStream#reset()
+     */
     @Override
     public abstract void reset() throws IOException;
+    
+    /**
+     * Returns true.
+     * @see java.io.InputStream#markSupported()
+     */
     @Override
-    public abstract boolean markSupported();    
+    public abstract boolean markSupported();
+    
+    /**
+     * Returns a future that will be completed when there is data available to be read. The Integer
+     * in the result will be the number of bytes {@link #available()} or -1 if the reader has
+     * reached the end of a sealed segment.
+     */
+    public abstract CompletableFuture<Integer> onDataAvailable();
+    
 }
 ```
 Similar to `ByteStreamWriter` this is chosen to implement `InputStream` as a LOT of code uses and expects this interface. 
