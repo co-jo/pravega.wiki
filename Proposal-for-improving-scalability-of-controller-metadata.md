@@ -63,13 +63,15 @@ My suggestion is we go with `i` as it is simple to implement and gives us good r
 #### 3. Sealed segments record:
 Since we are losing epoch's timeseries (history table), to compute successors we need to store an additional information about each segment's sealing epoch. We can store it here with sealing size. 
 
-* Before: Single record which is a serialized "java map" of sealed segment id -> last offset. This is not scalable. 
-* After:  We can't store this record as java map just as before because it can grow very large and face scalabiity problems (31M records if one segment is sealed every second for a year).  
+* Before: Single record which is a serialized "java map" of sealed segment id -> last offset. This is not scalable! 
+We can't store this record as java map just as before because it can grow very large and face scalabiity problems (31M records if one segment is sealed every second for a year).  
 So we will need to do something better than that. We have two options:
+* After:  
 <p>Option 1. store each value as individual record
 ```key: sealed segment id, value: eosOffset + seal epoch```
+Typically segments are sealed in a group (via scale or rolling transaction) and with large number of segments in the epoch (esp in rolling txn), it will result in very large number of store calls. 
 <p>Option 2. shard the map and save different subsets in different shards as java map. 
-Sharding can be based on "epoch". Lets say every shard contains segments from 10k epochs. Each shard will not grow very large as number of segments created in each epoch would typically be small. So for 10k epochs with 10 segments created per epoch we have 100k entries in the map. The `shard-size-for-sealed-segment-map` can be fine tuned based on the kind of scale for metadata we would want to support. If we anticipate very large number of new segments created per epoch, the shard-size-for-sealed-segment-map could be 1000. 
+Sharding can be based on "epoch". Lets say every shard contains segments from 1000 epochs. Each shard will not grow very large as number of new segments created in each epoch would typically be small (except rolling txn). So for 1000 epochs with an average of 100 segments created per epoch we have 100k entries in the map. The `shard-size-for-sealed-segment-map` can be fine tuned based on the kind of scale for metadata we would want to support. 
 
 Note: finding the shard where a particular segment would be found is a simple hash (segment epoch divided by shard-size-for-sealed-segment-map). Another interesting property of such a map would be that all segments from same epoch are found in the same shard (and typically neighbouring epochs will be mapped to same shard). 
 <p>
@@ -115,13 +117,15 @@ Note: retention period is governed by us and we do not go below 30 minutes so th
    <p> read the `stream tail`
 
 2.  #### getSegmentsAtTime: 
-<p>O(1) 
-   <p> i. read the `stream head`
-   <p> ii. read index of index and then the index to find the epoch corresponding to time. 
-   <p> iii. compute segments by overlaying `stream head`
+<p> O(constant) // 4 calls to store 
+   <p> i. read history index root to find the correct leaf node. 
+   <p> ii. read history index leaf node to find the epoch at the time. 
+   <p> iii. read the `stream head`
+   <p> iv. read history epoch node
+   <p> v. compute active segments by overlaying `stream head` on epoch
 
 3.  #### getSuccessorsWithPredecessors:
-<p>O(1) 
+<p>O(constant) // 3 calls to store 
    <p> i. find segment's sealed epoch (from SealedSegmentsRecord). 
    <p> ii. then read segmentIds in the sealed epoch. 
    <p> iii. read previous epoch and compute successorsWithPredecessors  
@@ -135,7 +139,7 @@ Note: retention period is governed by us and we do not go below 30 minutes so th
    <p> v. update `tail of stream`  
 
 5.  #### rolling txn:
-<p>O(number of segments in txn epoch + number of segments in current epoch) // this can be large if we have large number of segments in an epoch (say 50k). 
+<p>O(`number of segments in txn epoch + number of segments in current epoch`) // this can be large if we have large number of segments in an epoch (say 50k). 
    <p> i. read txn epoch 
    <p> ii. read current epoch
    <p> iii. create txn epoch duplicate
