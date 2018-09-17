@@ -33,7 +33,7 @@ To get all metadata corresponding to a segment:
 Maintain additional time based index for entire history.  
 
 ```
-index => key: "historyIndex", value: BTree with key time and value epochNumber> 
+index => key: "historyIndex", value: root node for N-ary tree. Root node contains keys which are time start -> leaf node. Leaf nodes to contain time -> epoch keys> 
 
 individual records => Key: epoch, value: HistoryRecord
 
