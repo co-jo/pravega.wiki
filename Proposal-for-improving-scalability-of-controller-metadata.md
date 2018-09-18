@@ -1,5 +1,5 @@
 ### Motivation:
-Currently the way we store stream's time series are in monolithic blobs. There are three chiefly three time series that are stored namely segments record, history and sealed segments record. 
+Currently the way we store stream's time series are in monolithic blobs. There are chiefly three time series that are stored in single blobs namely segments record, history and sealed segments record. 
 If a stream has large number of average active segments and scales very aggressively then its time series metadata values (segment table, history table and sealedSegmentsRecord) can grow to become unwieldy. 
 As an example, if a scale is performed every second then in only one year, we will have at least over 31M segments and 31M epochs. If average number of segments are large, then history time series for 31M records with list of active segments will be proportionally high. 
 
