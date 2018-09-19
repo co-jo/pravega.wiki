@@ -29,8 +29,8 @@ To get all metadata corresponding to a segment:
 #### 2. Epoch Record: Information about active segments that make an epoch 
 * Before: history table 
 * After: Store individual epoch records against the epoch key. Include segment range information in the epoch. 
-
-Maintain additional time based index for entire history.  
+- Maintain additional time based index for entire history.  
+- Maintain additional chunked time series of deltas between epochs. 
 
 ```
 index => key: "historyIndex", value: root node for N-ary tree. Root node contains keys which are time start -> leaf node. Leaf nodes to contain time -> epoch keys> 
@@ -57,7 +57,16 @@ There are few options here:
 <p>ii. We can have a partial index. Say if we index every 1000th epoch record then we would have reduced the index size by 1000! So 500mb becomes 500 kb. But we lose the granularity.
 <p>iii. remove index entirely. We cant unless we are ready to have very costly "getScaleMetadata" query. 
 <p>
-My suggestion is we go with `i` as it is simple to implement and gives us good results. 
+My suggestion is we go with a two level B+ tree, with root node containing 100k references to leaf nodes and each leaf node containing 10k records. This will give us ability to store 1 Billion records which is more than sufficient for our purposes. 
+
+In addition to individual Epoch records and index, queries on streamcut require timeseries. Fetching individual epoch records will result in large number of calls to the store which would make those processing sub-optimal. 
+We can store additional information in history time series. Since time series has scalability problems, we will store time series of deltas across epochs. We will chunk this time series to have fixed number of records. The chunk size will be chosen to ensure that each chunk is individually relatively smaller. 
+
+So each row in time series will look as follows:
+```epoch, reference epoch, (-)sealedSegments, (+)newSegments```
+Typically, with auto scale, segments to seal will be bounded by `3` segments. NewSegments will be bounded by maxScaleFactor but would typically be small. Also, for rolling txn, we will simply use the reference epoch rather than storing all sealed and new segments delta as that captures the required information. 
+At a chunk size of 1000 and average delta size of 100 segments, we will need 800 kb of data. Typically each chunk would be much smaller.  
+Note: this time series will otherwise be sub-optimal for processing queries about segments and epochs and we will use individual epoch records for those. 
 
 --------------------------------------------
 #### 3. Sealed segments record:
