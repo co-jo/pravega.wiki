@@ -191,10 +191,9 @@ while(!toFind.isEmpty) {
 <p>O(`current.epochCutMap.highEpoch - previous.epochCutMap.lowEpoch` / shard-size-for-sealed-segment-map) calls to store. Should be fairly small.  
    <p> i. delete getSegmentsBetweenStreamCuts (`stream head`, currentStreamCut). 
 
-7.  #### getSegmentsBetweenStreamCuts
-<p> O(number of epochs between two stream cuts / shard-size-for-sealed-segment-map) 
+7.  #### getSegmentsBetweenStreamCuts 
    <p> i. compute epoch cut map for both stream cuts. 
-   <p> ii. loop between epochs SC1.epochCutMap.lowEpoch till SC2.epochCutMap.highEpoch and keep including segments in the result set by fetching them from sealedSegmentsRecord shards. 
+   <p> ii. Fetch history time series for SC1.epochCutMap.lowEpoch till SC2.epochCutMap.highEpoch and keep including segments in the result set. 
 
 8.  #### retention: 
 <p> O(number of epochs between previous and new stream cut) + O(number of segments to delete) calls to store 
@@ -215,5 +214,7 @@ while(!toFind.isEmpty) {
 Note: Typically `number of epochs between two stream cuts / shard-size-for-sealed-segment-map` should be fairly small number if shard-size-for-sealed-segment-map is large enough. For example, if two stream cuts are far apart (say a year) and we have 31M epochs between them, if the shard size is 1000, we would have reduced the number of calls to store to 31k. 
 
 9. #### getScaleMetadata
-<p>O(number of epochs) calls to the store. // we can limit this based on the window that UI is interested in and only fetch a limited number of epochs. So we need a time based history index using which we only fetch limited number of epochs that the UI is interested in.
-<p>If the history index is maintained as a B+ tree with 2 levels and branching factor of 10k then we should be able to support 10k * 10k records. Each leaf node will store 12 bytes of information (time -> epoch) so 10k records will take 120kb space. 
+<p>O(constant) calls to the store.
+<p> i. find the epochs corresponding to `from` and `to` times from history index
+<p> ii. fetch history time series chunks. 
+<p> iii. fetch epoch corresponding to `from` and build the time series. 
