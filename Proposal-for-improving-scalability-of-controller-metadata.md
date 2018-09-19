@@ -145,7 +145,10 @@ Note: retention period is governed by us and we do not go below 30 minutes so th
    <p> ii. Compute epoch transition record.  
    <p> iii. create new epoch record. 
    <p> iV. seal old segments // O(number of segments to be sealed) calls to store to update sealed segment sizes and sealing epoch 
-   <p> v. update `tail of stream`  
+   <p> v. update history time series chunk and history index chunk if needed. 
+   <p> vi. update `currentEpochRecord`
+   <p> vii. update state and epochtransitionrecord. 
+  
 
 5.  #### rolling txn:
 <p>O(`number of segments in txn epoch + number of segments in current epoch`) // this can be large if we have large number of segments in an epoch (say 50k). 
@@ -154,8 +157,11 @@ Note: retention period is governed by us and we do not go below 30 minutes so th
    <p> iii. create txn epoch duplicate
    <p> iv. create current epoch duplicate 
    <p> v. commit txns // O(number of segments in txn epoch) calls to store to update sealed segment size for duplicate txn epoch segments. 
-   <p> vi. seal current epoch // O(number of segments to be sealed) calls to store to update sealed segment size 
-   <p> vii. update `currentSegments` 
+   <p> vi. seal current epoch // O(number of segments to be sealed) calls to store to update sealed segment size and sealing epoch 
+   <p> vii. update history index and history time series chunk
+   <p> viii. update `currentSegments` 
+   <p> ix. update state and committingTxnRecord
+
 <p> Note: if the underlying store supports batched updates, we can optimize on number of calls to store by doing a batched update. 
 
 6.  #### truncation: 
@@ -166,8 +172,8 @@ Note: retention period is governed by us and we do not go below 30 minutes so th
    <p> v. update truncationRecord
 
 ```
+O(constant). // we should be able to fetch history time series corresponding to epoch number and we should find all concerned epochs within one or two chunks. 
 computeEpochCutMapWithRanges => 
-O(number of epochs that stream cut spans). // should be typically small.
 epoch = highestSegmentNumber(SC1).epoch 
 toFind = streamCut.segments
 while(!toFind.isEmpty) {
