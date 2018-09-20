@@ -1,3 +1,7 @@
+**Status**: Under discussion.
+
+**Related issues**: [Issue 2803](https://github.com/pravega/pravega/issues/2803)
+
 # Motivation
 For the Pravega development team, finding the root cause of errors that appear in distributed experiments is critical. Indeed, a mechanism to make debugging of logs easier for developers is important given that: i) it will allow us to increase software quality and robustness in Pravega, and ii) it will help us to understand problems in production environments of customers. 
 
