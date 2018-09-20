@@ -1,0 +1,45 @@
+# Motivation
+For the Pravega development team, finding the root cause of errors that appear in distributed experiments is critical. Indeed, a mechanism to make debugging of logs easier for developers is important given that: i) it will allow us to increase software quality and robustness in Pravega, and ii) it will help us to understand problems in production environments of customers. 
+
+# Goal
+The goal of this PDP is to offer a mechanism to attach _global tags to client requests that propagate through other Pravega components_ (i.e., Controller, Segment Store). Ideally, this will provide us with a clear picture of the causal relationship between operations across distributed processes in Pravega. Therefore, such global tags will enable us to rapidly track the lifecycle of a request end-to-end doing simple log inspection, thus facilitating debugging activities.
+To illustrate our goal, let us describe an example. Let’s assume that a Pravega client executes a `createStream` operation. In principle, a global tag for that request should be propagated as follows: While issuing the request, the client creates `TagX`, logs that tag locally, and propagates the tag via the RPC request. Then, the Controller server receives the tagged RPC request and uses `TagX` for logging purposes internally, so we can keep track of the internal Controller operations associated with that tag. At some point, the Controller uses `TagX` to execute requests against the Segment Store to create the initial segments for the new stream. Thus, the Segment Store receives the `createSegment` requests along with the associated `TagX` via the "wire protocol", so we can keep track of the internal Segment Store operations associated with `TagX`. Finally, the responses from the Segment Store to the Controller, and from the Controller to the Client are also associated with `TagX`. 
+
+# Requirements
+**Inter- & intra-component traceability**: To really understand the lifecycle of a request end-to-end we do not only need to propagate request tags across Pravega components via the network, but also to keep track of the tasks associated to a request within a given component. Note that this may be non trivial, given the asynchronous execution model implemented by Pravega components. 
+
+**Non-intrusiveness**: While end-to-end request tags may improve our current debugging scheme, it seems clear that propagating tags across components (and within them) may involve important changes in the current code base depending on the implementation. For this reason, end-to-end request tags should be implemented with minimal impact on the current code base of Pravega.
+
+# Method
+At the high level, to achieve our goals we need to complete the following subtasks:
+1. Attach request tags in RPC calls from clients to the controller (and back). 
+2. Use wire commands to propagate request tags between clients and segment store.
+3. Propagate request tags internally throughout Controller/Segment Store async tasks. 
+
+## Request tags in RPC calls
+
+### Approach 1: Propagate “request tags” with existing logging scheme. 
+
+The objective of this approach is to propagate request tags across Pravega components using the existing logging infrastructure (i.e., not adding additional dependencies for tracing). That is, we would need to:
+- Generate global tags at the client side that will represent the activity associated to a client request (e.g., create stream). 
+- Propagate such tags to the Controller by attaching them to RPC requests as header attributes.
+- Intercepting requests (`GRPCServer`) for extracting the tags from RPC requests and forward the tags to `ControllerServiceImp`. 
+
+### Approach 2: Integrate a distributed tracing tool (Zipkin - Brave). 
+
+There are distributed tracing frameworks that already provide the above functionality to generate tags and attach them in RPC calls. Specifically, one of the most mature tracing frameworks for gRPC seems to be Zipkin/Brave (https://zipkin.io/). Apart from tagging requests, this framework can also provide latency metrics of Pravega RPC calls and store them in Logstash, which could be integrated as an additional source of information in our metrics framework. However, this would yield to introduce an extra third-party dependency in Pravega. 
+
+## Use WireCommands to propagate request tags
+A client RPC request that reaches the Controller may have also effects on the Segment Store. That is, retaking our initial example, the `createStream` operation makes the Controller to create a set of initial segments at the Segment Store. Therefore, to understand the end-to-end lifecycle of a request, we need to propagate the request tags via the WireCommands used by the Segment Store protocol.
+Most of the WireCommands already have a requestId attribute. A plausible option could be to re-interpret the way this attribute is used today and associate them with an end-to-end tag instead. Ideally, we may avoid changes (at least incompatible ones) in WireCommands to propagate request tags if tags are of type long.
+
+## Open Challenge: Propagating tags across async computations
+Apart from tracing the lifecycle of a request between components, to understand any potential issue during a debug session we need to propagate the request tag “within” each component. Given the asynchronous design of Pravega, this translates into finding a clean approach to associate requests tags to the async tasks (i.e., `CompletableFuture`) executed along a request’s lifecycle.
+
+### Approach 1: Use of Mapped Diagnostic Context
+In general, MDC has been traditionally used as a way of tagging requests, as it stores a custom map within a thread’s local storage space that can be used for logging. This works correctly as long as there is relationship between a thread and a request. However, modern applications as Pravega make extensive user of Executors, which breaks the request-thread relationship. Therefore, as a request may be formed by a chain of different async computations executed by multiple threads, we can find consistency problems when working with MDC information. An illustrative explanation of this problem can be found [here](http://ashtonkemerling.com/blog/2017/09/01/mdc-and-threadpools). 
+
+### Approach 2: Pass “request tags” explicitly to async computations
+This solution consists of explicitly passing the request tag to the initial stage of a chain of futures, so it may be used by subsequent async tasks. While being a simplistic approach, in some cases it may be sufficient as long as the changes in the signature of methods would not break public APIs. 
+
+
