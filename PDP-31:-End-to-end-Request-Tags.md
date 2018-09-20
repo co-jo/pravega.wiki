@@ -46,4 +46,7 @@ In general, MDC has been traditionally used as a way of tagging requests, as it 
 ### Approach 2: Pass “request tags” explicitly to async computations
 This solution consists of explicitly passing the request tag to the initial stage of a chain of futures, so it may be used by subsequent async tasks. While being a simplistic approach, in some cases it may be sufficient as long as the changes in the signature of methods would not break public APIs. 
 
+# Compatibility
+**RPC Controller API**: Tags will be carried as headers, so no signature changes expected. The logic to treat requests tags should handle the situation in which no tags are sent by clients.
 
+**WireProtocol**: Request id fields already exist on most of the important requests, so no incompatible changes are expected in the protocol.
