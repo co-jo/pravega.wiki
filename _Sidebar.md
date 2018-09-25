@@ -13,4 +13,5 @@
     * [PDP-28: Cross routing key ordering](https://github.com/pravega/pravega/wiki/PDP-28:-Cross-routing-key-ordering)
     * [PDP-29: (Reserved)](https://github.com/pravega/pravega/wiki/PDP-29:-(Reserved))
     * [PDP-30: Byte stream API](https://github.com/pravega/pravega/wiki/PDP-30-ByteStream-API)
+    * [PDP-31: End-to-end Request Tags](https://github.com/pravega/pravega/wiki/PDP-31:-End-to-end-Request-Tags)
     * [PDP-32: Controller metadata scalability](https://github.com/pravega/pravega/wiki/PDP-32:-Improve-scalability-of-Controller-Metadata)
