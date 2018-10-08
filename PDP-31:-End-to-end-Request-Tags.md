@@ -60,7 +60,7 @@ In the code snippet above, `addTagsToRequest` adds "options" or "tags" to the cl
 channelBuilder = channelBuilder.intercept(TracingHelpers.getClientInterceptor());
 ```
 
-3. _Intercepting requests for extracting the tags from RPC requests_. On the other end, the Controller requires a clean mechanism to extract client-generated request ids from RPC requests. For this reason, we provide a class named `FishTaggingServerInterceptor` that implements `ServerInterceptor`. This class is intended
+3. _Intercepting requests for extracting the tags from RPC requests_. On the other end, the Controller requires a clean mechanism to extract client-generated request ids from RPC requests. For this reason, we provide a class named `FishTaggingServerInterceptor` that implements `ServerInterceptor`. This class is intended to get the client-generated tags available in the metadata headers of the request (if any) and add them to the `RequestTracker` instance in the Controller. 
 
 Finally, we intercept the RPC server (`GRPCServer`) as follows:  
 ```
