@@ -105,26 +105,87 @@ _Client_
 
 _Controller_
 
+_Segment Store_
 
 ## `deleteScope`
 
+_Client_
+
+_Controller_
+
+_Segment Store_
+
 ## `createStream`
+
+_Client_
+
+_Controller_
+
+_Segment Store_
 
 ## `updateStream`
 
+_Client_
+
+_Controller_
+
+_Segment Store_
+
 ## `truncateStream`
+
+_Client_
+
+_Controller_
+
+_Segment Store_
 
 ## `scaleStream`
 
+_Client_
+
+_Controller_
+
+_Segment Store_
+
 ## `sealStream`
+
+_Client_
+
+_Controller_
+
+_Segment Store_
 
 ## `deleteStream`
 
+_Client_
+
+_Controller_
+
+_Segment Store_
+
 ## `createTransaction`
+
+_Client_
+
+_Controller_
+
+_Segment Store_
 
 ## `commitTransaction`
 
+_Client_
+
+_Controller_
+
+_Segment Store_
+
 ## `abortTransaction`
+
+_Client_
+
+_Controller_
+
+_Segment Store_
 
 # Compatibility
 **RPC Controller API**: Tags will be carried as headers, so no signature changes expected. The logic to treat requests tags should handle the situation in which no tags are sent by clients.
