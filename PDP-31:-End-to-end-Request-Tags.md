@@ -40,7 +40,7 @@ Our objective is to propagate request tags across Pravega components using the e
 1. _Generate global tags at the client side that will represent the activity associated to a client request (e.g., create stream)_. In Pravega, clients issue requests to the controller and locally create an id for that request. This can be observed in the following code snippet:
 ```
 long traceId = LoggerHelpers.traceEnter(log, "createStream", streamConfig);
-(execute RPC request)
+// execute RPC request
 LoggerHelpers.traceLeave(log, "createStream", traceId);
 ```
 Given that this pattern is adopted in all the client requests, we can integrate such client-generated request ids or tags (i.e., `traceId`) to be propagated throughout the system. Note that such client-generated ids are not random, but based on the current time from a client's perspective.
@@ -69,15 +69,33 @@ ServerBuilder<?> builder = ServerBuilder
                 .addService(ServerInterceptors.intercept(new ControllerServiceImpl(controllerService, authHelper, serverConfig.isReplyWithStackTraceOnError()), TracingHelpers.getServerInterceptor()));
 ```
 
-
-
-
-
 ## Use WireCommands to propagate request tags
+
 A client RPC request that reaches the Controller may have also effects on the Segment Store. That is, retaking our initial example, the `createStream` operation makes the Controller to create a set of initial segments at the Segment Store. Therefore, to understand the end-to-end lifecycle of a request, we need to propagate the request tags via the `WireCommands` used by the Segment Store protocol.
-Most of the WireCommands already have a requestId attribute. A plausible option could be to re-interpret the way this attribute is used today and associate them with an end-to-end tag instead. Ideally, we may avoid changes (at least incompatible ones) in WireCommands to propagate request tags if tags are of type long.
+
+Most of the `WireCommands` already have a `requestId` attribute. A plausible option could be to re-interpret the way this attribute is used today and associate them with an end-to-end tag instead. By doing this, we avoid changes in `WireCommands` to propagate request tags if tags are of type long.
+
+Concretely, `SegmentHelpers` is an internal Controller class that contains the logic to perform operations against the Segment Store. That class previously generated its own identifiers to track requests. Instead, now this class accepts request ids to be passed by parameter, which are now related to the client `requestId`. That is, the execution of `createStream` implies to execute one or many `createSegment` request from the Controller to the Segment Store:
+
+```
+public CompletableFuture<Boolean> createSegment(final String scope,
+                                                    final String stream,
+                                                    final long segmentId,
+                                                    final ScalingPolicy policy,
+                                                    final HostControllerStore hostControllerStore,
+                                                    final ConnectionFactory clientCF,
+                                                    String controllerToken,
+                                                    final long requestId) {
+...
+WireCommands.CreateSegment request = new WireCommands.CreateSegment(requestId, qualifiedStreamSegmentName,
+                extracted.getLeft(), extracted.getRight(), controllerToken);
+```
+
+Now, all these requests will be associated with the client `requestId`, so we will be able to track end-to-end all the activityinvolved in the `createStream` request.
 
 # Currently traced Pravega operations
+
+In the 
 
 * `createScope`
 * `deleteScope`
