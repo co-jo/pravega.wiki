@@ -91,11 +91,11 @@ WireCommands.CreateSegment request = new WireCommands.CreateSegment(requestId, q
                 extracted.getLeft(), extracted.getRight(), controllerToken);
 ```
 
-Now, all these requests will be associated with the client `requestId`, so we will be able to track end-to-end all the activityinvolved in the `createStream` request.
+Now, all these requests will be associated with the client `requestId`, so we will be able to track end-to-end all the activity involved in the `createStream` request.
 
 # Currently traced Pravega operations
 
-In the 
+In the following, we provide an overview of the current operations that have been traced end-to-end, as well as the points in which we access and log the client-generated request id:
 
 * `createScope`
 * `deleteScope`
