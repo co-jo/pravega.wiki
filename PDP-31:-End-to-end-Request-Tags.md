@@ -55,10 +55,10 @@ final CompletableFuture<CreateStreamStatus> result = this.retryConfig.runAsync((
             return callback.getFuture();
         }, this.executor);
 ```
-In the code snippet above, `addTagsToRequest` adds "options" to the client stub that contain the `requestDescriptor` and the `requestId`. 
+In the code snippet above, `addTagsToRequest` adds "options" or "tags" to the client stub that contain the `requestDescriptor` and the `requestId`. Once these options are set, we also provide a class called `FishTaggingClientInterceptor` that implements `ClientInterceptor`. Its purpose is to attach the client stub options (if any) as metadata headers of the RPC request.
 
 
-3. _Intercepting requests (`GRPCServer`) for extracting the tags from RPC requests and forward the tags to `ControllerServiceImp`. 
+3. _Intercepting requests for extracting the tags from RPC requests_. Finally, the Controller requires a clean mechanism to extract the client-generated request ids from RPC requests.   
 
 
 
@@ -66,7 +66,7 @@ In the code snippet above, `addTagsToRequest` adds "options" to the client stub 
 
 
 ## Use WireCommands to propagate request tags
-A client RPC request that reaches the Controller may have also effects on the Segment Store. That is, retaking our initial example, the `createStream` operation makes the Controller to create a set of initial segments at the Segment Store. Therefore, to understand the end-to-end lifecycle of a request, we need to propagate the request tags via the WireCommands used by the Segment Store protocol.
+A client RPC request that reaches the Controller may have also effects on the Segment Store. That is, retaking our initial example, the `createStream` operation makes the Controller to create a set of initial segments at the Segment Store. Therefore, to understand the end-to-end lifecycle of a request, we need to propagate the request tags via the `WireCommands` used by the Segment Store protocol.
 Most of the WireCommands already have a requestId attribute. A plausible option could be to re-interpret the way this attribute is used today and associate them with an end-to-end tag instead. Ideally, we may avoid changes (at least incompatible ones) in WireCommands to propagate request tags if tags are of type long.
 
 # Currently traced Pravega operations
