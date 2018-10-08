@@ -32,7 +32,7 @@ The main motivation to use a cache to trace Pravega requests within a component 
 
 Technically, the `requestDescriptor`, which is the key to find the client-generated id, is build with the local information available in the chain of async computations of a request's lifecycle. For instance, in the case of a `createStream` client request, the Controller may internally store the following in `RequestTracker`: `<createStream-myScope-myStream, 12345>`. That is, in the tracing cache of the Controller, we associate the descriptor `createStream-myScope-myStream` to the client request `12345`. By doing this, most of the async tasks in the Controller that participate in the `createStream` may access the client-generated id, given that in the chain of async computation both `myScope` and `myStream` are already available.
   
-However, this approach has a subtle limitation: we cannot distinguish between concurrent requests with the same descriptor. That is, in the case of handling multiple `createStream` requests on the same stream, we could store them in `RequestTracker`, but it would not be possible to infer which one to retrieve in the case of a "get". It is expected that for a wide variety of scenarios collisions may be not common. Further, in those cases where collisions appear, `RequestTracker` returns a default `requestId` to make it explicit for developers that a collision has happened.  
+_Limitation_: However, this approach has a subtle limitation: we cannot distinguish between concurrent requests with _the same descriptor_. That is, in the case of handling multiple `createStream` requests on the same stream, we could store them in `RequestTracker`, but it would not be possible to infer which one to retrieve in the case of a "get". It is expected that for a wide variety of scenarios collisions may be not common. Further, in those cases where collisions appear, `RequestTracker` returns a default `requestId` to make it explicit for developers that a collision has happened.  
 
 ## Request tags in RPC calls
 Our objective is to propagate request tags across Pravega components using the existing logging infrastructure (i.e., not adding additional dependencies for tracing). That is, we would need to:
@@ -43,9 +43,9 @@ long traceId = LoggerHelpers.traceEnter(log, "createStream", streamConfig);
 (execute RPC request)
 LoggerHelpers.traceLeave(log, "createStream", traceId);
 ```
-Given that this pattern is adopted in all the client request, we can integrate such client-generated request ids or tags (i.e., `traceId`) to be propagated throughout the system. Note that such client-generated ids are not random, but based on the current time from a client's perspective.
+Given that this pattern is adopted in all the client requests, we can integrate such client-generated request ids or tags (i.e., `traceId`) to be propagated throughout the system. Note that such client-generated ids are not random, but based on the current time from a client's perspective.
 
-2. _Propagate such tags to the Controller by attaching them to RPC requests as header attributes_. Once a user
+2. _Propagate such tags to the Controller by attaching them to RPC requests as header attributes_. Once a client creates a request identifier, we need to attach it to the RPC request. Naturally, our objective is to keep the RPC protocol intact, so for this reason we make use of the request headers to transparently piggyback this information. In the following, there is an example of our proposal:
 
 ```
 final CompletableFuture<CreateStreamStatus> result = this.retryConfig.runAsync(() -> {
@@ -55,6 +55,8 @@ final CompletableFuture<CreateStreamStatus> result = this.retryConfig.runAsync((
             return callback.getFuture();
         }, this.executor);
 ```
+In the code snippet above, `addTagsToRequest` 
+
 
 3. _Intercepting requests (`GRPCServer`) for extracting the tags from RPC requests and forward the tags to `ControllerServiceImp`. 
 
