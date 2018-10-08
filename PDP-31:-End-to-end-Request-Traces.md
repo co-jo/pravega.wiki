@@ -102,46 +102,30 @@ In the following, we provide an overview of the current operations that have bee
 
 ## `createScope` 
 
-_Client_
+_Client_: `ControllerImpl:createScope`
 
-`ControllerImpl:createScope`
+_Controller_: `ControllerServiceImpl:createScope`
 
-_Controller_
-
-`ControllerServiceImpl:createScope`
-
-_Segment Store_
-
-n/a
+_Segment Store_: n/a
 
 ## `deleteScope`
 
-_Client_
+_Client_: `ControllerImpl:createScope`
 
-`ControllerImpl:createScope`
+_Controller_: `ControllerServiceImpl:deleteScope`
 
-_Controller_
-
-`ControllerServiceImpl:deleteScope`
-
-_Segment Store_
-
-n/a
+_Segment Store_: n/a
 
 ## `createStream`
 
-_Client_
+_Client_: `ControllerImpl:createStream`
 
-`ControllerImpl:createStream`
-
-_Controller_
-
+_Controller_: 
 `ControllerServiceImpl:createStream` 
 `StreamMetadataTasks:createStream`
 `SegmentHelper:createSegment`
 
-_Segment Store_
-
+_Segment Store_:
 `PravegaRequestProcessor:createSegment`
 `StreamSegmentContainer:createStreamSegment`
 `RollingStorage:create`
