@@ -28,13 +28,11 @@ To address this problem, we propose to create a _cache of traced client requests
 - `requestDescriptor`: A request descriptor is a string that will identify a client's request within a `RequestTracker` instance related to a Pravega component. 
 - `requestId`: This field contains the client-generated id that has been propagated to identify a client request.
 
-The main motivation to use a cache to trace Pravega requests within a component is that from any point in the code we could retrieve a client's `requestId` without adding it as a parameter in the method's signature. This is in line with the _non-intrusiveness_ objective mentioned before. Naturally, 
+The main motivation to use a cache to trace Pravega requests within a component is that from any point in the code we could retrieve a client's `requestId` without adding it as a parameter in the method's signature. This is in line with the _intra-component traceability_ and _non-intrusiveness_ objectives mentioned before. 
 
-While this approach allows async tasks to locate a client `requestId` without changing methods signatures, it has a subtle limitation: the `requestDescriptor`, which is the key to find the client-generated id, is normally formed by information already available throughout a request's lifecycle. For instance, in the case of a `createStream` client request, the Controller may internally store the following in `RequestTracker`: `<createStream-myScope-myStream, 12345>`. That is, in the tracing cache of the Controller we associate the descriptor `createStream-myScope-myStream` to the client request `12345`. By doing this, any async task within the Controller that participates in the `createStream` 
-
+Technically, the `requestDescriptor`, which is the key to find the client-generated id, is build with the local information available in the chain of async computations of a request's lifecycle. For instance, in the case of a `createStream` client request, the Controller may internally store the following in `RequestTracker`: `<createStream-myScope-myStream, 12345>`. That is, in the tracing cache of the Controller, we associate the descriptor `createStream-myScope-myStream` to the client request `12345`. By doing this, most of the async tasks in the Controller that participate in the `createStream` may access the client-generated id, given that in the chain of async computation both `myScope` and `myStream` are already available.
   
-
-In our experiments, we demonstrate that for a wide variety of workloads we can avoid collisions in request descriptors.  
+However, this approach has a subtle limitation: we cannot distinguish between concurrent requests with the same descriptor. That is, in the case of handling multiple `createStream` requests on the same stream, we could store them in `RequestTracker`, but it would not be possible to infer which one to retrieve in the case of a "get". It is expected that for a wide variety of scenarios collisions may be not common. Further, in those cases where collisions appear, `RequestTracker` returns a default `requestId` to make it explicit for developers that a collision has happened.  
 
 ## Request tags in RPC calls
 Our objective is to propagate request tags across Pravega components using the existing logging infrastructure (i.e., not adding additional dependencies for tracing). That is, we would need to:
