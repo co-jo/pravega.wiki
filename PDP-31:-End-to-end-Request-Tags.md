@@ -86,7 +86,7 @@ public CompletableFuture<Boolean> createSegment(final String scope,
                                                     final ConnectionFactory clientCF,
                                                     String controllerToken,
                                                     final long requestId) {
-...
+// Some code
 WireCommands.CreateSegment request = new WireCommands.CreateSegment(requestId, qualifiedStreamSegmentName,
                 extracted.getLeft(), extracted.getRight(), controllerToken);
 ```
@@ -97,17 +97,34 @@ Now, all these requests will be associated with the client `requestId`, so we wi
 
 In the following, we provide an overview of the current operations that have been traced end-to-end, as well as the points in which we access and log the client-generated request id:
 
-* `createScope`
-* `deleteScope`
-* `createStream`
-* `updateStream`
-* `truncateStream`
-* `scaleStream`
-* `sealStream`
-* `deleteStream`
-* `createTransaction`
-* `commitTransaction`
-* `abortTransaction`
+## `createScope` 
+
+_Client_
+
+`ControllerImpl:createScope`
+
+_Controller_
+
+
+## `deleteScope`
+
+## `createStream`
+
+## `updateStream`
+
+## `truncateStream`
+
+## `scaleStream`
+
+## `sealStream`
+
+## `deleteStream`
+
+## `createTransaction`
+
+## `commitTransaction`
+
+## `abortTransaction`
 
 # Compatibility
 **RPC Controller API**: Tags will be carried as headers, so no signature changes expected. The logic to treat requests tags should handle the situation in which no tags are sent by clients.
