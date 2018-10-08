@@ -111,26 +111,40 @@ _Controller_
 `ControllerServiceImpl:createScope`
 
 _Segment Store_
+
 n/a
 
 ## `deleteScope`
 
 _Client_
+
 `ControllerImpl:createScope`
 
 _Controller_
+
 `ControllerServiceImpl:deleteScope`
 
 _Segment Store_
+
 n/a
 
 ## `createStream`
 
 _Client_
 
+`ControllerImpl:createStream`
+
 _Controller_
 
+`ControllerServiceImpl:createStream` 
+`StreamMetadataTasks:createStream`
+`SegmentHelper:createSegment`
+
 _Segment Store_
+
+`PravegaRequestProcessor:createSegment`
+`StreamSegmentContainer:createStreamSegment`
+`RollingStorage:create`
 
 ## `updateStream`
 
