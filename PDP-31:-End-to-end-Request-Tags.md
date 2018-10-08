@@ -55,7 +55,7 @@ final CompletableFuture<CreateStreamStatus> result = this.retryConfig.runAsync((
             return callback.getFuture();
         }, this.executor);
 ```
-In the code snippet above, `addTagsToRequest` 
+In the code snippet above, `addTagsToRequest` adds "options" to the client stub that contain the `requestDescriptor` and the `requestId`. 
 
 
 3. _Intercepting requests (`GRPCServer`) for extracting the tags from RPC requests and forward the tags to `ControllerServiceImp`. 
