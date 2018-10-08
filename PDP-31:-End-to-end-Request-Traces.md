@@ -37,7 +37,7 @@ _Limitation_: However, this approach has a subtle limitation: we cannot distingu
 ## Request tags in RPC calls
 Our objective is to propagate request tags across Pravega components using the existing logging infrastructure (i.e., not adding additional dependencies for tracing). That is, we would need to:
 
-1. _Generate global tags at the client side that will represent the activity associated to a client request (e.g., create stream)_. In Pravega, clients issue requests to the controller and locally create an id for that request. This can be observed in the following code snippet:
+1. _Generate global tags at the client side that represent the activity associated to a request_. In Pravega, clients issue requests to the controller and locally create an id for that request. This can be observed in the following code snippet:
 ```
 long traceId = LoggerHelpers.traceEnter(log, "createStream", streamConfig);
 // execute RPC request
@@ -68,6 +68,9 @@ ServerBuilder<?> builder = ServerBuilder
                 .forPort(serverConfig.getPort())
                 .addService(ServerInterceptors.intercept(new ControllerServiceImpl(controllerService, authHelper, serverConfig.isReplyWithStackTraceOnError()), TracingHelpers.getServerInterceptor()));
 ```
+
+4. _Attach client-generated request ids to controller events_. In Pravega, the Controller has been designed to be stateless and handle failures. To this end, many client requests against the Controller are not immediately executed, but result in a `ControllerEvent` representing the action that should be executed. Note that such `ControllerEvent`s are persisted in an internal Pravega stream and consumed by the same instance that created it or any other one. This yields that if a Controller instance crashes, another one may take over, consume the `ControllerEvent` and finalize an interrupted operation. However, we need to propagate the `requestId` from the original client request to all the classes extending `ControllerEvent` that are important to trace. At the moment, we added the `requestId` field to `AbortEvent`, `CommitEvent`, `DeleteStreamEvent`, `SealStreamEvent`, `TruncateStreamEvent`, `UpdateStreamEvent` and `ScaleOpEvent` (in the latter case, the field `scaleTime` is an equivalent for `requestId`).
+ 
 
 ## Use WireCommands to propagate request tags
 
@@ -105,15 +108,21 @@ _Client_
 
 _Controller_
 
+`ControllerServiceImpl:createScope`
+
 _Segment Store_
+n/a
 
 ## `deleteScope`
 
 _Client_
+`ControllerImpl:createScope`
 
 _Controller_
+`ControllerServiceImpl:deleteScope`
 
 _Segment Store_
+n/a
 
 ## `createStream`
 
