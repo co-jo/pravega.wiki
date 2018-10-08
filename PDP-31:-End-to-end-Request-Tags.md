@@ -55,11 +55,19 @@ final CompletableFuture<CreateStreamStatus> result = this.retryConfig.runAsync((
             return callback.getFuture();
         }, this.executor);
 ```
-In the code snippet above, `addTagsToRequest` adds "options" or "tags" to the client stub that contain the `requestDescriptor` and the `requestId`. Once these options are set, we also provide a class called `FishTaggingClientInterceptor` that implements `ClientInterceptor`. Its purpose is to attach the client stub options (if any) as metadata headers of the RPC request.
+In the code snippet above, `addTagsToRequest` adds "options" or "tags" to the client stub that contain the `requestDescriptor` and the `requestId`. Once these options are set, we also provide a class called `FishTaggingClientInterceptor` that implements `ClientInterceptor`. Its purpose is to attach the client stub options (if any) as metadata headers of the RPC request. We set up the client interceptor in `ControllerImpl` as follows: 
+```
+channelBuilder = channelBuilder.intercept(TracingHelpers.getClientInterceptor());
+```
 
+3. _Intercepting requests for extracting the tags from RPC requests_. On the other end, the Controller requires a clean mechanism to extract client-generated request ids from RPC requests. For this reason, we provide a class named `FishTaggingServerInterceptor` that implements `ServerInterceptor`. This class is intended
 
-3. _Intercepting requests for extracting the tags from RPC requests_. Finally, the Controller requires a clean mechanism to extract the client-generated request ids from RPC requests.   
-
+Finally, we intercept the RPC server (`GRPCServer`) as follows:  
+```
+ServerBuilder<?> builder = ServerBuilder
+                .forPort(serverConfig.getPort())
+                .addService(ServerInterceptors.intercept(new ControllerServiceImpl(controllerService, authHelper, serverConfig.isReplyWithStackTraceOnError()), TracingHelpers.getServerInterceptor()));
+```
 
 
 
