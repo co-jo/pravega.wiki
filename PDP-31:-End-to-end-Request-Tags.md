@@ -22,8 +22,19 @@ At the high level, to achieve our goals we need to complete the following subtas
 
 
 ## Propagating tags across async computations
-Apart from tracing the lifecycle of a request between components, to understand any potential issue during a debug session we need to propagate the request tag “within” each component. Given the asynchronous design of Pravega, this translates into finding a clean approach to associate requests tags to the async tasks (i.e., `CompletableFuture`) executed along a request’s lifecycle.
+To understand any potential issue during a debug session, we need to propagate a client-side request tag “within” each component (i.e., Controller, Segment Store). Given the asynchronous design of Pravega, this translates into finding a clean approach to associate requests tags to the async tasks (i.e., `CompletableFuture`) executed along a request’s lifecycle.
 
+To address this problem, we propose to create a _cache of traced client requests_. In our current implementation, such a cache is provided by the `RequestTracker` class that contains a (guava) cache formed by `<requestDescriptor, requestId>` pairs:
+- `requestDescriptor`: A request descriptor is a string that will identify a client's request within a `RequestTracker` instance related to a Pravega component. 
+- `requestId`: This field contains the client-generated id that has been propagated to identify a client request.
+
+The main motivation to use a cache to trace Pravega requests within a component is that from any point in the code we could retrieve a client's `requestId` without adding it as a parameter in the method's signature. This is in line with the _non-intrusiveness_ objective mentioned before. Naturally, 
+
+While this approach allows async tasks to locate a client `requestId` without changing methods signatures, it has a subtle limitation: the `requestDescriptor`, which is the key to find the client-generated id, is normally formed by information already available throughout a request's lifecycle. For instance, in the case of a `createStream` client request, the Controller may internally store the following in `RequestTracker`: `<createStream-myScope-myStream, 12345>`. That is, in the tracing cache of the Controller we associate the descriptor `createStream-myScope-myStream` to the client request `12345`. By doing this, any async task within the Controller that participates in the `createStream` 
+
+  
+
+In our experiments, we demonstrate that for a wide variety of workloads we can avoid collisions in request descriptors.  
 
 ## Request tags in RPC calls
 Our objective is to propagate request tags across Pravega components using the existing logging infrastructure (i.e., not adding additional dependencies for tracing). That is, we would need to:
