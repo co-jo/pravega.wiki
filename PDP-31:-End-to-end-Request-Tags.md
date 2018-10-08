@@ -16,25 +16,61 @@ To illustrate our goal, let us describe an example. Let’s assume that a Praveg
 
 # Method
 At the high level, to achieve our goals we need to complete the following subtasks:
-1. Attach request tags in RPC calls from clients to the controller (and back). 
-2. Use wire commands to propagate request tags between clients and segment store.
-3. Propagate request tags internally throughout Controller/Segment Store async tasks. 
+1. Propagate request tags internally throughout Controller/Segment Store async tasks.
+2. Attach request tags in RPC calls from clients to the controller (and back). 
+3. Use wire commands to propagate request tags between clients and segment store. 
+
+
+## Propagating tags across async computations
+Apart from tracing the lifecycle of a request between components, to understand any potential issue during a debug session we need to propagate the request tag “within” each component. Given the asynchronous design of Pravega, this translates into finding a clean approach to associate requests tags to the async tasks (i.e., `CompletableFuture`) executed along a request’s lifecycle.
+
 
 ## Request tags in RPC calls
+Our objective is to propagate request tags across Pravega components using the existing logging infrastructure (i.e., not adding additional dependencies for tracing). That is, we would need to:
 
-### Approach 1: Propagate “request tags” with existing logging scheme. 
+1. _Generate global tags at the client side that will represent the activity associated to a client request (e.g., create stream)_. In Pravega, clients issue requests to the controller and locally create an id for that request. This can be observed in the following code snippet:
+```
+long traceId = LoggerHelpers.traceEnter(log, "createStream", streamConfig);
+(execute RPC request)
+LoggerHelpers.traceLeave(log, "createStream", traceId);
+```
+Given that this pattern is adopted in all the client request, we can integrate such client-generated request ids or tags (i.e., `traceId`) to be propagated throughout the system. Note that such client-generated ids are not random, but based on the current time from a client's perspective.
 
-The objective of this approach is to propagate request tags across Pravega components using the existing logging infrastructure (i.e., not adding additional dependencies for tracing). That is, we would need to:
-- Generate global tags at the client side that will represent the activity associated to a client request (e.g., create stream). 
-- Propagate such tags to the Controller by attaching them to RPC requests as header attributes.
-- Intercepting requests (`GRPCServer`) for extracting the tags from RPC requests and forward the tags to `ControllerServiceImp`. 
+2. _Propagate such tags to the Controller by attaching them to RPC requests as header attributes_. Once a user
+
+```
+final CompletableFuture<CreateStreamStatus> result = this.retryConfig.runAsync(() -> {
+            RPCAsyncCallback<CreateStreamStatus> callback = new RPCAsyncCallback<>(traceId, "createStream");
+            addTagsToRequest(client, traceId, "createStream", streamConfig.getScope(), streamConfig.getStreamName())
+                    .createStream(ModelHelper.decode(streamConfig), callback);
+            return callback.getFuture();
+        }, this.executor);
+```
+
+3. _Intercepting requests (`GRPCServer`) for extracting the tags from RPC requests and forward the tags to `ControllerServiceImp`. 
+
+
+
+
+
 
 ## Use WireCommands to propagate request tags
 A client RPC request that reaches the Controller may have also effects on the Segment Store. That is, retaking our initial example, the `createStream` operation makes the Controller to create a set of initial segments at the Segment Store. Therefore, to understand the end-to-end lifecycle of a request, we need to propagate the request tags via the WireCommands used by the Segment Store protocol.
 Most of the WireCommands already have a requestId attribute. A plausible option could be to re-interpret the way this attribute is used today and associate them with an end-to-end tag instead. Ideally, we may avoid changes (at least incompatible ones) in WireCommands to propagate request tags if tags are of type long.
 
-## Open Challenge: Propagating tags across async computations
-Apart from tracing the lifecycle of a request between components, to understand any potential issue during a debug session we need to propagate the request tag “within” each component. Given the asynchronous design of Pravega, this translates into finding a clean approach to associate requests tags to the async tasks (i.e., `CompletableFuture`) executed along a request’s lifecycle.
+# Currently traced Pravega operations
+
+* `createScope`
+* `deleteScope`
+* `createStream`
+* `updateStream`
+* `truncateStream`
+* `scaleStream`
+* `sealStream`
+* `deleteStream`
+* `createTransaction`
+* `commitTransaction`
+* `abortTransaction`
 
 # Compatibility
 **RPC Controller API**: Tags will be carried as headers, so no signature changes expected. The logic to treat requests tags should handle the situation in which no tags are sent by clients.
