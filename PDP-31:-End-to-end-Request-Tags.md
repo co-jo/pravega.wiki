@@ -29,10 +29,6 @@ The objective of this approach is to propagate request tags across Pravega compo
 - Propagate such tags to the Controller by attaching them to RPC requests as header attributes.
 - Intercepting requests (`GRPCServer`) for extracting the tags from RPC requests and forward the tags to `ControllerServiceImp`. 
 
-### Approach 2: Integrate a distributed tracing tool (Zipkin - Brave). 
-
-There are distributed tracing frameworks that already provide the above functionality to generate tags and attach them in RPC calls. Specifically, one of the most mature tracing frameworks for gRPC seems to be Zipkin/Brave (https://zipkin.io/). Apart from tagging requests, this framework can also provide latency metrics of Pravega RPC calls and store them in Logstash, which could be integrated as an additional source of information in our metrics framework. However, this would yield to introduce an extra third-party dependency in Pravega. 
-
 ## Use WireCommands to propagate request tags
 A client RPC request that reaches the Controller may have also effects on the Segment Store. That is, retaking our initial example, the `createStream` operation makes the Controller to create a set of initial segments at the Segment Store. Therefore, to understand the end-to-end lifecycle of a request, we need to propagate the request tags via the WireCommands used by the Segment Store protocol.
 Most of the WireCommands already have a requestId attribute. A plausible option could be to re-interpret the way this attribute is used today and associate them with an end-to-end tag instead. Ideally, we may avoid changes (at least incompatible ones) in WireCommands to propagate request tags if tags are of type long.
@@ -40,13 +36,22 @@ Most of the WireCommands already have a requestId attribute. A plausible option 
 ## Open Challenge: Propagating tags across async computations
 Apart from tracing the lifecycle of a request between components, to understand any potential issue during a debug session we need to propagate the request tag “within” each component. Given the asynchronous design of Pravega, this translates into finding a clean approach to associate requests tags to the async tasks (i.e., `CompletableFuture`) executed along a request’s lifecycle.
 
-### Approach 1: Use of Mapped Diagnostic Context
-In general, MDC has been traditionally used as a way of tagging requests, as it stores a custom map within a thread’s local storage space that can be used for logging. This works correctly as long as there is relationship between a thread and a request. However, modern applications as Pravega make extensive user of Executors, which breaks the request-thread relationship. Therefore, as a request may be formed by a chain of different async computations executed by multiple threads, we can find consistency problems when working with MDC information. An illustrative explanation of this problem can be found [here](http://ashtonkemerling.com/blog/2017/09/01/mdc-and-threadpools). 
-
-### Approach 2: Pass “request tags” explicitly to async computations
-This solution consists of explicitly passing the request tag to the initial stage of a chain of futures, so it may be used by subsequent async tasks. While being a simplistic approach, in some cases it may be sufficient as long as the changes in the signature of methods would not break public APIs. 
-
 # Compatibility
 **RPC Controller API**: Tags will be carried as headers, so no signature changes expected. The logic to treat requests tags should handle the situation in which no tags are sent by clients.
 
 **WireProtocol**: Request id fields already exist on most of the important requests, so no incompatible changes are expected in the protocol.
+
+
+***
+
+# Appendix: Discarded Approaches
+
+## Integrate a distributed tracing tool (Zipkin - Brave). 
+
+There are distributed tracing frameworks that already provide the above functionality to generate tags and attach them in RPC calls. Specifically, one of the most mature tracing frameworks for gRPC seems to be Zipkin/Brave (https://zipkin.io/). Apart from tagging requests, this framework can also provide latency metrics of Pravega RPC calls and store them in Logstash, which could be integrated as an additional source of information in our metrics framework. However, this would yield to introduce an extra third-party dependency in Pravega. 
+
+## Use of Mapped Diagnostic Context
+In general, MDC has been traditionally used as a way of tagging requests, as it stores a custom map within a thread’s local storage space that can be used for logging. This works correctly as long as there is relationship between a thread and a request. However, modern applications as Pravega make extensive user of Executors, which breaks the request-thread relationship. Therefore, as a request may be formed by a chain of different async computations executed by multiple threads, we can find consistency problems when working with MDC information. An illustrative explanation of this problem can be found [here](http://ashtonkemerling.com/blog/2017/09/01/mdc-and-threadpools). 
+
+## Pass “request tags” explicitly to async computations
+This solution consists of explicitly passing the request tag to the initial stage of a chain of futures, so it may be used by subsequent async tasks. While being a simplistic approach, in some cases it may be sufficient as long as the changes in the signature of methods would not break public APIs.  
