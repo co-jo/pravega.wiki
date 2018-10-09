@@ -227,12 +227,15 @@ _Controller_: `ControllerServiceImpl:commitTransaction`
 `SegmentHelper:sealSegment`
 `SegmentHelper:commitTransaction`
 
-_Segment Store_: `PravegaRequestProcessor:createSegment`
+_Segment Store_: `PravegaRequestProcessor:mergeSegments`
+`PravegaRequestProcessor:createSegment`
 `PravegaRequestProcessor:sealSegment`
+`StreamSegmentContainer:mergeStreamSegment`
 `StreamSegmentContainer:createStreamSegment`
 `StreamSegmentContainer:sealStreamSegment`
 `RollingStorage:create`
 `RollingStorage:seal`
+`RollingStorage:concat`
 
 ## `abortTransaction`
 
