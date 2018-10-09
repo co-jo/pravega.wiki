@@ -132,19 +132,29 @@ _Segment Store_:
 
 ## `updateStream`
 
-_Client_
+_Client_: `ControllerImpl:updateStream`
 
-_Controller_
+_Controller_: `ControllerServiceImpl:updateStream` 
+`StreamMetadataTasks:updateStream`
+`UpdateStreamTask:execute`
+`SegmentHelper.updatePolicy`
 
-_Segment Store_
+_Segment Store_: 
+`PravegaRequestProcessor:updateSegmentPolicy`
 
 ## `truncateStream`
 
-_Client_
+_Client_: `ControllerImpl:truncateStream`
 
-_Controller_
+_Controller_: `ControllerServiceImpl:truncateStream`
+`StreamMetadataTasks:truncateStream`
+`TruncateStreamTask:execute`
+`SegmentHelper:truncateSegment`
 
-_Segment Store_
+_Segment Store_:
+`PravegaRequestProcessor:truncateSegment`
+`StreamSegmentContainer:truncateStreamSegment`
+`RollingStorage:truncate`
 
 ## `scaleStream`
 
