@@ -37,15 +37,15 @@ _Limitation_: However, this approach has a subtle limitation: we cannot distingu
 ## Request tags in RPC calls
 Our objective is to propagate client request tags or ids across Pravega components using the existing logging infrastructure (i.e., not adding additional dependencies for tracing). That is, we would need to:
 
-1. _Generate global tags at the client side that represent the activity associated to a request_. In Pravega, clients issue requests to the controller and locally create an id for that request. This can be observed in the following code snippet:
+1. _Generate global tags at the client side that represent the activity associated to a request_. In Pravega, clients issue RPC requests to the Controller and locally create an id to trace that request. This can be observed in the following code snippet:
 ```
 long traceId = LoggerHelpers.traceEnter(log, "createStream", streamConfig);
 // execute RPC request
 LoggerHelpers.traceLeave(log, "createStream", traceId);
 ```
-Given that this pattern is adopted in all the client requests, we can integrate such client-generated request ids or tags (i.e., `traceId`) to be propagated throughout the system. Note that such client-generated ids are not random, but based on the current time from a client's perspective.
+Given that this pattern is adopted in all the client RPC requests, we can exploit such client-generated request ids or tags (i.e., `traceId`) to be propagated throughout the system. Note that such client-generated ids are not random, but based on the current time from a client's perspective.
 
-2. _Propagate such tags to the Controller by attaching them to RPC requests as header attributes_. Once a client creates a request identifier, we need to attach it to the RPC request. Naturally, our objective is to keep the RPC protocol intact, so for this reason we make use of the request headers to transparently piggyback this information. In the following, there is an example of our proposal:
+2. _Propagate request ids to the Controller by attaching them in RPC headers_. Once a client creates a request identifier, we need to attach it to the RPC request. Naturally, our objective is to keep the RPC protocol intact, so for this reason we make use of the request headers to transparently piggyback this information. In the following, there is an example of our proposal:
 
 ```
 final CompletableFuture<CreateStreamStatus> result = this.retryConfig.runAsync(() -> {
@@ -60,7 +60,7 @@ In the code snippet above, `addTagsToRequest` adds "options" or "tags" to the cl
 channelBuilder = channelBuilder.intercept(TracingHelpers.getClientInterceptor());
 ```
 
-3. _Intercepting requests for extracting the tags from RPC requests_. On the other end, the Controller requires a clean mechanism to extract client-generated request ids from RPC requests. For this reason, we provide a class named `FishTaggingServerInterceptor` that implements `ServerInterceptor`. This class is intended to get the client-generated tags available in the metadata headers of the request (if any) and add them to the `RequestTracker` instance in the Controller. 
+3. _Intercepting requests for extracting the tags from RPC requests at the server side_. On the other end, the Controller requires a clean mechanism to extract client-generated request ids from RPC requests. For this reason, we provide a class named `FishTaggingServerInterceptor` that implements `ServerInterceptor`. This class is intended to get the client-generated tags available in the metadata headers of the request (if any) and add them to the `RequestTracker` instance in the Controller. 
 
 Finally, we intercept the RPC server (`GRPCServer`) as follows:  
 ```
