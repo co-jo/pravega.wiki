@@ -137,7 +137,7 @@ _Client_: `ControllerImpl:updateStream`
 _Controller_: `ControllerServiceImpl:updateStream` 
 `StreamMetadataTasks:updateStream`
 `UpdateStreamTask:execute`
-`SegmentHelper.updatePolicy`
+`SegmentHelper:updatePolicy`
 
 _Segment Store_: 
 `PravegaRequestProcessor:updateSegmentPolicy`
@@ -150,19 +150,32 @@ _Controller_: `ControllerServiceImpl:truncateStream`
 `StreamMetadataTasks:truncateStream`
 `TruncateStreamTask:execute`
 `SegmentHelper:truncateSegment`
+`SegmentHelper:deleteSegment`
 
 _Segment Store_:
 `PravegaRequestProcessor:truncateSegment`
+`PravegaRequestProcessor:deleteSegment`
 `StreamSegmentContainer:truncateStreamSegment`
+`StreamSegmentContainer:deleteStreamSegment`
 `RollingStorage:truncate`
+`RollingStorage:delete`
 
 ## `scaleStream`
 
-_Client_
+_Client_: `ControllerImpl:scaleStream`
 
-_Controller_
+_Controller_: `ControllerServiceImpl:scale`
+`StreamMetadataTasks:manualScale`
+`ScaleOperationTask:execute`
+`SegmentHelper:createSegment`
+`SegmentHelper:sealSegment`
 
-_Segment Store_
+_Segment Store_: `PravegaRequestProcessor:createSegment`
+`PravegaRequestProcessor:sealSegment`
+`StreamSegmentContainer:createStreamSegment`
+`StreamSegmentContainer:sealStreamSegment`
+`RollingStorage:create`
+`RollingStorage:seal`
 
 ## `sealStream`
 
