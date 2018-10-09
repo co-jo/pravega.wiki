@@ -163,6 +163,7 @@ _Segment Store_:
 ## `scaleStream`
 
 _Client_: `ControllerImpl:scaleStream`
+`ControllerImpl:startScale`
 
 _Controller_: `ControllerServiceImpl:scale`
 `StreamMetadataTasks:manualScale`
@@ -179,19 +180,29 @@ _Segment Store_: `PravegaRequestProcessor:createSegment`
 
 ## `sealStream`
 
-_Client_
+_Client_: `ControllerImpl:sealStream`
 
-_Controller_
+_Controller_: `ControllerServiceImpl:sealStream`
+`StreamMetadataTasks:sealStream`
+`SealStreamTask:execute`
+`SegmentHelper:sealSegment`
 
-_Segment Store_
+_Segment Store_: `PravegaRequestProcessor:sealSegment`
+`StreamSegmentContainer:sealStreamSegment`
+`RollingStorage:seal`
 
 ## `deleteStream`
 
-_Client_
+_Client_: `ControllerImpl:deleteStream`
 
-_Controller_
+_Controller_: `ControllerServiceImpl:deleteStream`
+`StreamMetadataTasks:deleteStream`
+`DeleteStreamTask:execute`
+`SegmentHelper:deleteSegment`
 
-_Segment Store_
+_Segment Store_: `PravegaRequestProcessor:deleteSegment`
+`StreamSegmentContainer:deleteStreamSegment`
+`RollingStorage:delete`
 
 ## `createTransaction`
 
