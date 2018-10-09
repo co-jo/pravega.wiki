@@ -206,27 +206,46 @@ _Segment Store_: `PravegaRequestProcessor:deleteSegment`
 
 ## `createTransaction`
 
-_Client_
+_Client_: `ControllerImpl:createTransaction`
 
-_Controller_
+_Controller_: `ControllerServiceImpl:createTransaction`
+`StreamTransactionMetadataTasks:createTxn`
+`SegmentHelper:createTransaction`
 
-_Segment Store_
+_Segment Store_: `PravegaRequestProcessor:createSegment`
+`StreamSegmentContainer:createStreamSegment`
+`RollingStorage:create`
 
 ## `commitTransaction`
 
-_Client_
+_Client_: `ControllerImpl:commmitTransaction`
 
-_Controller_
+_Controller_: `ControllerServiceImpl:commitTransaction`
+`StreamTransactionMetadataTasks:commitTxn`
+`CommitRequestHandler:execute`
+`SegmentHelper:createSegment`
+`SegmentHelper:sealSegment`
+`SegmentHelper:commitTransaction`
 
-_Segment Store_
+_Segment Store_: `PravegaRequestProcessor:createSegment`
+`PravegaRequestProcessor:sealSegment`
+`StreamSegmentContainer:createStreamSegment`
+`StreamSegmentContainer:sealStreamSegment`
+`RollingStorage:create`
+`RollingStorage:seal`
 
 ## `abortTransaction`
 
-_Client_
+_Client_: `ControllerImpl:abortTransaction`
 
-_Controller_
+_Controller_: `ControllerServiceImpl:abortTransaction`
+`StreamTransactionMetadataTasks:abortTxn`
+`AbortRequestHandler:processEvent`
+`SegmentHelper:abortTransaction`
 
-_Segment Store_
+_Segment Store_: `PravegaRequestProcessor:deleteSegment`
+`StreamSegmentContainer:deleteStreamSegment`
+`RollingStorage:delete`
 
 # Compatibility
 **RPC Controller API**: Tags will be carried as headers, so no signature changes expected. The logic to treat requests tags should handle the situation in which no tags are sent by clients.
