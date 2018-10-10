@@ -105,11 +105,13 @@ Concretely, the part in the Segment Store where request tags are managed to be r
 
 As an implementation note, it is important to take into account that a single segment in Tier-2 is not represented by a single file, but by few of them (`header`, `state`, `attributes`). For this reason, when a new operation, such as `create` or `delete`, is issued against a segment, we also create new request tags for the operations performed on all the auxiliary files that contain information from a segment, so we can track the Tier-2 related to them as well.  
 
-# Currently traced Pravega operations
+# Currently traced Pravega operations and processes
 
 In the following, we provide an overview of the current operations that have been traced end-to-end, as well as the points in which we access and log the client-generated request id:
 
-## `createScope` 
+## Client requests
+
+### `createScope` 
 
 _Client_: `ControllerImpl:createScope`
 
@@ -117,7 +119,7 @@ _Controller_: `ControllerServiceImpl:createScope`
 
 _Segment Store_: n/a
 
-## `deleteScope`
+### `deleteScope`
 
 _Client_: `ControllerImpl:createScope`
 
@@ -125,7 +127,7 @@ _Controller_: `ControllerServiceImpl:deleteScope`
 
 _Segment Store_: n/a
 
-## `createStream`
+### `createStream`
 
 _Client_: `ControllerImpl:createStream`
 
@@ -140,7 +142,7 @@ _Segment Store_:
 `RollingStorage:create`
 
 
-## `updateStream`
+### `updateStream`
 
 _Client_: `ControllerImpl:updateStream`
 
@@ -152,7 +154,7 @@ _Controller_: `ControllerServiceImpl:updateStream`
 _Segment Store_: 
 `PravegaRequestProcessor:updateSegmentPolicy`
 
-## `truncateStream`
+### `truncateStream`
 
 _Client_: `ControllerImpl:truncateStream`
 
@@ -170,7 +172,7 @@ _Segment Store_:
 `RollingStorage:truncate`
 `RollingStorage:delete`
 
-## `scaleStream`
+### `scaleStream`
 
 _Client_: `ControllerImpl:scaleStream`
 `ControllerImpl:startScale`
@@ -188,7 +190,7 @@ _Segment Store_: `PravegaRequestProcessor:createSegment`
 `RollingStorage:create`
 `RollingStorage:seal`
 
-## `sealStream`
+### `sealStream`
 
 _Client_: `ControllerImpl:sealStream`
 
@@ -201,7 +203,7 @@ _Segment Store_: `PravegaRequestProcessor:sealSegment`
 `StreamSegmentContainer:sealStreamSegment`
 `RollingStorage:seal`
 
-## `deleteStream`
+### `deleteStream`
 
 _Client_: `ControllerImpl:deleteStream`
 
@@ -214,7 +216,7 @@ _Segment Store_: `PravegaRequestProcessor:deleteSegment`
 `StreamSegmentContainer:deleteStreamSegment`
 `RollingStorage:delete`
 
-## `commitTransaction`
+### `commitTransaction`
 
 _Client_: `ControllerImpl:commmitTransaction`
 
@@ -235,7 +237,7 @@ _Segment Store_: `PravegaRequestProcessor:mergeSegments`
 `RollingStorage:seal`
 `RollingStorage:concat`
 
-## `abortTransaction`
+### `abortTransaction`
 
 _Client_: `ControllerImpl:abortTransaction`
 
@@ -247,6 +249,16 @@ _Controller_: `ControllerServiceImpl:abortTransaction`
 _Segment Store_: `PravegaRequestProcessor:deleteSegment`
 `StreamSegmentContainer:deleteStreamSegment`
 `RollingStorage:delete`
+
+
+## Automated Pravega processes
+
+### `autoScaling`
+
+Pravega Segment Stores have the ability to notify the Controller to orchestrate the split/merge a particular segment depending on whether that segment is subject to higher/lower load than the value specified in the stream scaling policy (i.e., auto-scaling). From a debugging perspective, we are also interested to identify the lifecycle of such requests across components via a request identifier.
+
+To this end, we will use the local timestamp of Segment Stores as request identifiers for scaling events (as we already do with client timestamps in manual scaling requests). Thus, the `AutoScaleEvent` contains a `timestamp` field that the `AutoScaleTask` will interpret as `requestId`, thus keeping it to build the `ScaleOpEvent` that will trigger the scale request. `ScaleOperationTask` also interprets `timestamp` as the id for the scale request, and therefore this is the value given to the interactions against the Segment Store (`SegmentHelpers`). In this case, no interaction with `RequestTracker` is needed as the request id is embedded within the events sent from the Segment Store to the Controller (`AutoScaleEvent`), as well as from the Controller to the Controller (`ScaleOpEvent`).
+
 
 # Interpretation of logs
 Next, we want to give a sense on the practical results of tracing end-to-end operations. Concretely, we provide the interpretation of executing a simple log inspection (e.g., `grep` on multiple log files) for various operations. 
