@@ -213,18 +213,6 @@ _Segment Store_: `PravegaRequestProcessor:deleteSegment`
 `StreamSegmentContainer:deleteStreamSegment`
 `RollingStorage:delete`
 
-## `createTransaction`
-
-_Client_: `ControllerImpl:createTransaction`
-
-_Controller_: `ControllerServiceImpl:createTransaction`
-`StreamTransactionMetadataTasks:createTxn`
-`SegmentHelper:createTransaction`
-
-_Segment Store_: `PravegaRequestProcessor:createSegment`
-`StreamSegmentContainer:createStreamSegment`
-`RollingStorage:create`
-
 ## `commitTransaction`
 
 _Client_: `ControllerImpl:commmitTransaction`
