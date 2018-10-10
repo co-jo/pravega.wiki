@@ -3,7 +3,7 @@
 **Related issues**: [Issue 2803](https://github.com/pravega/pravega/issues/2803)
 
 # Motivation
-For the Pravega development team, finding the root cause of errors that appear in distributed experiments is critical. Indeed, a mechanism to make debugging of logs easier for developers is important given that: i) it will allow us to increase software quality and robustness in Pravega, and ii) it will help us to understand problems in production environments of customers. 
+For the Pravega development team, finding the root cause of errors that appear in production environments is critical. Indeed, a mechanism to make debugging of logs easier for developers is important given that: i) it will allow us to increase software quality and robustness in Pravega, and ii) it will help us to understand problems in production environments of users. 
 
 # Goal
 The goal of this PDP is to offer a mechanism to attach _global tags to client requests that propagate through other Pravega components_ (i.e., Controller, Segment Store). Ideally, this will provide us with a clear picture of the causal relationship between operations across distributed processes in Pravega. Therefore, such global tags will enable us to rapidly track the lifecycle of a request end-to-end doing simple log inspection, thus facilitating debugging activities.
@@ -248,7 +248,7 @@ _Segment Store_: `PravegaRequestProcessor:deleteSegment`
 `StreamSegmentContainer:deleteStreamSegment`
 `RollingStorage:delete`
 
-# Iterpretation of logs
+# Interpretation of logs
 Next, we want to give a sense on the practical results of tracing end-to-end operations. Concretely, we provide the interpretation of executing a simple log inspection (e.g., `grep` on multiple log files) for various operations. 
 
 ## `createStream` 
