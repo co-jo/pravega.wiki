@@ -105,7 +105,7 @@ Concretely, the part in the Segment Store where request tags are managed to be r
 
 As an implementation note, it is important to take into account that a single segment in Tier-2 is not represented by a single file, but by few of them (`header`, `state`, `attributes`). For this reason, when a new operation, such as `create` or `delete`, is issued against a segment, we also create new request tags for the operations performed on all the auxiliary files that contain information from a segment, so we can track the Tier-2 related to them as well.  
 
-# End-to-end traced Pravega operations and processes
+# End-to-end traced operations and processes
 
 In the following, we provide an overview of the current operations that have been traced end-to-end, as well as the points in which we access and log the client-generated request id:
 
@@ -251,7 +251,7 @@ _Segment Store_: `PravegaRequestProcessor:deleteSegment`
 `RollingStorage:delete`
 
 
-## Automated Pravega processes
+## Automated processes
 
 ### `autoScaling`
 
