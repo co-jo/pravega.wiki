@@ -105,7 +105,7 @@ Concretely, the part in the Segment Store where request tags are managed to be r
 
 As an implementation note, it is important to take into account that a single segment in Tier-2 is not represented by a single file, but by few of them (`header`, `state`, `attributes`). For this reason, when a new operation, such as `create` or `delete`, is issued against a segment, we also create new request tags for the operations performed on all the auxiliary files that contain information from a segment, so we can track the Tier-2 related to them as well.  
 
-# Currently traced Pravega operations and processes
+# End-to-end traced Pravega operations and processes
 
 In the following, we provide an overview of the current operations that have been traced end-to-end, as well as the points in which we access and log the client-generated request id:
 
@@ -258,6 +258,11 @@ _Segment Store_: `PravegaRequestProcessor:deleteSegment`
 Pravega Segment Stores have the ability to notify the Controller to orchestrate the split/merge a particular segment depending on whether that segment is subject to higher/lower load than the value specified in the stream scaling policy (i.e., auto-scaling). From a debugging perspective, we are also interested to identify the lifecycle of such requests across components via a request identifier.
 
 To this end, we will use the local timestamp of Segment Stores as request identifiers for scaling events (as we already do with client timestamps in manual scaling requests). Thus, the `AutoScaleEvent` contains a `timestamp` field that the `AutoScaleTask` will interpret as `requestId`, thus keeping it to build the `ScaleOpEvent` that will trigger the scale request. `ScaleOperationTask` also interprets `timestamp` as the id for the scale request, and therefore this is the value given to the interactions against the Segment Store (`SegmentHelpers`). In this case, no interaction with `RequestTracker` is needed as the request id is embedded within the events sent from the Segment Store to the Controller (`AutoScaleEvent`), as well as from the Controller to the Controller (`ScaleOpEvent`).
+
+### `retention`
+Pravega provide users with the ability to configure a Stream with a certain period of data retention (i.e., time-based, size-based). Pravega checks periodically (`StreamCutBucketService`) whether or not the oldest data of a stream exceeds the retention limit defined. In the affirmative case, `StreamCutBucketService` triggers a truncation operation on the stream with the appropriate offset. We are also interested on tracing this type of automatic retention activity.
+
+To trace those operations, we first focus on `StreamCutBucketService` as the initiator of the retention activity. Concretely, in the `performRetention` method we create the `requestId` for the truncation request, which is in turn the `timestamp` used in this kind of requests to avoid changing method signatures (similarly to the the `autoScaling` case). The `retention` request reaches `StreamMetadataTasks`, which creates a `TruncateStreamEvent` providing as `requestId` the `timestamp` of the request. From this point onward, the `requestId` is persisted in the event and used by `TruncateStreamTask` to interact with the Segment Store (`SegmentHelpers`). Note that we do not use the `RequestTracker` class to trace these operations, as we exploit persistent events fields to this end (`TruncateStreamEvent`).
 
 
 # Interpretation of logs
