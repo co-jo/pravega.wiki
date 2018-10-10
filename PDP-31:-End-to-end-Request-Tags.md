@@ -19,6 +19,7 @@ At the high level, to achieve our goals we need to complete the following subtas
 1. Propagate request tags internally throughout Controller/Segment Store async tasks.
 2. Attach request tags in RPC calls from clients to the controller (and back). 
 3. Use wire commands to propagate request tags between clients and segment store. 
+4. Async request tags management in Tier-2. 
 
 
 ## Propagating tags across async computations
@@ -95,6 +96,14 @@ WireCommands.CreateSegment request = new WireCommands.CreateSegment(requestId, q
 ```
 
 Now, all these requests will be associated with the client `requestId`, so we will be able to track end-to-end all the activity involved in the `createStream` request.
+
+## Async request tag management in Tier-2
+
+The last stage of most operations traced end-to-end is Tier-2 in the Segment Store. One of the important points to take into account is that _Tier-2 activity is asynchronous_. In practice, this yields that a client executing an operation against Pravega, such as `createStream`, receives confirmation before the actual segments for that stream are created in Tier-2. Therefore, the Segment Store should still keep the request tag for a client after the request is served.
+
+Concretely, the part in the Segment Store where request tags are managed to be reflected in Tier-2 is `RollingStorage` class. The reason for this decision is that `RollingStorage` provides a layer on top of Tier-2 implementations, but still gives us to keep track of Tier-2 activity in depth. That is, in each of the main methods related to the lifecycle of segments (`create`, `seal`, `concat`, `delete`, `truncate`) we get the request tags associated to a client request, we add logs to track Tier-2 activity, and then we remove the request tags from `RequestTracker`. 
+
+As an implementation note, it is important to take into account that a single segment in Tier-2 is not represented by a single file, but by few of them (`header`, `state`, `attributes`). For this reason, when a new operation, such as `create` or `delete`, is issued against a segment, we also create new request tags for the operations performed on all the auxiliary files that contain information from a segment, so we can track the Tier-2 related to them as well.  
 
 # Currently traced Pravega operations
 
