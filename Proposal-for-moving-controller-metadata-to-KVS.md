@@ -18,17 +18,14 @@ In this document will describe changes to controller's metadata store abstractio
 Either via a directory structure for storing keys and value a la zookeeper. Or creation of cheap tables so that all related keys can be placed in specific tables.
 2. Efficient CRUD apis on key-value entries:
 We should be able to create key value entries efficiently. We should be able to update existing keys and have ability to remove them. 
-3. Some concurrency primitive for atomic updates to a group of keys.
-4. Table level get-all-keys.  
+3. Table level get-all-keys.  
 
 Controller instances are stateless and need to store all of the state in some shared durable store. Each controller instance independently performs processing of background workflows against incoming requests and mutate the persisted `state`. Each different processing is typically performed exclusively on one of the controller instances. Different background worker frameworks use different concurrency mechanisms but currently they are all predicated on using same client for cluster membership and store. This means losing membership also renders controller instance unable to update the state. 
-However, we need to decouple cluster membership from the store while ensuring concurrency requirements for the processing are honored. 
-So we will need some concurrency support from the underlying KVS which can enable us to atomically validate mutex and update metadata.
-The concurrency primitive provided in our KVS is atomic batch update over multiple keys.  
+~ However, we need to decouple cluster membership from the store while ensuring concurrency requirements for the processing are honored. ~ We have updated controller's processor's exclusive processing guarantees to rely on underlying store's optimistic concurrency support.
  
 ### Metadata 
 There are 4 top level metadata stores used in controller: HostStore, TaskStore, CheckpointStore, StreamMetadataStore.
-TaskStore and StreamMetadataStore also use 
+TaskStore and StreamMetadataStore also use indexes that are stored in zookeeper. 
 
 1. Host Store:
 This is used by cluster management. The information stored using the hostStore in zookeeper is directly watched by all segment store instances for segment container allocation. 
@@ -74,23 +71,24 @@ f. Common
 ```Key: 96 bit Counter, Value: current 96bit value
 Key: Current batch number, Value: current int value
 ```
+
 g. controller host index // transaction indexes
-Table name: controller-process-id ```Key: txnId, Value: null ```
+Table name: controller-process-id ```Key: txnId, Value: txn metadata version```
 
 h. Streams specific tables 
 TableName: `ScopedStreamName`_metadata
 ```Keys: record name, Value: record value
 1. StreamConfigurationRecord
-2. SegmentIndexRecord
-3. SegmentTableRecord
-4. HistoryIndexRecord
-5. HistoryTableRecord
-6. SealedSegmentsRecord
-7. RetentionRecord
-8. StreamTruncationRecord
-9. EpochTransitionRecord  // created as a barrier for scale. 
-10. CommittingTransactionsRecord    // created as a barrier for transaction commits. 
-11. Generation  ** // this is used for concurrency.  
+2. StreamTruncationRecord
+3. EpochTransitionRecord
+4. CommittingTransactionsRecord
+5. currentEpochRecord
+6. HistoryTimeSeriesChunk<Number>
+7. SealedSegmentsShard<Number>
+8. epoch<Number>
+9. sealedSegment<Number>
+10. retentionSet
+11. streamCutRecord<Identifier>
 ```
 
 i. TableName: `ScopedStreamName`_active_transactions_`epoch`
@@ -101,10 +99,9 @@ j. TableName: completed_transactions_`batch`
 
 ### Processing:
 Processing against stream metadata (all stream workflows, including create stream):
-The idea is, each processing, before its start, fetches the latest "generation" of the metadata. Then it increments it whereby creating a fence. 
-All metadata updates do an atomic batch update of `metadata record + generation`. If generation has been fenced out, then this update will fail. 
-So if one controller was performing some workflow on a stream and got fenced out, it will get a conflict exception. In such cases, before retrying the operation, the controller instance will verify its cluster membership. If it has lost the membership, the controller instance should not attempt any processing or even checkpoint update.  
-Introduce a new api on store called `startProcessing` which will retrieve `generation` 
+We should expose version on stream metadata store interface so that processors work with the store entities by relying on optimistic concurrency and idempotent updates to metadata. 
+This will allow us to be resilient to multiple processors attempting to update the same metadata record concurrently.
+So if we run into a situation where two controller instances are processing same event concurrently, one of them will succeed in its attempt to update the metadata while the other will fail with a retryable WriteConflict exception. 
 
 ### Open Question
 Should we maintain zookeeper based metadata store code or remove it entirely? 
