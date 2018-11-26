@@ -11,17 +11,17 @@ This document proposes an approach to implementing security for Pravega.
 ## Aspects of security
 ### 1. Encryption
 
-#### a. Encryption of data at rest (Tier-2)
-All the Tier-2 used have mechanisms for which encryption and access control can be enabled. For a secure deployment, Pravega should use these mechanisms. The configuration and credentials for doing this should be passed on to Pravega deployment in a secure manner.
+#### a. Encryption of data at rest (Tier 2)
+All the Tier 2 used have mechanisms for which encryption and access control can be enabled. For a secure deployment, Pravega should use these mechanisms. The configuration and credentials for doing this should be passed on to Pravega deployment in a secure manner.
 
-#### b. Encryption of data in flight (over network and in tier-1)
+#### b. Encryption of data in flight (over network and in Tier 1)
 [[https://github.com/arvindkandhare/pravega/blob/pdp25-images/images/PDP25-PravegaEncryption.jpg]]
 1. All the nodes should authenticate to each other using X.509 certificates. A sample self singed root cert will be provided along with Pravega package. Pravega also will share scripts using which server authentication certificates can be created for Pravega nodes using this root certificate. Deployers are expected to create their own cert instead of this sample certificate in a production deployment.
 
 2. Traffic between the nodes should be encrypted using SSL/TLS
 
-#### c. Encryption of data at rest in tier-1
-1. Tier-1 based on Apache Bookkeeper stores data on disks. This is a temporary storage and it is removed from bookkeeper storage once the data is moved to tier-1.
+#### c. Encryption of data at rest in Tier 1
+1. Tier-1 based on Apache Bookkeeper stores data on disks. This is a temporary storage and it is removed from bookkeeper storage once the data is moved to Tier 2.
 2. Pravega segmentstore uses rocksdb for local cache on each node. This cache is configured to spill over to disk. This data is also not encrypted. Pravega segmentstore cleans up this directory on clean exit.
 
 Adding encryption to both these components will be costly as they are on the high performance path. It is assumed that this data is secure as the time data spends on disk in these scenarios is very less. 
