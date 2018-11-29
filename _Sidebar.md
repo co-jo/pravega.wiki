@@ -15,4 +15,4 @@
     * [PDP-30: Byte Stream API](https://github.com/pravega/pravega/wiki/PDP-30-ByteStream-API)
     * [PDP-31: End-to-end Request Tags](https://github.com/pravega/pravega/wiki/PDP-31:-End-to-end-Request-Tags)
     * [PDP-32: Controller Metadata Sscalability](https://github.com/pravega/pravega/wiki/PDP-32:-Improve-scalability-of-Controller-Metadata)
-    * [PDP-33: Segment Container Metadata Scalability](https://github.com/pravega/pravega/wiki/PDP-33:-Segment-Container-Metadata-Scalability)
+ 
