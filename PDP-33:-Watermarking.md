@@ -250,12 +250,14 @@ The lower bound is also slack in the event that clocks are not well synchronized
 # Discarded Approaches
 ## Keeping a time index on a per segment basis
 This could provide a very similar API to the one proposed, and eliminate much of the work done on the controller. However it requires significant changes on the server side and does not work with transactional writers.
+
+## Only supporting ingestion time
+Ingestion time has a lot of nice properties, like you don’t actually need to know or hear from all the writers to advance time. However it just doesn’t work for all use cases. Particularly historical data could be a problem. 
+
 ## Using extended attributes instead of a index segment
 If the SegmentStore could provide API like `findNextAttributeFollowing(Key)` and could scale to very large numbers of attributes, this could be an alternative to the index segment. 
 This requires a lot of work server side and would be less compact in terms of storage.
 The advantage it would have is that creating a new reader group based on a timestamp would be faster. However this is a rarely performed operation that is not performance critical.
-## Only supporting ingestion time
-Ingestion time has a lot of nice properties, like you don’t actually need to know or hear from all the writers to advance time. However it just doesn’t work for all use cases. Particularly historical data could be a problem. 
 
 # References
 Watermarking in other systems:
