@@ -197,7 +197,7 @@ This would expand the size of each of these messages by 8 bytes. It would be com
 Besides returning the current offsets on merge and ack there are no changes required. In the event that a `SegmentMerged` is lost and the client reconnects to see the segment is already merged, the client can synthesize a valid if conservative offset by calling `getSegmentLength()`.
 
 ## Client changes
-Internally the writer needs to collect the offsets returned in the Acks it is receiving from the server. When `mark` is invoked it sends the timestamp provided along with the latest offsets it has for the segments it is writing to are sent to the controller’s `mark` method.
+Internally the writer needs to collect the offsets returned in the Acks it is receiving from the server. When `noteTime` is invoked it sends the timestamp provided along with the latest offsets it has for the segments it is writing to are sent to the controller’s `noteTimestampFromWriter` method.
 
 For a transactional writer, it just passes the timestamp specified on commit to the controller.
 
@@ -211,7 +211,7 @@ When the `getCurrentTimeWindow` method is called on the reader or the reader gro
 ## Controller changes
 The role of the controller is to take the timestamps from all of the writers on the stream and write out a stream cut that is greater than or equal to the maximum of all writer’s positions and a timestamp that is the minimum of all of the writers. 
 
-A call to `mark` or `commitTransaction` updates a structure with the position of the writer (or where the transaction committed) and the timestamp provided. In the case of commit the controller will need to obtain the position information itself, where as in the case of `mark` it is explicitly provided by the client. 
+A call to `noteTimestampFromWriter` or `commitTransaction` updates a structure with the position of the writer (or where the transaction committed) and the timestamp provided. In the case of commit the controller will need to obtain the position information itself, where as in the case of `noteTimestampFromWriter` it is explicitly provided by the client. 
 
 To do this there needs to be a single controller instance responsible for aggregating this data for any given stream. It may be useful for this to be the same instance that is managing transactions for that stream.
 
