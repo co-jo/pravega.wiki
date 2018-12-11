@@ -77,6 +77,8 @@ On the Transactional writer we would also need to add support. However because u
      */
     void commit(long timestamp) throws TxnFailedException;
 ``` 
+The timestamp is passed to the controller as part of the commit. This way a commit simultaneously commits the data and supplies the corresponding timestamp.
+
 ## Event reader API changes
 On the reader side, we would add a new method on the `EventStreamReader` to obtain the location of the reader in terms of time: 
 ```java
@@ -111,14 +113,27 @@ public class TimeWindow {
     private final long upperTimeBound;
 }
 ```
+Note that the `TimeWindow` that is seen by readers can be affected by `timestampAggrigationTimeout` in the config above. Different applications may wish to be more or less conservative as to when writers are 'alive' and need to be considered.
 
 # Internal Changes
+To support this new API some additional information is needed. 
 
+For each Event Stream we add a metadata segment which contains timestamps. (This is referred to below as the ‘marks segment’) It contains records which consist of:
+* A timestamp
+* A set of writer ids
+* A streamCut
 
 
 # Compatibility and Migration
 
 
+# Future possibilities
+One natural extension to this idea is to allow the user to request a streamCut for given time. We could implement this if we had an index of the marks segment. This could be done by maintaining an ‘index segment’ which contained records that consist of:
+* an offset (a pointer to the mark segment)
+* A timestamp.
+Which are a fixed 16 bytes.
+
+Because the index segment has fixed size records we could easily perform a binary search on it to obtain the closest streamcut in the marks segment to any given timestamp.
 
 # Discarded Approaches
 ## Keeping a time index on a per segment basis
