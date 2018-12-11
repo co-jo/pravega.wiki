@@ -1,0 +1,137 @@
+# Summary
+The Goal of watermarking is to provide a time bound from the writers to the readers so that they can identify where they are in the stream. The bound should always be conservative. Meaning that if the writer’s time is well behaved, the mark should indicate to the reader that it has received everything before a timestamp. (It may well have received more than this)
+
+This immediately raises the issue of how `time` is defined and what properties does it have. This proposal avoids answering that question by leaving it up to the application. This decision was made for two reasons:
+1. Different applications may have different requirements for time.
+1. In many applications, meaningful time is necessarily related to the data itself.
+
+## Overview
+The general approach is add new APIs to allow the writer to provide time information. This is aggregated by the controller and stored in a special segment associated with the stream. The information stored is timestamp, streamCut pairs. 
+
+The timestamp is derived by taking the minimum of the most recently reported timestamp across all writers. The streamcut is a location in the stream at an event boundary that is at least as far into the stream as the location of the writers when the timestamps were provided.
+
+The readers can read these streamCuts and timestamps from the special segment, and use the ReaderGroupState to coordinate where they are relative to one another. 
+
+# API Changes
+## Client Factory changes
+When writers are created a new field would need to be specified `writerId`
+```java
+<T> EventStreamWriter<T> createEventWriter(String writerId, String streamName, Serializer<T> s, EventWriterConfig config);
+```
+the same goes for transnational writers:
+```java
+<T> TransactionalEventStreamWriter<T> createTransactionalEventWriter(String writerId, String streamName, Serializer<T> s, EventWriterConfig config);
+```
+This would be a breaking API change.
+
+## Event writer API changes
+In our public interface we add a new API on `EventStreamWriter`.
+```java
+    /**
+     * Notes a time that can be seen by readers which read from this stream by
+     * {@link EventStreamReader#getMostRecentWatermark()}. The semantics or meaning of the timestamp
+     * is left to the application. Readers might expect timestamps to be monotonic. So this is
+     * recommended but not enforced.
+     * 
+     * There is no requirement to call this method. Never doing so will result in readers invoking
+     * {@link EventStreamReader#getMostRecentWatermark()} receiving a null.
+     * 
+     * Calling this method can be automated by setting
+     * {@link EventWriterConfigBuilder#automaticallyNoteTime(boolean)} to true when creating a
+     * writer.
+     * 
+     * @param timestamp a timestamp that represents the current location in the stream.
+     */
+    void noteTime(long timestamp);
+```
+Calling this API is totally optional. Instead a user can use a configuration parameter to automate invoking the method passing wall clock time.
+
+## Config changes
+
+The new configuration parameters would be defined as:
+```java
+    /**
+     * The duration after the last call to {@link EventStreamWriter#noteTime(long)} which the
+     * timestamp should be considered valid before it is forgotten. Meaning that after this long of
+     * not calling {@link EventStreamWriter#noteTime(long)} readers that call
+     * {@link EventStreamReader#getCurrentTimeWindow()} will receive a `null` when they are at the
+     * corresponding position in the stream.
+     */
+    private final long timestampAggrigationTimeout;
+    
+    /**
+     * Automatically invoke {@link EventStreamWriter#noteTime(long)} passing
+     * {@link System#currentTimeMillis()} on a regular interval.
+     */
+    private final boolean automaticallyNoteTime;
+```
+
+On the Transactional writer we would also need to add support. However because unlike the normal writer it does not continuously emit data, but rather new data is only added at commit time, it makes sense to overload `commit()` by adding an optional timestamp parameter:
+```java
+    /**
+     * Commits the transaction similar to {@link #commit()}, but also notes an associated timestamp.
+     * Similar to {@link EventStreamWriter#noteTime(long)}.
+     * 
+     * @param timestamp A timestamp associated with this transaction.
+     * @throws TxnFailedException The Transaction is no longer in state {@link Status#OPEN}
+     */
+    void commit(long timestamp) throws TxnFailedException;
+``` 
+## Event reader API changes
+On the reader side, we would add a new method on the `EventStreamReader` to obtain the location of the reader in terms of time: 
+```java
+    /**
+     * Returns a window which represents the range of time that this reader is currently reading as
+     * provided by writers via the {@link EventStreamWriter#noteTime(long)} API.
+     * 
+     * If no writers were providing timestamps at the current position in the stream `null` will be returned.
+     *  
+     * @return A TimeWindow which bounds the current location in the stream, or null if one cannot be established.
+     */
+    TimeWindow getCurrentTimeWindow();
+```
+Where `TimeWindow` is defined as:
+```java
+/**
+ * Represents a time window for the events which are currently being read by a reader.
+ * 
+ * The upper time bound is a timestamp which is greater than or equal to any that were provided by
+ * any writer via the {@link EventStreamWriter#noteTime(long)} API prior to the current location in
+ * the stream.
+ * 
+ * Similarly the lower time bound is a timestamp which is less than or equal to the most recent
+ * value provided via the {@link EventStreamWriter#noteTime(long)} API for by any writer using that
+ * API at the current location in the stream.
+ *
+ * upperTimeBound will always be greater than or equal to lowerTimeBound.
+ */
+@Data
+public class TimeWindow {
+    private final long lowerTimeBound;
+    private final long upperTimeBound;
+}
+```
+
+# Internal Changes
+
+
+
+# Compatibility and Migration
+
+
+
+# Discarded Approaches
+## Keeping a time index on a per segment basis
+This could provide a very similar API to the one proposed, and eliminate much of the work done on the controller. However it requires significant changes on the server side and does not work with transactional writers.
+## Using extended attributes instead of a index segment
+If the SegmentStore could provide API like `findNextAttributeFollowing(Key)` and could scale to very large numbers of attributes, this could be an alternative to the index segment. 
+This requires a lot of work server side and would be less compact in terms of storage.
+The advantage it would have is that creating a new reader group based on a timestamp would be faster. However this is a rarely performed operation that is not performance critical.
+## Only supporting ingestion time
+Ingestion time has a lot of nice properties, like you don’t actually need to know or hear from all the writers to advance time. However it just doesn’t work for all use cases. Particularly historical data could be a problem. 
+
+# References
+Watermarking in other systems:
+* Millwheel: https://ai.google/research/pubs/pub41378.pdf
+* Dataflow: https://ai.google/research/pubs/pub43864
+* Gigascope: www.vldb.org/conf/2005/papers/p1079-johnson.pdf
