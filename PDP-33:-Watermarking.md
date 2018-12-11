@@ -205,7 +205,7 @@ Each reader needs to read from the mark segment and compare its position to the 
 In the reader group state, a new Map needs to be added from reader to timestamp.
 Every time a reader advances beyond a streamCut (counting as its own any unassigned segments) it updates its entry in the reader group state providing the timestamp it just passed. If a reader loses its last segment it removes itself from the map.
 
-When the `getCurrentTimeWindow` method is called on the reader or the reader group state, the minimum time in the map in the reader group state for each stream is returned. IE: The result is a Map<Stream, Long> where the value is the greatest lower bound of the writer times.
+When the `getCurrentTimeWindow` method is called on the reader or the reader group state, the minimum time in the map in the reader group state for each stream is returned. IE: The result is a `TimeWindow` where the value is the greatest lower bound of the writer times.
 
 
 ## Controller changes
@@ -218,7 +218,9 @@ To do this there needs to be a single controller instance responsible for aggreg
 In the event that a controller instance crashes, the in memory structure will be temporarily lost. It can be recovered by reading the last value written. During recovery there will be a gap where time does not advance.
 
 # Compatibility and Migration
+Use of the API for marking is optional. In the event that the writer does not provide us with any information, nothing will be written to the mark segment and the reader will not be able to receive timestamps.
 
+The only backward incompatible change it the addition of the `writerId` to the call to create a new writer.
 
 # Future possibilities
 One natural extension to this idea is to allow the user to request a streamCut for given time. We could implement this if we had an index of the marks segment. This could be done by maintaining an ‘index segment’ which contained records that consist of:
