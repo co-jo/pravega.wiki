@@ -123,6 +123,72 @@ For each Event Stream we add a metadata segment which contains timestamps. (This
 * A set of writer ids
 * A streamCut
 
+To write this data the controller would need more information supplied to it by the client and the service. 
+On the `Controller` interface on the client we would need to add the `writerId` and the `timestamp` to a transaction commit call:
+```java
+     /**
+      * Commits a transaction, atomically committing all events to the stream, subject to the	      * Commits a transaction, atomically committing all events to the stream, subject to the
+      * ordering guarantees specified in {@link EventStreamWriter}. Will fail with	      * ordering guarantees specified in {@link EventStreamWriter}. Will fail with
+     * {@link TxnFailedException} if the transaction has already been committed or aborted.	     * {@link TxnFailedException} if the transaction has already been committed or aborted.
+     * 	     * 
+     * @param stream Stream name	     * @param stream Stream name
+     * @param writerId The writer that is comiting the transaction.
+     * @param timestamp The timestamp the writer provided for the commit (or null if they did not specify one).
+     * @param txId Transaction id	     * @param txId Transaction id
+     * @return Void or TxnFailedException	     * @return Void or TxnFailedException
+     */	     */
+    CompletableFuture<Void> commitTransaction(final Stream stream, final UUID txId);	    CompletableFuture<Void> commitTransaction(final Stream stream, final String writerId, final Long timestamp, final UUID txId);
+```
+and we would need to add a brand new call to propagate the information obtained from a call to `noteTimestamp()` on `EventStreamWriter`. That would look like:
+```java
+    /**
+     * Notifies that the specified writer has noted the provided timestamp when it was at
+     * lastWrittenPosition.
+     * 
+     * This is called by writers via {@link EventStreamWriter#noteTime(long)} or
+     * {@link Transaction#commit(long)}. The controller should aggrigate this information and write
+     * it to the stream's marks segment so that it read by readers who will in turn ultimately
+     * surface this information through the {@link EventStreamReader#getCurrentTimeWindow()} API.
+     * 
+     * @param writer The name of the writer. (User defined)
+     * @param stream The stream the timestamp is associated with.
+     * @param timestamp The new timestamp for the writer on the stream.
+     * @param lastWrittenPosition The position the writer was at when it noted the time.
+     */
+    void noteTimestampFromWriter(String writer, Stream stream, long timestamp, Position lastWrittenPosition);
+```
+In order to supply this `Position` the `EventStreamWriterImpl` would need to internally track the offsets for the segments it was writing to. To do this we would piggyback this information onto the acks it is already receiving from the server. This would involve making a backwards compatible change to the wire protocol to add a `currentSegmentWriteOffset` to `DataAppended`:
+```java
+     @Data
+     public static final class DataAppended implements Reply, WireCommand {
+        final WireCommandType type = WireCommandType.DATA_APPENDED;
+        final UUID writerId;
+        final long eventNumber;
+        final long previousEventNumber;
+        final long currentSegmentWriteOffset;
+//...
+```
+A similar field would be required for `SegmentMerged`: 
+```java
+     @Data
+     public static final class SegmentsMerged implements Reply, WireCommand {
+        final WireCommandType type = WireCommandType.SEGMENTS_MERGED;
+        final long requestId;
+        final String target;
+        final String source;
+        final long newTargetWriteOffset;
+//...
+```
+This would expand the size of each of these messages by 8 bytes. It would be compatible because the absence of the field can be detected.
+
+## Server changes
+Besides returning the current offsets on merge and ack there are no changes required. In the event that a `SegmentMerged` is lost and the client reconnects to see the segment is already merged, the client can synthesize a valid if conservative offset by calling `getSegmentLength()`.
+
+## Client changes
+
+
+## Controller changes
+
 
 # Compatibility and Migration
 
