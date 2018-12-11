@@ -233,6 +233,20 @@ Because the index segment has fixed size records we could easily perform a binar
 Another possible improvement is to use the time information to help with reader rebalancing.
 If a stream is marked, when readers rebalance segments instead of rebalancing by summing the number of bytes remaining, they can instead use their time location in the stream to compare who is ahead or behind.
 
+# Disadvantages
+## Ties time/progress to a long
+Because it becomes part of our API, time is necessarily defined in terms of a long. For some applications this may not be desirable as it does not represent the application's notion of progress.
+
+## Applications reading from multiple streams
+This proposal focuses on a single stream, there are applications that process multiple streams. [Enrichment joins](http://training.data-artisans.com/exercises/eventTimeJoin.html) are a good example for the case in which the time is aligned for the multiple streams.
+
+For the case in which time is not aligned, it does not make sense to talk about watermarking. The contract of watermarks is that once the operator receives a watermark for time t, all events with timestamp t or earlier have been received. With streams with data corresponding to time epochs that might not even overlap, such a contract is meaningless. 
+
+## Time window bounds may not be tight
+The upper bound provided for time may be quite far behind if one writer had not noted the time for a while when the data was being written. Similarly if a connection is dropped after a segment is merged the offsets for that segment may be behind.
+
+The lower bound is also slack in the event that clocks are not well synchronized. Similarly if committing transactions has a very high latency, it will add to the uncertainty in the lower bound.
+
 # Discarded Approaches
 ## Keeping a time index on a per segment basis
 This could provide a very similar API to the one proposed, and eliminate much of the work done on the controller. However it requires significant changes on the server side and does not work with transactional writers.
