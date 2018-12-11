@@ -46,26 +46,6 @@ In our public interface we add a new API on `EventStreamWriter`.
 ```
 Calling this API is totally optional. Instead a user can use a configuration parameter to automate invoking the method passing wall clock time.
 
-## Config changes
-
-The new configuration parameters would be defined as:
-```java
-    /**
-     * The duration after the last call to {@link EventStreamWriter#noteTime(long)} which the
-     * timestamp should be considered valid before it is forgotten. Meaning that after this long of
-     * not calling {@link EventStreamWriter#noteTime(long)} readers that call
-     * {@link EventStreamReader#getCurrentTimeWindow()} will receive a `null` when they are at the
-     * corresponding position in the stream.
-     */
-    private final long timestampAggrigationTimeout;
-    
-    /**
-     * Automatically invoke {@link EventStreamWriter#noteTime(long)} passing
-     * {@link System#currentTimeMillis()} on a regular interval.
-     */
-    private final boolean automaticallyNoteTime;
-```
-
 On the Transactional writer we would also need to add support. However because unlike the normal writer it does not continuously emit data, but rather new data is only added at commit time, it makes sense to overload `commit()` by adding an optional timestamp parameter:
 ```java
     /**
@@ -78,6 +58,28 @@ On the Transactional writer we would also need to add support. However because u
     void commit(long timestamp) throws TxnFailedException;
 ``` 
 The timestamp is passed to the controller as part of the commit. This way a commit simultaneously commits the data and supplies the corresponding timestamp.
+
+## Config changes
+The `StreamConfiguration` would have the new parameter:
+```java
+    /**
+     * The duration after the last call to {@link EventStreamWriter#noteTime(long)} which the
+     * timestamp should be considered valid before it is forgotten. Meaning that after this long of
+     * not calling {@link EventStreamWriter#noteTime(long)} readers that call
+     * {@link EventStreamReader#getCurrentTimeWindow()} will receive a `null` when they are at the
+     * corresponding position in the stream.
+     */
+    private final long timestampAggrigationTimeout;
+```    
+The `EventWriterConfig` would have the new parameter:
+```java
+    /**
+     * Automatically invoke {@link EventStreamWriter#noteTime(long)} passing
+     * {@link System#currentTimeMillis()} on a regular interval.
+     */
+    private final boolean automaticallyNoteTime;
+```
+Because it may take some time for all the writers to come online, for a new stream we may also want to add an intentional delay before writing the first mark to the marks segment. This may or may not be configured on a per-stream basis.
 
 ## Event reader API changes
 On the reader side, we would add a new method on the `EventStreamReader` to obtain the location of the reader in terms of time: 
@@ -156,6 +158,16 @@ and we would need to add a brand new call to propagate the information obtained 
      * @param lastWrittenPosition The position the writer was at when it noted the time.
      */
     void noteTimestampFromWriter(String writer, Stream stream, long timestamp, Position lastWrittenPosition);
+
+    /**
+     * Notifies the controller that the specified writer is shutting down gracefully and no longer
+     * needs to be considered for calculating entries for the marks segment. This may not be called
+     * in the event that writer crashes.
+     * 
+     * @param writerId The name of the writer. (User defined)
+     * @param stream The stream the writer was on.
+     */
+    void writerShutdown(String writerId, Stream stream);
 ```
 In order to supply this `Position` the `EventStreamWriterImpl` would need to internally track the offsets for the segments it was writing to. To do this we would piggyback this information onto the acks it is already receiving from the server. This would involve making a backwards compatible change to the wire protocol to add a `currentSegmentWriteOffset` to `DataAppended`:
 ```java
@@ -185,10 +197,25 @@ This would expand the size of each of these messages by 8 bytes. It would be com
 Besides returning the current offsets on merge and ack there are no changes required. In the event that a `SegmentMerged` is lost and the client reconnects to see the segment is already merged, the client can synthesize a valid if conservative offset by calling `getSegmentLength()`.
 
 ## Client changes
+Internally the writer needs to collect the offsets returned in the Acks it is receiving from the server. When `mark` is invoked it sends the timestamp provided along with the latest offsets it has for the segments it is writing to are sent to the controller’s `mark` method.
+
+For a transactional writer, it just passes the timestamp specified on commit to the controller.
+
+Each reader needs to read from the mark segment and compare its position to the streamcuts. 
+In the reader group state, a new Map needs to be added from reader to timestamp.
+Every time a reader advances beyond a streamCut (counting as its own any unassigned segments) it updates its entry in the reader group state providing the timestamp it just passed. If a reader loses its last segment it removes itself from the map.
+
+When the `getCurrentTimeWindow` method is called on the reader or the reader group state, the minimum time in the map in the reader group state for each stream is returned. IE: The result is a Map<Stream, Long> where the value is the greatest lower bound of the writer times.
 
 
 ## Controller changes
+The role of the controller is to take the timestamps from all of the writers on the stream and write out a stream cut that is greater than or equal to the maximum of all writer’s positions and a timestamp that is the minimum of all of the writers. 
 
+A call to `mark` or commitTransaction` updates a structure with the position of the writer (or where the transaction committed) and the timestamp provided. In the case of commit the controller will need to obtain the position information itself, where as in the case of `mark` it is explicitly provided by the client. 
+
+To do this there needs to be a single controller instance responsible for aggregating this data for any given stream. It may be useful for this to be the same instance that is managing transactions for that stream.
+
+In the event that a controller instance crashes, the in memory structure will be temporarily lost. It can be recovered by reading the last value written. During recovery there will be a gap where time does not advance.
 
 # Compatibility and Migration
 
@@ -200,6 +227,9 @@ One natural extension to this idea is to allow the user to request a streamCut f
 Which are a fixed 16 bytes.
 
 Because the index segment has fixed size records we could easily perform a binary search on it to obtain the closest streamcut in the marks segment to any given timestamp.
+
+Another possible improvement is to use the time information to help with reader rebalancing.
+If a stream is marked, when readers rebalance segments instead of rebalancing by summing the number of bytes remaining, they can instead use their time location in the stream to compare who is ahead or behind.
 
 # Discarded Approaches
 ## Keeping a time index on a per segment basis
