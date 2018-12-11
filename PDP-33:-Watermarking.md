@@ -129,17 +129,17 @@ To write this data the controller would need more information supplied to it by 
 On the `Controller` interface on the client we would need to add the `writerId` and the `timestamp` to a transaction commit call:
 ```java
      /**
-      * Commits a transaction, atomically committing all events to the stream, subject to the	      * Commits a transaction, atomically committing all events to the stream, subject to the
-      * ordering guarantees specified in {@link EventStreamWriter}. Will fail with	      * ordering guarantees specified in {@link EventStreamWriter}. Will fail with
-     * {@link TxnFailedException} if the transaction has already been committed or aborted.	     * {@link TxnFailedException} if the transaction has already been committed or aborted.
-     * 	     * 
-     * @param stream Stream name	     * @param stream Stream name
-     * @param writerId The writer that is comiting the transaction.
-     * @param timestamp The timestamp the writer provided for the commit (or null if they did not specify one).
-     * @param txId Transaction id	     * @param txId Transaction id
-     * @return Void or TxnFailedException	     * @return Void or TxnFailedException
-     */	     */
-    CompletableFuture<Void> commitTransaction(final Stream stream, final UUID txId);	    CompletableFuture<Void> commitTransaction(final Stream stream, final String writerId, final Long timestamp, final UUID txId);
+      * Commits a transaction, atomically committing all events to the stream, subject to the
+      * ordering guarantees specified in {@link EventStreamWriter}. Will fail with
+      * {@link TxnFailedException} if the transaction has already been committed or aborted.
+      * 
+      * @param stream Stream name
+      * @param writerId The writer that is comiting the transaction.
+      * @param timestamp The timestamp the writer provided for the commit (or null if they did not specify one).
+      * @param txId Transaction id
+      * @return Void or TxnFailedException
+      */
+     CompletableFuture<Void> commitTransaction(final Stream stream, final String writerId, final Long timestamp, final UUID txId);
 ```
 and we would need to add a brand new call to propagate the information obtained from a call to `noteTimestamp()` on `EventStreamWriter`. That would look like:
 ```java
