@@ -211,7 +211,7 @@ When the `getCurrentTimeWindow` method is called on the reader or the reader gro
 ## Controller changes
 The role of the controller is to take the timestamps from all of the writers on the stream and write out a stream cut that is greater than or equal to the maximum of all writer’s positions and a timestamp that is the minimum of all of the writers. 
 
-A call to `mark` or commitTransaction` updates a structure with the position of the writer (or where the transaction committed) and the timestamp provided. In the case of commit the controller will need to obtain the position information itself, where as in the case of `mark` it is explicitly provided by the client. 
+A call to `mark` or `commitTransaction` updates a structure with the position of the writer (or where the transaction committed) and the timestamp provided. In the case of commit the controller will need to obtain the position information itself, where as in the case of `mark` it is explicitly provided by the client. 
 
 To do this there needs to be a single controller instance responsible for aggregating this data for any given stream. It may be useful for this to be the same instance that is managing transactions for that stream.
 
