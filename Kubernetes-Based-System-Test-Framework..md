@@ -14,14 +14,15 @@ The following commands can be used to run system tests with Pravega.
 
 a. Run a specific system test against the latest version of `Pravega`
 ```
-gradle --info startK8SystemTests -DimageVersion=latest --tests io.pravega.test.system.PravegaTest
+gradle --info startK8SystemTests -DimageVersion=latest 
+       --tests io.pravega.test.system.PravegaTest
 ```
 This command will deploy Pravega and related components like Zookeeper, Bookkeeper with the `latest` tag from dockerhub and run [PravegaTest](https://github.com/pravega/pravega/blob/master/test/system/src/test/java/io/pravega/test/system/PravegaTest.java) against it.
 
 b. Run all the existing system tests against a specific version of `Pravega` residing inside a private docker repository.
 ```
 gradle --info startK8SystemTests -DdockerRegistryUrl=private-docker-repo:8116 
--DimagePrefix=customfix -DimageVersion=0.5.0-2066.6ba29eb
+       -DimagePrefix=customfix -DimageVersion=0.5.0-2066.6ba29eb
 ```
 This command will deploy Pravega and related components from the docker repo `private-docker-repo` with version `0.5.0-2066.6ba29eb`. The docker Pravega docker images will have the tag `customfix/pravega:0.5.0-2066.6ba29eb`.
 If `imagePrefix` system property is not mentioned then `pravega` is used as the default prefix.
