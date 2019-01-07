@@ -5,7 +5,7 @@ The K8s(Kubernetes) based system framework allows the user to write system tests
 ## Prerequisites
 There are 2 prerequisites to run system tests on K8s.
 1. Ensure that you are able to access the K8s cluster using `kubectl`. 
-   Note: ensure `kubectl` version is >= `v1.13.0`
+   Note: `kubectl` version should be >= `v1.13.0`
 2. Ensure tier2 is configured and a [PersitentVolumeClaim](https://kubernetes.io/docs/concepts/storage/persistent-volumes/#persistentvolumeclaims) with the name `pravega-tier2` is configured. 
    (refer : https://github.com/pravega/pravega-operator on the steps to configure tier2 pvc.)
  
