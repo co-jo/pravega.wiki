@@ -208,6 +208,7 @@ Every time a reader advances beyond a streamCut (counting as its own any unassig
 When the `getCurrentTimeWindow` method is called on the reader or the reader group state, the minimum time in the map in the reader group state for each stream is returned. IE: The result is a `TimeWindow` where the value is the greatest lower bound of the writer times.
 
 
+
 ## Controller changes
 The role of the controller is to take the timestamps from all of the writers on the stream and write out a stream cut that is greater than or equal to the maximum of all writer’s positions and a timestamp that is the minimum of all of the writers. 
 
@@ -217,6 +218,133 @@ To do this there needs to be a single controller instance responsible for aggreg
 
 In the event that a controller instance crashes, the in memory structure will be temporarily lost. It can be recovered by reading the last value written. During recovery there will be a gap where time does not advance.
 
+There are two main objectives we want to achieve while designing this scheme - 1) we do not want any affinity requirements for writers while interacting with controller instances, 2) We want workload of computing watermarks for different stream to be fairly distributed across available controller instances. 
+
+To achieve above stated goals, we break down the work into two categories - 1) recording writer marks and 2) generating consolidated watermarks. 
+Writers may contact any arbitrary controller instance and report their timestamps and positions. This controller conditionally persists the reported value in the shared metadata store. 
+For generating watermarks, all available controller instances divide ownership of streams amongst themselves such that each controller instance is exclusively responsible for computing watermarks for only a subset of streams. So for any stream there is exactly one controller instance which is periodically generating marks by consolidating all the individual writer marks which could be processed by any arbitrary controller instance. 
+
+#### Distributing Streams across Controller instances:
+As a stream is created, a reference to it is added to one of the fixed number of "buckets" by computing a hash of its fully qualified name. 
+Each controller instance contests with others to acquire ownership of each bucket individually. So every controller instance will be able to acquire ownership for a subset of buckets whereby becoming leader process for all streams that fall into the bucket.
+For each bucket that controller owns, it schedules a periodic background watermarking workflow for each stream within this bucket. It also registers for bucket change notifications and adds (or cancels) this scheduled work as streams are added (or removed).
+It is important to note that exactly one controller instance will be responsible for running background workflow for any given stream. We will refer to this controller instance as the "leader" when we talk in context of watermark processing for that stream. 
+
+The watermarking workflow for the stream will be invoked periodically on the leader controller instance and in each cycle it will collect the mark as reported by writers from the shared metadata store. All marks across all available writers are consolidated into an in-memory data structure and once marks from all known writers has been received, a new watermark can be emitted for the stream. 
+
+#### Metadata:
+The information stored in the metadata store is a map of `writer Id` to `{time, position}` tuple. This record can be updated by any controller instance and updates are conditional and optimistic concurrency protected. The record is updated only if a new update strictly advances `time` with sanity check that `position` is also greater than or equal to previously recorded position for the writer. 
+The second condition is important if multiple clients have the same writer id and are reporting different marks. In an unlikely case, this could happen if a writer got partitioned out and the application's cluster manager started a replacement writer with the same Id. 
+
+#### In-memory state:
+Leader controller will maintain a collection of "known" writers that ought to be included for computation of next watermark. A subset of this collection of known writers are then taken into what is called a "generation". The collection of known writers is a map of writerIds to their most recent mark ({time, position} tuple). A "generation" is a subset of writers and their marks that have been selected for next watermark generation. With every new watermark, since our objetive is to keep progressing time in a monotonically increasing fashion, we will include only those writers in the current generation . For this purpose, leader keeps track of `last watermark time` and only includes writers in current "generation" if their last marks are greater than it. 
+
+#### Writer Marks
+There are two types of writers (event writers and transaction writers) each with their own characteristics with respect to time to position tracking. So event writers and transaction writers will have their corresponding marks generated differently. However, their marks will be reported at the same place in the shared metadata store described above. 
+- Event Writer Marks:
+Event writers are expected to supply their positions and corresponding times explicitly to any arbitrary controller instance. This controller instance will durably record the received mark in the store after checking the mark for sanity. 
+
+- Transaction Writer Marks:
+Transaction writers, on the other hand, are only aware of transaction ids and the transaction commits happen asynchronously and are orchestrated by controller. Since controller knows when a transaction is committed, it is best suited to compute the "position" where it was committed. 
+
+As transaction writers request controller to commit a transaction, the protocol between controller and client for `commitTransaction` will need to include additional information about "writerId" and "time". Using this time and the computed position, controller can generate mark on behalf of the writer as the transaction gets committed. 
+However, since transaction commits happen asynchronously and a writer could have issued multiple outstanding transaction commit requests, it becomes imperetive to provide some form of ordering guarantee on controller. controller will provide strict ordering guarantees for non-overlapping transactions from the same writer. 
+A non-overlapping transactions is a pair of transactions where second transaction is created only after commit request for first transaction is submitted. With this guarantee, a transaction writer's "mark" can be tracked on controller and each subsequent mark will guarantee increasing order of time and position (as long as writers provide increasing order of time). 
+
+Details of how controller will provide strong ordering guarantees for non overlapping transactions is out of scope for this PDP. 
+
+The controller will compute "position" as part of execution of commit workflow for the said transaction. The controller is aware of segments where transcation's segments are merged and as part of merge request, it can get merged offset from the segment store. Since segment store does not persist the merged offsets perpetually, so any failure in retrieving this value from first commit request will make it impossible for controller to get the "exact" offset at which transaction was committed. However, since our purposes require us to merely compute a "position" which is an upper bound of merged transaction's position, controller can get the tailing offset of the parent segment if it failed to get the exact offset. 
+
+#### Periodic Watermark workflow
+The leader controller maintains an in memory watermarking related state for each stream and schedules an unconditional loop for execution of watermarking workflow. At the end of each execution cycle, next iteration is scheduled after a fixed periodic delay. During bootstrap, we could choose to have a delayed start to workflow in order to give time for all writers to be started. 
+At the start of each new cycle, controller fetches marks from the metadata store for all the writers. This forms the "known set" of writers for the next cycle. It then starts a new generation with a time barrier equal to timestamp of previous watermark (during bootstrap this will be defaulted to `0`). Only those writers from the "known" set with marks that have times greater than generation's barrier will be included in the generation. 
+Excluded writers from the known set are those whose most recent marks are older than the previously emitted watermark's time. Presence of such writers could mean one of two things - a) these writers have not reported any marks in at least last cycle; or b) these writers were not present in previous generation and have been recently added, yet they are reporting older timestamps. 
+Case `a` may be caused by intermittent failure of a writer and warrants us to wait until these writers either recover or are timed out and removed from the set. 
+Case `b` is out of our control and including such writers in watermark set will break the watermark's time order and hence they will be ignored for any computation until they catch up with remainder of the writers that participated in emmission of previous watermarks. 
+Irrespective, controller cannot emit a watermark until it has either received marks from all such writers or it declares them "dead". This will depend on a `timeout` mechanism and if, after starting a new generation, if writers have not been included in it for at least `timeout` period, they will be removed from known writer set. 
+This algorithm is bounded to run and produce a "watermark" and progress the generation within one `timeout` period.
+
+#### Watermark computation
+A watermark is composed of a time T and stream cut S. A watermark effectively indicates that "uptil stream cut S, all data correspoding to time T has been written across all writers`. 
+To compose such a watermark from the given positions of writers, we need to take the lowest `time` from marks across writers and compute a greatest upper bound on all positions from across writers marks. 
+To compute greatest upper bound on, we will loop over each writer's mark and loop over each segment in writer's position and include it in the set conditionally - a segment is included in upperbound only if none of its successors already exist in the upperbound. An included segment will replace all its predecessor segments in the result set. A segment included in the upperbound will include the highest offset across all writer marks that contain that segment. 
+
+It is important to understand that the writer's position is not same as a stream cut because a writer could be writing concurrently to a predecessor and successor segment but for different routing keys.  
+This means any composition of writer positions may not yield a well formed and complete stream cut. So the above computed greatest upper bound may have missing key ranges whereby we will need to augment above algorithm to compute a complete Stream Cut. 
+
+To illustrate, with an example:
+Say we have segments 0, 1 with even range splits [0.0, 0.5), [0.5-1.0).
+
+Now lets say we start a scale to segments 2[0-0.6), 3 [0.6-1.0). 
+We could have a writer that has a position which is comprised of segments `1` and `2` -> `(1/off1, 2/off2)`.
+This is possible in either of the following cases:
+1. While this scale is ongoing, we can have a situation such that segment 2, 3 are created and 0 is sealed but 1 may still be open. 
+2. Alternatively, writer may not have attempted to write any data in the range covered by `1` and hence is never replaced while `0` is replaced by `2`. 
+
+Computing greatest upper bound on such a position will yield `(2/off2)`. This is clearly not a well formed stream cut as it has missing ranges. 
+So we need to augment the algorithm to fill up missing ranges with segments such that entire range is covered without breaking the greatest upperbound criteria. 
+We can use the epoch of the highest segment in the upperBound and include its sibling segments from this epoch such that cover the missing range. All such included segments can be assigned offset 0 without breaking any guarantees. Inclusion of any such sibling segment may also result in exclusion of predecessor segments from upperBound and we should run this loop until there are no missing ranges. Worst case, we will end up with upperbound comprising of all segments from this epoch. However, this will still be an upper bound on all positions of all writers of the stream. 
+We can have a segment `x`, which replaced segment `y`, that may only cover its partial range. Which means in `x`'s epoch there was some set of segment `z1, z2 ... zk` that covered the remainder range covered by `y`. It is possible that union of z1, z2 .. zk covered more than the range covered by `y` and may end up replacing other segments from the `upperBound` set. We can include all of z1, z2 ... zk without breaking the upper bound promise. And then repeat this until all missing ranges are accounted for.
+
+```
+class Mark {
+    long timestamp;
+	Map<Segment, Long> position; // segment to offset map 
+}
+
+class Generations {
+	long previousWatermarkTime;
+	Map<String, Mark> writerMarks;
+
+	Pair<StreamCut, Long> generateWaterMark() {
+		upperBound = computeGreatestUpperBound();
+		StreamCut streamCut = computeStreamCut(upperbound);
+		int lowerBoundOnTime = writerMarks.values().stream().map(x -> x.timestamp).min();
+		return new Pair(streamCut, lowerBoundOnTime);
+	}
+	
+	Map<Segment, Long> computeGreatestUpperBound() {
+		Map<Segment, Long> upperBound;
+		for (Position pos : writerPositions) {
+			addToUpperBound(pos.segmentOffsetMap, upperBound);
+		} 		
+	}
+
+	void addToUpperBound(Map<Segment, Long> segmentOffsetMap, Map<Segment, Long> upperBound) {
+		for (Entry<Segment, Long> entry : segmentOffsetMap) {
+		    Segment s = entry.key;
+			Long offset = entry.value;
+		    if (upperBound.containsKey(s)) { // update offset if the segment is already present. 
+			    long newOffset = Math.max(p.getOffsetFor(s), upperBound.get(s));
+				upperBound.put(s, newOffset);
+			} else if (!hasSuccessors(s, upperBound.keys)) { // only include segment if it doesnt have a successor already included in the set. 
+    			list<Segment> toReplace = findPredecessors(s, upperBound.keys()); // replace any predecessor segments from the result set. 
+		    	upperBound.removeAllKeys(toReplace);
+				currentOffsets.put(s, offset);
+			}
+		}
+	}
+
+	StreamCut computeStreamCut(Map<Segment, Long> upperbound) {
+		Pair<Double, Double> missingRange = findMissingRange(upperBound);
+		Map<Segment, Long> streamCut = upperbound;
+		if (missingRange != null) {
+			int highestEpoch = upperbound.segments.stream().map(segment -> segment.epoch).max();
+			EpochRecord highestEpochRecord = metadataStore.getEpoch(highestEpoch);
+		
+			do {
+				List<Segment> replacement = findSegmentsForMissingRange(highestEpochRecord, missingRange);
+				Map<Segment, Long> replacementSegmentOffsetMap = replacement.stream().collect(Collectors.toMap(x -> x, x -> 0);
+				addToUpperBound(replacementSegmentOffsetMap, upperBound);
+				missingRange = findMissingRange(streamCut);
+			} while (missingRange != null);
+		}
+		
+		return new StreamCut(streamCut);
+	}
+
+}
+```
 # Compatibility and Migration
 Use of the API for marking is optional. In the event that the writer does not provide us with any information, nothing will be written to the mark segment and the reader will not be able to receive timestamps.
 
