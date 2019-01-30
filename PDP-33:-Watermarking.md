@@ -207,7 +207,7 @@ Every time a reader advances beyond a streamCut (counting as its own any unassig
 
 When the `getCurrentTimeWindow` method is called on the reader or the reader group state, the minimum time in the map in the reader group state for each stream is returned. IE: The result is a `TimeWindow` where the value is the greatest lower bound of the writer times.
 
-
+When `getCheckpoint` or `getStreamCut` is called on the reader group, it will have to include the not just the offsets in the normal segments, but also the minimum offset where the readers are in the special segment. 
 
 ## Controller changes
 The role of the controller is to take the timestamps from all of the writers on the stream and write out a stream cut that is greater than or equal to the maximum of all writer’s positions and a timestamp that is the minimum of all of the writers. 
