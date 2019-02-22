@@ -48,7 +48,7 @@ The easiest way to install Minikube on a Windows development machine is to use C
 Once Chocolatey is installed run `choco install minikube kubernetes-cli`. A windows based installer is also present at https://github.com/kubernetes/minikube/releases/latest .
 
 ### Accessing Minikube
-Once Minikube is started using `minikube  start` create a kube config @ $HOME/.kube/config. Note: this config usually created when Minikube is setup. The key and crt files are also generated and placed in the minikube folder in the home directory. (windows path: C:\Users\user1\.minikube)
+Once Minikube is started using `minikube  start` create a kube config @ $HOME/.kube/config. Note: this config is usually created when Minikube is setup. The key and crt files are also generated and placed in the minikube folder at the home directory. (windows path: C:\Users\user1\.minikube)
 A sample kubelet config is shown below.
 
 ```
