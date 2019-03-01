@@ -16,7 +16,7 @@ The configuration of the logging service in Pravega is done via the `logback.xml
 -	Pravega logs both to `ConsoleAppender` and `RollingFileAppender` (rotated logs are 10MB in size and are retained for 30 days).
 -	Log level for both appenders is set to `INFO`.
 
-Moreover, a user may want to set different log levels to messages related specific system components libraries (Zookeeper, Netty, Bookkeeper, etc.). This is possible by overriding the logger configuration:
+Moreover, a user may want to set different log levels to messages related with specific system components libraries (Zookeeper, Netty, Bookkeeper, etc.). This is possible by overriding the logger configuration:
 ``` 
 <logger name="org.apache.zookeeper" level="DEBUG"/>
 <logger name="io.grpc.netty" level="ERROR"/>
