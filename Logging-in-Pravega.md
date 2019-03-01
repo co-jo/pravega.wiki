@@ -1,6 +1,6 @@
 # Logging and Configuration
 
-Logging is a fundamental aspect of a distributed system to allow developers understanding the activity of the system and debug problems. To this end, Pravega uses Simple Logging Facade for Java (SLF4J) for logging.
+Logging is a fundamental aspect of a distributed system to allow developers understanding the activity of the system and debug problems. To this end, Pravega uses Simple Logging Facade for Java ([SLF4J](https://www.slf4j.org/)) for logging.
 
 Gradle `gradle.build` file in Pravega project:
 ```
