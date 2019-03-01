@@ -24,7 +24,7 @@ Moreover, a user may want to set different log levels to messages related with s
 
 # Pravega Logging in a Kubernetes Environment
 
-While the default logging configuration may be suitable in certain types of deployments, Pravega can run in a variety of environments that may have certain constrains. For instance, if we deploy Pravega in a Kubernetes environment, we may need to avoid storing rotated logs in the "local storage" space of a pod, as it could get evacuated due to lack of resources. In such a containerized environment, there are two main alternatives:
+While the default logging configuration may be suitable in certain types of deployments, Pravega can run in a variety of environments that may have certain constrains. For instance, if we deploy Pravega in a [Kubernetes](https://kubernetes.io/) environment, we may need to avoid storing rotated logs in the "local storage" space of a pod, as it could get evacuated due to lack of resources. In such a containerized environment, there are two main alternatives:
 
 - _Store logs in a volume pointing to external storage_: This approach consists of mounting the directory where logs are being stored to an external storage volume. By doing this, Pravega services writing logs in a local directory (`/opt/pravega/logs/`) would be actually storing data to an external storage volume, thus avoiding running out of storage resources.
 
