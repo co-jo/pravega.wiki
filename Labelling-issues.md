@@ -39,11 +39,36 @@ The current options are:
 
 ## Priority
 
-The priority has 
+We current have four options: `p0-p3`, being `p0` the highest and `p3` the lowest. The priority has two interpretations:
+* **Order of execution**: A higher priority task should be executed before another
+* **Bug severity**: The priority of a bug issue indicates how severe the problem is.
+
+We are going to use the following definitions for severity:
+* `priority/p0`: Data loss/corruption, catastrophic failure, security, functionality lost, permanent damage
+* `priority/p1`: Recoverable error or application crash, functionality/performance impaired but not lost, no permanent damage
+* `priority/p2`: Slight inconvenience or annoyance to applications, system continues to function
+* `priority/p3`: No direct impact to applications, e.g., typos in documentation or log messages 
 
 ## Status
+The status is supposed to reflect the workflow of the issue so that an external collaborator can tell the state of the current issue. The current options are the following:
+
+| **Status**              | **Description**                                                                                                                                                                                                                                                    |
+|-------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| no status               | Issue has been created, not yet validated by reproducing the claimed bug or not yet accepted due to lack of justification.                                                                                                                                              |
+| status/accepted         | Apply to enhancements / feature requests that we think are good to have. Adding this label helps contributors find things to work on. Serves as a backlog.                                                                                                         |
+| status/rejected         | Apply to enhancements / requests that have been discussed and found to be unnecessary, or not aligned with Pravega roadmap. Once rejected, issue needs to be closed asap.                                                                                                         |
+| status/more-info-needed | Apply this to issues that are missing information (eventually we need to update Issue Template that requires Pravega Version, Runtime environment ..), or require feedback from the reporter. If the issue is not updated after a week, it can generally be closed. |
+| status/in-progress      | Apply this label if an issue has been picked up by a developer and is in design discussion/development                                                                                                                                                                |
+| status/needs-attention  | Apply this label if an issue (or PR) needs more eyes.                                                                                                                                                                                                              |
+
+A user can create an issue to request a feature or report a bug. Once such an issue is analyzed by a developer, we can change the status to:
+
+* `accepted` in the case the developer believes we can and should do it.
+* `in-progress` in the case the developer has started working on it.
+* `needs-attention` in the case the developer is not sure and needs someone else to look at it.
+
+Often developers create their own issues, and in such cases, we can directly mark the issues `accepted` or `in-progress` depending on whether it is going to be worked upon later or immediately, respectively.
 
 ## Version
 
-By default, an issue is to be addressed in the next upcoming feature release, unless it is a bug that affects release branches and we need a bug-fix release for  We are specifically reporting a bug on a release branch
-* It is a bug that affects `master` as well as other release branches
+By default, an issue is to be addressed in the next upcoming feature release, unless it is a bug that affects release branches and we need a bug-fix release for that release branch.
