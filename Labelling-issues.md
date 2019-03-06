@@ -36,3 +36,14 @@ The current options are:
 | kind/question    | Contains a user or contributor question requiring a response. |
 | kind/PDP         | An issue to discuss a design proposal. It must be accompanied by a PDP wiki page. |
 | kind/notanissue  | We have decided that this is not an issue we can or want to address.                                                             |
+
+## Priority
+
+The priority has 
+
+## Status
+
+## Version
+
+By default, an issue is to be addressed in the next upcoming feature release, unless it is a bug that affects release branches and we need a bug-fix release for  We are specifically reporting a bug on a release branch
+* It is a bug that affects `master` as well as other release branches
