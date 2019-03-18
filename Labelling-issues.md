@@ -28,7 +28,7 @@ An issue might be reporting a bug or describing a new feature, and we need to la
 
 The current options are:
 
-| **Kind **        | **Description**                                                                                                              |
+| **Kind**        | **Description**                                                                                                              |
 |------------------|------------------------------------------------------------------------------------------------------------------------------|
 | kind/bug         | Bugs are bugs. The cause may or may not be known at triage time so debugging should be accounted for in the time estimate. |
 | kind/enhancement | Enhancements are not bugs or new features but can improve the usability or performance of a project component. |
@@ -47,9 +47,10 @@ We are going to use the following definitions for severity:
 * `priority/p0`: Data loss/corruption, catastrophic failure, security, functionality lost, permanent damage
 * `priority/p1`: Recoverable error or application crash, functionality/performance impaired but not lost, no permanent damage
 * `priority/p2`: Slight inconvenience or annoyance to applications, system continues to function
-* `priority/p3`: No direct impact to applications, e.g., typos in documentation or log messages 
+* `priority/p3`: No direct impact to applications, _e.g._, typos in documentation or log messages 
 
 ## Status
+
 The status is supposed to reflect the workflow of the issue so that an external collaborator can tell the state of the current issue. The current options are the following:
 
 | **Status**              | **Description**                                                                                                                                                                                                                                                    |
