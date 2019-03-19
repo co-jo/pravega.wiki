@@ -49,7 +49,7 @@ We are going to use the following definitions for severity:
 * `priority/p2`: Slight inconvenience or annoyance to applications, system continues to function
 * `priority/p3`: No direct impact to applications, _e.g._, typos in documentation or log messages 
 
-## Status
+## Status
 
 The status is supposed to reflect the workflow of the issue so that an external collaborator can tell the state of the current issue. The current options are the following:
 
