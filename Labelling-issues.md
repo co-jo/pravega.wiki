@@ -73,3 +73,5 @@ Often developers create their own issues, and in such cases, we can directly mar
 ## Version
 
 By default, an issue is to be addressed in the next upcoming feature release, unless it is a bug that affects release branches and we need a bug-fix release for that release branch.
+
+If an issue has multiple versions, it means that it needs to be addressed across release branches. Do not close an issue in the case it is not addressed in all marked versions.
