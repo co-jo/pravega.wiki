@@ -1,3 +1,4 @@
+```
 #Default values for cluster name, master IP and number of slaves in the cluster.
 #To override this use -PCLUSTER_NAME=<> -PMASTER=<> -PNUM_SLAVES=<> while running gradle task
 CLUSTER_NAME=
@@ -20,3 +21,4 @@ config_path=/home/ubuntu
 pravega_org=pravega
 pravega_branch=master
 travis_commit=0
+```
