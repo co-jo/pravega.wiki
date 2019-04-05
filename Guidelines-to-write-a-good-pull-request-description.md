@@ -8,3 +8,5 @@ There isn't a single way to describe a pull request well, but here are some comm
 - Break the description into paragraphs. They should be organized in a way that they introduce some logical pauses to the flow. There is no right or wrong, but typically, neither very long nor very short paragraphs are good ones.
 - Summarize the changes in 2-3 bullets for the change log in the beginning. Those bullet points also give the reviewer a bit more context beyond the title.
 - Use formatting rules, like code blocks, italics, bold, etc. It helps the reviewer to parse the information and get the right message. I often find myself having to read a description x > 2 times to understand what it is that it is trying to say because the text is flat and there is no clear structure or formatting. Don't underestimate the effect of properly formatting your text.
+
+Consider adding some detail on how to validate the change. For example, for a bug fix, we might say how to reproduce the problem to validate the change.
