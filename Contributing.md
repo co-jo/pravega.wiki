@@ -149,6 +149,7 @@ Please refer to [our checkstyle rules](https://github.com/emccode/pravega/blob/m
 	- All guarded fields should be annotated by '@GuardedBy'.
 	- Use Lombok for equals()/hash() if possible.
 - **Class organization**
+    - Classes should not be cyclically dependent on one another. 
     - No public nested classes. The only exception is data-only classes (no logic). 
         - For example, if class Foo has class Bar that only has get() methods, this is OK. But if Bar has other complex logic baked in it, then Bar needs to be its top level class. 
         - Public nested interfaces or enums are OK, as long as they are mainly used inside the hosting class (in method signatures) and not used extensively outside of the class.
@@ -288,6 +289,7 @@ public class ItemProcessor<ItemT> implements AutoCloseable {
 This is accomplished as follows:
 * If a class can be made immutable; it should be. 
     * This is the easiest way to ensure thread safety.
+* Any static member MUST be immutable. As static object is implicitly shared between all instances.
 * If a class has members that change; they should be protected by a lock.
     * When this lock is held, calls to 'external' objects that are not 'wholly owned' by the class with the lock should not be performed. This generally implies, but does not strictly require that blocking operations not be performed while a lock is held. 
     * If a blocking operation is performed under lock, it should be very obvious and clear that it is absolutely necessary.
