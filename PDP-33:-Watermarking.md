@@ -83,7 +83,7 @@ The signatures of the methods are as follows:
      */
     private final boolean automaticallyNoteTime;
 ```
-Because it may take some time for all the writers to come online, for a new stream we may also want to add an intentional delay before writing the first mark to the marks segment. This may or may not be configured on a per-stream basis.
+Because it may take some time for all the writers to come online, for a new stream we will add an intentional delay before writing the first mark to the marks segment. In the future we may offer an option to configure this time on a per-stream basis.
 
 ## Event reader API changes
 On the reader side, we would add a new method on the `EventStreamReader` to obtain the location of the reader in terms of time: 
