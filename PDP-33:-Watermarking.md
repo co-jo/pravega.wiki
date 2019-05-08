@@ -1,28 +1,30 @@
 # Summary
-The Goal of watermarking is to provide a time bound from the writers to the readers so that they can identify where they are in the stream. The bound should always be conservative. Meaning that if the writer’s time is well behaved, the mark should indicate to the reader that it has received everything before a timestamp. (It may well have received more than this)
+The Goal of watermarking is to provide a time bound from the writers to the readers so that they can identify where they are in the stream. The bound should always be conservative. Meaning that if the writer’s time is well behaved, the mark should indicate to the reader that it has received everything before a timestamp. It may well have received more than this.
 
-This immediately raises the issue of how `time` is defined and what properties does it have. This proposal avoids answering that question by leaving it up to the application. This decision was made for two reasons:
+This immediately raises the issue of how _time_ is defined and what properties it has. This proposal avoids answering that question by leaving it up to the application to define its notion of elapsed time. This decision was made for two reasons:
 1. Different applications may have different requirements for time.
-1. In many applications, meaningful time is necessarily related to the data itself.
+1. In many applications, meaningful time is necessarily associated to the data itself.
 
 ## Overview
-The general approach is add new APIs to allow the writer to provide time information. This is aggregated by the controller and stored in a special segment associated with the stream. The information stored is timestamp, streamCut pairs. 
+The general approach is to add new API calls to enable the writer to provide time information. The controller aggregates this time information and stores it in a special segment associated with the stream. The information stored is `⟨timestamp, streamCut⟩` pairs. 
 
-The timestamp is derived by taking the minimum of the most recently reported timestamp across all writers. The streamcut is a location in the stream at an event boundary that is at least as far into the stream as the location of the writers when the timestamps were provided.
+The `timestamp` in each pair is obtained by taking the minimum of the most recently reported timestamp across all writers. The `streamCut` is a location in the stream at an event boundary that is at least as far into the stream as the location of the writers when the timestamps were provided.
 
-The readers can read these streamCuts and timestamps from the special segment, and use the ReaderGroupState to coordinate where they are relative to one another. 
+The readers can read these `streamCuts` and `timestamps` from the special segment, and use the `ReaderGroupState` to coordinate their relative position. 
 
 # API Changes
 ## Client Factory changes
-When writers are created a new field would need to be specified `writerId`
+When an application creates a new writer, it must specify an identifier that enables the controller to track the progress of timestamps for the writer. The writer id is a new field we add for the creation of a new writer:
+`writerId`
 ```java
 <T> EventStreamWriter<T> createEventWriter(String writerId, String streamName, Serializer<T> s, EventWriterConfig config);
 ```
-the same goes for transnational writers:
+
+the same holds for transactional writers:
 ```java
 <T> TransactionalEventStreamWriter<T> createTransactionalEventWriter(String writerId, String streamName, Serializer<T> s, EventWriterConfig config);
 ```
-This would be a breaking API change. Alternatively we could add writerId as an optional parameter and if it is not supplied have `noteTime` (below) throw if invoked.
+This is a breaking API change. Alternatively we can add writerId as an optional parameter and if it is not supplied have `noteTime` (below) throw if invoked.
 
 ## Event writer API changes
 In our public interface we add a new API on `EventStreamWriter`.
@@ -44,9 +46,9 @@ In our public interface we add a new API on `EventStreamWriter`.
      */
     void noteTime(long timestamp);
 ```
-Calling this API is totally optional. Instead a user can use a configuration parameter to automate invoking the method passing wall clock time.
+Calling this API is optional. An alternative is that the application configures the writer to automate invoking the method passing wall clock time.
 
-On the Transactional writer we would also need to add support. However because unlike the normal writer it does not continuously emit data, but rather new data is only added at commit time, it makes sense to overload `commit()` by adding an optional timestamp parameter:
+On the Transactional writer, we also need additional support. Unlike the regular writer it does not continuously emit data, but rather new data is only added at commit time, it makes sense to overload `commit()` by adding an optional timestamp parameter:
 ```java
     /**
      * Commits the transaction similar to {@link #commit()}, but also notes an associated timestamp.
@@ -60,7 +62,11 @@ On the Transactional writer we would also need to add support. However because u
 The timestamp is passed to the controller as part of the commit. This way a commit simultaneously commits the data and supplies the corresponding timestamp.
 
 ## Config changes
-The `StreamConfiguration` would have the new parameter:
+The `StreamConfiguration` contains two new parameters:
+1. A timeout parameter that determines how long the controller needs to wait for a timestamp update from a given writer ID. This timeout value determines how long the controller takes to react to ungraceful halts of a writer (e.g., crashes).
+2. A switch to turn automatic noting on and off. This option is available for applications that have no need to pass their own timestamps.
+
+The signatures of the methods are as follows:
 ```java
     /**
      * The duration after the last call to {@link EventStreamWriter#noteTime(long)} which the
@@ -70,9 +76,7 @@ The `StreamConfiguration` would have the new parameter:
      * will receive a `null` when they are at the corresponding position in the stream.
      */
     private final long timestampAggregationTimeout;
-```    
-The `EventWriterConfig` would have the new parameter:
-```java
+
     /**
      * Automatically invoke {@link EventStreamWriter#noteTime(long)} passing
      * {@link System#currentTimeMillis()} on a regular interval.
@@ -115,7 +119,7 @@ public class TimeWindow {
     private final long upperTimeBound;
 }
 ```
-Note that the `TimeWindow` that is seen by readers can be affected by `timestampAggrigationTimeout` in the config above. Different applications may wish to be more or less conservative as to when writers are 'alive' and need to be considered.
+Note that the `TimeWindow` the readers observe can be affected by `timestampAggregationTimeout` in the config above as the gap between lower and upper can be wider with a larger value of the timeout. Different applications may choose to be more or less conservative as to when writers are 'alive' and need to be considered.
 
 # Internal Changes
 To support this new API some additional information is needed. 
@@ -125,8 +129,8 @@ For each Event Stream we add a metadata segment which contains timestamps. (This
 * A set of writer ids
 * A streamCut
 
-To write this data the controller would need more information supplied to it by the client and the service. 
-On the `Controller` interface on the client we would need to add the `writerId` and the `timestamp` to a transaction commit call:
+To write this data, the controller needs more information from the client and the service. 
+On the `Controller` interface in the client, we need to add the `writerId` and the `timestamp` to a transaction commit call:
 ```java
      /**
       * Commits a transaction, atomically committing all events to the stream, subject to the
@@ -134,14 +138,14 @@ On the `Controller` interface on the client we would need to add the `writerId` 
       * {@link TxnFailedException} if the transaction has already been committed or aborted.
       * 
       * @param stream Stream name
-      * @param writerId The writer that is comiting the transaction.
+      * @param writerId The writer that is committing the transaction.
       * @param timestamp The timestamp the writer provided for the commit (or null if they did not specify one).
       * @param txId Transaction id
       * @return Void or TxnFailedException
       */
      CompletableFuture<Void> commitTransaction(final Stream stream, final String writerId, final Long timestamp, final UUID txId);
 ```
-and we would need to add a brand new call to propagate the information obtained from a call to `noteTimestamp()` on `EventStreamWriter`. That would look like:
+and we need to add a brand new call to propagate the information obtained from a call to `noteTimestamp()` on `EventStreamWriter`. That would look like:
 ```java
     /**
      * Notifies that the specified writer has noted the provided timestamp when it was at
@@ -169,7 +173,7 @@ and we would need to add a brand new call to propagate the information obtained 
      */
     void writerShutdown(String writerId, Stream stream);
 ```
-In order to supply this `Position` the `EventStreamWriterImpl` would need to internally track the offsets for the segments it was writing to. To do this we would piggyback this information onto the acks it is already receiving from the server. This would involve making a backwards compatible change to the wire protocol to add a `currentSegmentWriteOffset` to `DataAppended`:
+To supply this `Position`, the `EventStreamWriterImpl` needs to internally track the offsets for the segments it is writing to. To do this, we piggyback this information onto the acks it is already receiving from the server. This additional information involves a backwards compatible change to the wire protocol to add a `currentSegmentWriteOffset` to `DataAppended`:
 ```java
      @Data
      public static final class DataAppended implements Reply, WireCommand {
@@ -191,23 +195,23 @@ A similar field would be required for `SegmentMerged`:
         final long newTargetWriteOffset;
 //...
 ```
-This would expand the size of each of these messages by 8 bytes. It would be compatible because the absence of the field can be detected.
+This increases the size of each of these messages by 8 bytes. It is a compatible change, however, because the absence of the field can be detected.
 
 ## Server changes
-Besides returning the current offsets on merge and ack there are no changes required. In the event that a `SegmentMerged` is lost and the client reconnects to see the segment is already merged, the client can synthesize a valid if conservative offset by calling `getSegmentLength()`.
+Besides returning the current offsets on merge and ack there are no changes required. In the event that a `SegmentMerged` is lost and the client reconnects to see the segment is already merged, the client can synthesize a valid, conservative offset by calling `getSegmentLength()`.
 
 ## Client changes
-Internally the writer needs to collect the offsets returned in the Acks it is receiving from the server. When `noteTime` is invoked it sends the timestamp provided along with the latest offsets it has for the segments it is writing to are sent to the controller’s `noteTimestampFromWriter` method.
+Internally the writer needs to collect the offsets returned in the acks it is receiving from the server. When `noteTime` is invoked, it sends the timestamp provided along with the latest offsets it has for the segments it is writing to are sent to the controller’s `noteTimestampFromWriter` method.
 
 For a transactional writer, it just passes the timestamp specified on commit to the controller.
 
 Each reader needs to read from the mark segment and compare its position to the streamcuts. 
-In the reader group state, a new Map needs to be added from reader to timestamp.
-Every time a reader advances beyond a streamCut (counting as its own any unassigned segments) it updates its entry in the reader group state providing the timestamp it just passed. If a reader loses its last segment it removes itself from the map.
+In the reader group state, a new map needs to be added from reader to timestamp.
+Every time a reader advances beyond a `streamCut` (counting as its own any unassigned segments) it updates its entry in the reader group state providing the timestamp it just passed. If a reader loses its last segment it removes itself from the map.
 
-When the `getCurrentTimeWindow` method is called on the reader or the reader group state, the minimum time in the map in the reader group state for each stream is returned. IE: The result is a `TimeWindow` where the value is the greatest lower bound of the writer times.
+When the `getCurrentTimeWindow` method is called on the reader or the reader group state, the minimum time in the map in the reader group state for each stream is returned, _i.e._, the result is a `TimeWindow` where the value is the greatest lower bound of the writer times.
 
-When `getCheckpoint` or `getStreamCut` is called on the reader group, it will have to include the not just the offsets in the normal segments, but also the minimum offset where the readers are in the special segment. 
+When `getCheckpoint` or `getStreamCut` is called on the reader group, it will have to include not just the offsets in the normal segments, but also the minimum offset where the readers are in the special segment. 
 
 ## Controller changes
 The role of the controller is to take the timestamps from all of the writers on the stream and write out a stream cut that is greater than or equal to the maximum of all writer’s positions and a timestamp that is the minimum of all of the writers. 
