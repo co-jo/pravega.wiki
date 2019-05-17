@@ -146,6 +146,6 @@ Step 5 concludes this stage, and the stage is now set for installing the certifi
 
 | File | Description | Command for Inspecting the Contents |
 |:-----:|:--------|:-----------------------------------------|
-| `server-cert.crt` | PEM-encoded CA-signed server certificate file | `openssl x509 -in server-cert.crt -text -noout` |
-| `server-key.key` | PEM-encoded file containing the server's encrypted private key | `openssl pkcs8 -inform PEM -in server-key.key -topk8` |
-| `server.keystore.jks` | The server keystore file in .jks format | `keytool -list -v -keystore server.keystore.jks -storepass 1111_aaaa` |
+| `server-cert.crt` | PEM-encoded CA-signed server certificate file | `$ openssl x509 -in server-cert.crt -text -noout` |
+| `server-key.key` | PEM-encoded file containing the server's encrypted private key | `$ openssl pkcs8 -inform PEM -in server-key.key -topk8` |
+| `server.keystore.jks` | The server keystore file in .jks format | `$ keytool -list -v -keystore server.keystore.jks -storepass 1111_aaaa` |
