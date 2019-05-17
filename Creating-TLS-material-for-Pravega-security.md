@@ -28,12 +28,12 @@ In stage 1, we generate a CA in the form of a public/private key pair and a self
 
 2. Create a truststore containing the CA's certificate.
 
-   This truststore is by external and internal TLS clients. External clients are client applications connected
-   to a Pravega cluster. Internal clients are server components that play the role of clients when communicating with other components, such as Controller in Controller-to-Zookeeper communications.
+   This truststore is by external and internal TLS clients. External clients are client applications connected to a Pravega cluster. Internal clients are server components that play the role of clients when communicating with other components, such as Controller in Controller-to-Zookeeper communications.
 
    ```bash
-   $ keytool -keystore client.truststore.jks -noprompt -alias CARoot -import -file ca-cert.crt \
-        -storepass 1111_aaaa
+   $ keytool -keystore client.truststore.jks -noprompt -alias CARoot \
+             -import -file ca-cert.crt \
+             -storepass 1111_aaaa
    ```
 
 At this point, the following artifacts shall be  available:
@@ -75,9 +75,6 @@ The steps in detail were as follows:
    $ keytool -keystore server.keystore.jks -alias server -certreq -file server.csr \
              -storepass 1111_aaaa \
              -ext SAN=dns:server.pravegastack.io,dns:localhost
-
-   # Optionally, inspect the contents of the CSR file. The CSR is created in Base-64 encoded `PEM` format.
-   $ openssl req -in server.csr -noout -text
    ```
 
 3. Submit the CSR to a CA and obtain a signed certificate for each service.
@@ -100,7 +97,8 @@ The steps in detail were as follows:
    To use the custom CA generated earlier, use the following command to generate a CA-signed server certificate in `PEM` format:
 
    ```bash
-   $ openssl x509 -req -CA ca-cert.crt -CAkey ca-key.key -in server.csr -out server-cert.crt \
+   $ openssl x509 -req -CA ca-cert.crt -CAkey ca-key.key \
+        -in server.csr -out server-cert.crt \
         -days 730 -CAcreateserial -passin pass:1111_aaaa \
         -extfile custom-csr.conf -extensions v3_req
    
@@ -140,7 +138,8 @@ The steps in detail were as follows:
    to protect it using operating system's technical controls as well as procedural controls.
 
      ```bash
-     $ openssl pkcs12 -in server.keystore.p12 -out server-key.key -passin pass:1111_aaaa -nodes
+     $ openssl pkcs12 -in server.keystore.p12 -out server-key.key \
+              -passin pass:1111_aaaa -nodes
      ```
 
 Step 5 concludes this stage, and the stage is now set for installing the certificates and other PKI material in Pravega. The major output artifacts of these stage were:
