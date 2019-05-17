@@ -1,8 +1,8 @@
 # Motivation
 
-[Pull request (PR) 3693](https://github.com/pravega/pravega/pull/3693) updated the default TLS material (certificates, keys, keystore and truststore) supplied with Pravega packages. This material is primarily intended for use in Standalone mode cluster for development/testing purposes, but may also be used in distributed mode cluster for the same purposes. 
+[Pull request (PR) 3693](https://github.com/pravega/pravega/pull/3693) updated the default TLS material (certificates, keys, keystore, and truststore) supplied with Pravega packages. This material is primarily intended for use in Standalone mode cluster for development/testing purposes, but may also be used in distributed mode cluster for the same purposes. 
 
-Here, we document the steps taken to create the new TLS material, primarily for the benefit of Pravega developers. Users may also use these steps to create their own custom material. 
+Here, we document the steps taken to create the new TLS material, primarily for the benefit of Pravega developers. Users may also use these steps to create their custom material. 
 
 # The recipe
 
@@ -46,7 +46,7 @@ At this point, the following artifacts shall be  available:
 
 ## Stage 2: Obtaining Server Certificates and keys
 
-In this stage the following steps were performed. 
+In this stage, the following steps were performed. 
 
 1. Generate server certificates and keys.
 2. Generate a Certificate Signing Request (CSR) for the server.
@@ -56,7 +56,7 @@ In this stage the following steps were performed.
 
 The steps in detail were as follows:
 
-1. Generate a public/private key-pair and a X.509 certificate for the server.
+1. Generate a public/private key-pair and an X.509 certificate for the server.
 
    This certificate is used for TLS connections with clients and by clients to verify the server's identity.
 
@@ -123,7 +123,7 @@ The steps in detail were as follows:
 
 5. Export the server's key into a separate file.
 
-   This is a two step process.
+   This is a two-step process.
    * First, convert the server's keystore in `.jks` format into `.p12` format.
 
      ```bash
@@ -133,9 +133,7 @@ The steps in detail were as follows:
              -srcstoretype jks -deststoretype pkcs12 \
              -srcstorepass 1111_aaaa -deststorepass 1111_aaaa
      ```
-   * Then, export the private key of the server into a `PEM` file. Note that the generated `PEM` file is not protected
-   by a password. The key itself is password-protected, as we are using the `-nodes` flag. So, be sure
-   to protect it using operating system's technical controls as well as procedural controls.
+   * Then, export the private key of the server into a `PEM` file. Note that the generated `PEM` file is not protected by a password. The key itself is password-protected, as we are using the `-nodes` flag. So, be sure to protect it using the operating system's technical controls as well as procedural controls.
 
      ```bash
      $ openssl pkcs12 -in server.keystore.p12 -out server-key.key \
