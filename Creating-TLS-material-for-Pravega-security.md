@@ -142,7 +142,7 @@ The steps in detail were as follows:
               -passin pass:1111_aaaa -nodes
      ```
 
-Step 5 concludes this stage, and the stage is now set for installing the certificates and other PKI material in Pravega. The major output artifacts of these stage were:
+Step 5 concludes this stage. The major output artifacts of this stage are:
 
 | File | Description | Command for Inspecting the Contents |
 |:-----:|:--------|:-----------------------------------------|
