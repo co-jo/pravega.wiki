@@ -10,7 +10,7 @@ Once implemented, this proposal will allow Pravega to be mounted on a wider vari
 
 # New Solution
 ## Goal
-A proper solution that would solve both Tier 2 fencing and reduce the number of required operations is based upon immutability of Tier 2 files. Traditionally, an immutable object cannot be changed after creation, but in this case, we can adapt the definition to mean that **an immutable Tier 2 object may be modified by the Segment Container instance that created it, but by no other instance**. If we follow this principle, we are guaranteed that no two different Segment Container instances would compete for the same Tier 2 object, thus eliminating the need for fencing.
+A proper solution that would solve both Tier 2 fencing and reduce the number of required operations is based upon immutability of Tier 2 files. Traditionally, an immutable object cannot be changed after creation, but in this case, we can adapt the definition to mean that **an immutable Tier 2 object may only be modified by the Segment Container instance that created it, but by no other instance**. If we follow this principle, we are guaranteed that no two different Segment Container instances would compete for the same Tier 2 object, thus eliminating the need for fencing.
 
 Intuitively, we can make our Segments create new Tier 2 Chunks (Segment Chunk is a continuous subdivision of a Segment as it is stored in Tier 2) every time we want to modify such a Segment in Tier 2 from a new Container Instance. The following sections describe how we can accomplish that.
 
