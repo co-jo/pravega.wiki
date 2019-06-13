@@ -119,6 +119,18 @@ Due to the increased number of rollovers expected, the serialization format woul
 3. Return LastDataChunk.Offset + the result from 2. above.
 
 # Upgrade Path
+We wish to be backwards compatible with `RollingStorage` based Tier 2 layouts. This is the reason why it is important to stick with the Data Chunk naming conventions outlined above - they are the same as `RollingStorage`.
+
+Some APIs detailed above will need to be changed in the following way:
+- Create, Delete, OpenWrite, OpenRead and GetInfo
+    - If no entry exists in SMTS, then attempt to locate the Header Chunk in Tier 2.
+    - If Header Chunk exists in Tier 2, import it into SMTS and then remove it from Tier 2.
+    - If Header Chunk does not exist in Tier 2, throw SegmentNotExistsException
 
 # Pros and Cons
-
++ No longer using Tier 2 for Fencing. All such operations are done by relying in Tier 1 writes (which have fencing built-in).
++ No longer worrying about zombie cases (runaway segment Container instances) as Container instances will not be competing for the same Chunks anymore.
++ Support for wider variety of Tier 2 implementations
++ Less metadata in Tier 2 (no more Header files)
+- Expecting a larger number of Tier 2 Chunks (Files, Objects, etc.)
+- Require access to Tier 1 (Metadata Table) so we can determine the Tier 2 layout of a Segment.
