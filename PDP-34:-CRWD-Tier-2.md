@@ -43,19 +43,82 @@ The new solution would go along these lines:
     - `StorageAdapter`: the software layer (replacing `RollingStorage` and implementing `Storage`) that manages Data Chunks and SMTS. See below for details.
 
 # Storage Adapter
+The Storage Adapter is a software layer implementing the `Storage` contract which organizes the data in Tier 2 and the metadata in the SMTS (Table Segment). It wraps around a `RawStorage` implementation and provides the APIs that the upstream Segment Store code requires of Tier 2 while implementing them with minimal requirements from downstream storage adapters.
 ## StorageMetadataConnector
+This is a component that will interface the `StorageAdapter` with the SMTS. Its API will look along these lines and each call will be persisted using a single update operation on the SMTS.
+- create(SegmentName) -> SegmentHandle
+- delete(SegmentName)
+- openRead(SegmentName) -> SegmentHandle
+- openWrite(SegmentName) -> SegmentHandle
+- merge(SourceSegmentHandle, TargetSegmentHandle)
+- seal(SegmentHandle)
+- truncate(SegmentHandle)
+
 ## SegmentHandle
+The SegmentHandle is keeping an in-memory version of the metadata for the Segment Chunks. This is very similar to the existing `RollingStorage`'s `SegmentHandle` in that it will contain offsets mapped to Data Chunk names which can be used to access written data.
+
+Due to the increased number of rollovers expected, the serialization format would be a compact representation of the history of the segment, made up of an ordered list of:
+- A Segment Name and the Offset at which it was merged into this segment.
+    - This is used initially to define the name of the segment.
+    - This is used for every segment merge to record the source segment's name and the merge offset. This helps us avoid renaming the source segment's file names.
+- An offset. This, combined with the previously recorded segment name, can be used to determine the Chunk Name that contains data starting at this offset.
+- This will be exemplified in a section below.
+
 ## Operations
 ### Create
+1. SMTS.put(Key=SegmentName, Condition=NotExists, Value=Blank Handle with one Data Chunk)
+2. Return newly created Handle
+
 ### Delete
+1. Delete all Data Chunks in Tier 2
+2. SMTS.remove(Key=SegmentName, Condition=Exists)
+
 ### OpenWrite
+1. SMTS.get(Key=SegmentName) -> Serialized Handle with Version. If not exists, throw exception.
+2. Add new Data Chunk to Handle
+3. SMTS.put(Key=SegmentName, Condition=VersionMatch, Value=Serialized Handle)
+4. Return handle
+
 ### OpenRead
+1. SMTS.get(Key=SegmentName) -> Serialized Handle with Version. If not exists, throw exception.
+2. Return handle
+
 ### Write
+1. If this is the first write to the active DataChunk, invoke `RawStorage.create(DataChunkName)`.
+2. If rollover is needed, invoke `openWrite` and update handle.
+3. Write at the end of the file (or wherever the offset says we should write)
+4. Update in-memory handle with new file size.
+
 ### Seal
+1. Update in-memory handle with seal and final offset.
+2. SMTS.put(Key=SegmentName, Condition=VersionMatch, Value=SerializedHandle)
+
 ### Truncate
+1. Locate DataChunk(s) to delete
+2. Invoke `RawStorage.delete` on the identified chunks.
+3. Update in-memory handle to reflect deleted chunks (remove them)
+4. SMTS.put(Key=SegmentName, Condition=VersionMatch, Value=SerializedHandle)
+
 ### Concat
+1. Update Target Handle by adding all the Data Chunk info from the Source handle
+    - Add a new entry `Merge Segment: <source-name> at target offset <offset>`
+    - Then copy new offsets
+2. SMTS.update-batch(Key1=SourceSegment, Condition1=VersionMatch, Action1=Delete;Key2=TargetSegment, Condition2=VersionMatch,Action2=Update with Serialized Handle)
+    - This operation is not yet implemented in `TableStore` but its is straightforward to do so.
+
 ### Read
+1. Locate DataChunk(s) to read from using **only** information from the handle.
+    - It is possible (due to runaway container instances) that an older instance kept writing to its own Data Chunk after a new one was created by a newer instance. In this case, the extra data from the older Chunk is ignored and read from the new chunk - it should be identical anyway.
+2. Invoke `RawStorage.read` repeatedly from the Data Chunks that were identified.
+    - A handle refresh may be required if it gets out of date (the same Container instance may have a Write handle (StorageWriter) and one or more read handles (Read Index)).
+4. Return data.
+
 ### GetInfo
+1. SMTS.get(SegmentName) - if not exists, throw
+2. `RawStorage.getInfo(LastDataChunk)`
+3. Return LastDataChunk.Offset + the result from 2. above.
+
 # Upgrade Path
+
 # Pros and Cons
 
