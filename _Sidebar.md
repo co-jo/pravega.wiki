@@ -16,4 +16,5 @@
     * [PDP-31: End-to-end Request Tags](https://github.com/pravega/pravega/wiki/PDP-31:-End-to-end-Request-Tags)
     * [PDP-32: Controller Metadata Sscalability](https://github.com/pravega/pravega/wiki/PDP-32:-Improve-scalability-of-Controller-Metadata)
     * [PDP-33: Watermarking](https://github.com/pravega/pravega/wiki/PDP-33:-Watermarking)
+    * [PDP-34: CRWD Tier 2](https://github.com/pravega/pravega/wiki/PDP-34:-CRWD-Tier-2)
  
