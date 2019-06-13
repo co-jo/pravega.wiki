@@ -128,9 +128,12 @@ Some APIs detailed above will need to be changed in the following way:
     - If Header Chunk does not exist in Tier 2, throw SegmentNotExistsException
 
 # Pros and Cons
-+ No longer using Tier 2 for Fencing. All such operations are done by relying in Tier 1 writes (which have fencing built-in).
-+ No longer worrying about zombie cases (runaway segment Container instances) as Container instances will not be competing for the same Chunks anymore.
-+ Support for wider variety of Tier 2 implementations
-+ Less metadata in Tier 2 (no more Header files)
+The upside:
+- No longer using Tier 2 for Fencing. All such operations are done by relying in Tier 1 writes (which have fencing built-in).
+- No longer worrying about zombie cases (runaway segment Container instances) as Container instances will not be competing for the same Chunks anymore.
+- Support for wider variety of Tier 2 implementations
+- Less metadata in Tier 2 (no more Header files)
+
+The downside:
 - Expecting a larger number of Tier 2 Chunks (Files, Objects, etc.)
 - Require access to Tier 1 (Metadata Table) so we can determine the Tier 2 layout of a Segment.
