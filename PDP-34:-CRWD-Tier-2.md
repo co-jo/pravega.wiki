@@ -124,8 +124,11 @@ We wish to be backwards compatible with `RollingStorage` based Tier 2 layouts. T
 Some APIs detailed above will need to be changed in the following way:
 - Create, Delete, OpenWrite, OpenRead and GetInfo
     - If no entry exists in SMTS, then attempt to locate the Header Chunk in Tier 2.
-    - If Header Chunk exists in Tier 2, import it into SMTS and then remove it from Tier 2.
+    - If Header Chunk exists in Tier 2, import it into SMTS. Do not remove it from Tier 2.
     - If Header Chunk does not exist in Tier 2, throw SegmentNotExistsException
+- Every time we update the Handle into SMTS, we may decide to write it to Tier 2 as a whole file.
+    - This will help rolling upgrades (old code should still work)
+    - This should aid in disaster recovery (if we lose Tier 1 completely, but still have Tier 2). If we do not have the Header files stored in Tier 2 we may not be able to recover anything from there.
 
 # Pros and Cons
 The upside:
@@ -137,3 +140,4 @@ The upside:
 The downside:
 - Expecting a larger number of Tier 2 Chunks (Files, Objects, etc.)
 - Require access to Tier 1 (Metadata Table) so we can determine the Tier 2 layout of a Segment.
+    - This can be mitigated by periodically snapshoting the SMTS contents as a Header file (see Backwards Compatibility)
