@@ -21,7 +21,7 @@ We should be able to create key value entries efficiently. We should be able to 
 3. Table level get-all-keys.  
 
 Controller instances are stateless and need to store all of the state in some shared durable store. Each controller instance independently performs processing of background workflows against incoming requests and mutate the persisted `state`. Each different processing is typically performed exclusively on one of the controller instances. Different background worker frameworks use different concurrency mechanisms but currently they are all predicated on using same client for cluster membership and store. This means losing membership also renders controller instance unable to update the state. 
-~ However, we need to decouple cluster membership from the store while ensuring concurrency requirements for the processing are honored. ~ We have updated controller's processor's exclusive processing guarantees to rely on underlying store's optimistic concurrency support.
+We have updated controller's processor's exclusive processing guarantees to rely on underlying store's optimistic concurrency support.
  
 ### Metadata 
 There are 4 top level metadata stores used in controller: HostStore, TaskStore, CheckpointStore, StreamMetadataStore.
@@ -38,64 +38,61 @@ TaskFramework is build to use a `Task store` to store metadata related to ongoin
 Task Store stores the information about all ongoing background tasks along with information about current `owner` of the task.  
 We have only one type of `task` on task framework, for "stream creation". 
 
-Proposal:
+Proposal (Optional):
 Remove task framework. It is an overkill to be only used for stream creation. CreateStream to be called as a `method` on each controller instance. If controller instance crashes while creating a stream, the client will anyway have to reattempt creation of stream as it would not have received positive response from controller. 
 To handle concurrency during stream creation, we will employ the same concurrency model that we will use for all stream metadata updates (described later). At a high level, if two controller instances attempt to create the same stream concurrently, one of them will start stream metadata creation but the second one will then fence it out and complete the creation.
 
 3. Event processor checkpoint store:
 Event processors store their reader states in checkpoint store. 
-This checkpoint store can be moved to a Table in KVS. 
-```Key: <process-id, readergroup, reader-id> Value: reader's position (checkpoint)```
+This checkpoint store will continue to be in zookeeper as checkpoint update should be performed by controller with active zk session. 
 
 4. Stream metadata store:
 Metadata Store manages multiple types of metadata for the stream. 
 We will have the metadata broken up into multiple tables: 
 
-** Common top level tables 
-a. controller processes
-```Key: process-id, Value: null```
+Table naming convention:
+`_system/_tables/<table-name>`
 
-b. List of Scopes 
-Table name: "Scopes"  ```Key: scope-name Value: null```
-
-c. List of streams under the scope. // One table per scope
-Table name: `Scope-Name` ```Key: stream-name Value: null``` 
-
-d. Bucketized streams for auto retention // One table per bucket 
-Table name: Stream-Bucket-`i` ```Key: scoped-stream-name Value: null``` 
-
-e. Deleted stream starting segment number
-Table name: Deleted-Streams-table => ```Key: scoped-stream-name Value: last segment number```
-
-f. Common 
-```Key: 96 bit Counter, Value: current 96bit value
-Key: Current batch number, Value: current int value
+Tables with keys and values:
 ```
+1. System/scopes table
+key: scope-name, value: unique scope id
 
-g. controller host index // transaction indexes
-Table name: controller-process-id ```Key: txnId, Value: txn metadata version```
+2. scope/streams-in-scope table
+key: stream name, value: unique stream id
 
-h. Streams specific tables 
-TableName: `ScopedStreamName`_metadata
-```Keys: record name, Value: record value
-1. StreamConfigurationRecord
-2. StreamTruncationRecord
-3. EpochTransitionRecord
-4. CommittingTransactionsRecord
-5. currentEpochRecord
-6. HistoryTimeSeriesChunk<Number>
-7. SealedSegmentsShard<Number>
-8. epoch<Number>
-9. sealedSegment<Number>
-10. retentionSet
-11. streamCutRecord<Identifier>
+The unique scope and stream ids are used to create new metadata records post recreation of stream. This is done because when older metdata tables are removed,segmentstore deletes them lazily hence we may not be able to create the tables immediately. 
+
+3. stream metadata tables:
+    3.1 `<scoped-stream-name>_streamMetadata`
+     1. Key: creation time  // never deleted
+     2. Key: configuration record // never deleted
+     3. key: truncation record // never deleted
+     4. key: state record // never deleted
+     5. key: epoch transition record // never deleted
+     6. key: committing-transaction-record // never deleted
+     7. key: current epoch record // never deleted
+     8. key: retention set record // never deleted
+     9. key: epoch record <epoch number>  // never deleted
+     10. key: history time series <chunk> // never deleted O(number of epochs / 1000)
+     11. key: segment sealed size map <shard-number> // never deleted O(number of epochs / 1000)
+     12. key: <segment number> // never deleted O(number of segments)
+     13. key: markers_<segment-number> // deletable entries
+     14. key: stream-cut-<reference> // deletable entries
+     15. key: waitingRequestProcessor // deletable entry
+
+     3.2 <scoped-stream-name>_epochsWithTransactions
+     1. key: epoch value: empty
+     3.3 <scoped-stream-name>_transactionsInEpoch
+     1. key: txnId value: ActiveTxnRecord
+     Whenever new epoch gets created we create a new transactions in epoch table. And we opportunistically attempt to delete empty older transactionsInEpochs tables after each commit and abort completion. 
+    
+     3.4 _system/completed_transaction batches
+     key: batch, value: empty
+
+     3.5 completed_transactions_<batch>
+     key: <scoped-stream-name-txnId>, value: completed txn record 
 ```
-
-i. TableName: `ScopedStreamName`_active_transactions_`epoch`
-```Key: txn id, Value: active txn record```
-
-j. TableName: completed_transactions_`batch`
-```Key: <scoped-stream-name, txn-id> Value: Completion status ```
 
 ### Processing:
 Processing against stream metadata (all stream workflows, including create stream):
@@ -103,7 +100,4 @@ We should expose version on stream metadata store interface so that processors w
 This will allow us to be resilient to multiple processors attempting to update the same metadata record concurrently.
 So if we run into a situation where two controller instances are processing same event concurrently, one of them will succeed in its attempt to update the metadata while the other will fail with a retryable WriteConflict exception. 
 
-### Open Question
-Should we maintain zookeeper based metadata store code or remove it entirely? 
-Also, with KVS, there is an opportunity to optimize on number of store calls during updates by doing batch updates of multiple keys (for example, segment index and table in a single call). 
 
