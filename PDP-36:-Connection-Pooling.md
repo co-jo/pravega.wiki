@@ -17,14 +17,19 @@ The requirement can be broken down into the following
 
 
 ## API Changes:
-No changes to the API are expected.
+No changes to the API due to connection pooling. 
+By default connection pooling is enabled for writers too. Connection pooling for writers can be disabled by using the following option inside the `EventWriterConfig`
+```
+EventWriterConfig writerConfig = EventWriterConfig.builder().enableConnectionPooling(false).build();
+```
 
 ## Design:
 ### Connection pool for Netty channels:
 Netty channel (`io.netty.channel.Channel`) provides a way to interact with a network socket or a component which is capable of I/O operations such as read, write, connect and bind. As a part of connection pooling we need to ensure that 
 
-The number of channels/connections between a particular client process and a given segment store is configurable. 
-  2. Given a pool of connections we should have the ability to match 1:1 the reply that a request generated. This implies that the response `WireCommands.SegmentRead` received for a  `WireCommands.ReadSegment` request  sent by a Segment Reader should be sent to the same reader. Similarly, in the case of `Append` request sent by a Segment writer the response `WireCommands.DataAppended` should be sent to the same segment writer. Since writers batch multiple `Append`s into an `WireCommands.AppendBlock` we should ensure that connections from different Segment writers are shared based on the load.
+1. The number of channels/connections between a particular client process and a given segment store is configurable. 
+
+2. Given a pool of connections we should have the ability to match 1:1 the reply that a request generated. This implies that the response `WireCommands.SegmentRead` received for a  `WireCommands.ReadSegment` request  sent by a Segment Reader should be sent to the same reader. Similarly, in the case of `Append` request sent by a Segment writer the response `WireCommands.DataAppended` should be sent to the same segment writer. Since writers batch multiple `Append`s into an `WireCommands.AppendBlock` we should ensure that connections from different Segment writers are shared based on the load.
 
 3. Close of Segment Writer or Segment Reader does not imply that the underlying connection should be closed.
 
@@ -88,8 +93,9 @@ To manage the multiple underlying connections Netty4 already has multiple `io.ne
 
 These options are not flexible for Pravega's requirements. Also, `ChannelPool` has been removed from Netty 5.(`https://github.com/netty/netty/pull/8681`).
 
-References:
+## References:
 Pull requests to implement connection pooling 
 https://github.com/pravega/pravega/pull/3952 & https://github.com/pravega/pravega/pull/3622
+
 Pull request to ensure connection pooling is configurable.
 https://github.com/pravega/pravega/pull/3952
