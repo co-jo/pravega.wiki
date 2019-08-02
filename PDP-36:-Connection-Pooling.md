@@ -32,15 +32,6 @@ Every Segment Writer or Segment Reader connects to the underlying `io.netty.chan
 
 The `requestId` which is of type `long` composed of a `flowId` (int) and a `requestSequenceNumber` (int). The `flowId` is used to represent the communication between Segment clients and the SegmentStore which uses an underlying connection pool. This `flowId` is unique per connection pool and a `Flow` is always tied to a specific network connection. The `requestSequenceNumber` is used to represent the requestSequence for a given `Flow`.
 
-To manage the multiple underlying connections Netty4 already has multiple `io.netty.channel.pool.ChannelPool` implementations.
-
-1. `io.netty.channel.pool.SimpleChannelPool` : This creates a new connection if there is no channel in the pool. There is no limit  on the number of connections that can be created.
-2. `io.netty.channel.pool.FixedChannelPool` : This is an implementation of `ChannelPool` which enforces a maximum limit on  the number of connections that can be created.
- These options are not useful, however, and also `ChannelPool` has been removed from Netty 5.(`https://github.com/netty/netty/pull/8681`).
-
-The pooling mechanism for Pravega will be implemented internally, since it would also need to be flexible to accommodate other heuristics like if an appending connection is sufficiently busy then we do not share with other Segment writers/readers. (This is valid if the connection pool per SSS > 1)
-
-Also, since we cannot close the underlying connection when a given `SegmentWriter` closes a  `ReferenceCountedResource` in commons which keeps track of the resources and closes the resource when all the users of this resource have invoked close needs to be implemented. This will be used to close `io.netty.channel.Channel` (s) , the count  of Channels is a configurable value which can be >=1.
 
 ### WireCommand Changes to enable connection pooling during Segment Reads:
 
@@ -60,7 +51,7 @@ All the above commands already have the `requestId` field.  The `requestId` fiel
 
 Note: The current code uses segment offset as requestId and this would be changed as part of  connection pooling implementation. Also, WireCommands.SegmentIsSealed needs to be modified to have a new field offset to track the offset at which SegmentSealed was observed.
 
-## WireCommand Changes to enable connection pooling during Append path:
+### WireCommand Changes to enable connection pooling during Append path:
 The current behavior for the Append path is as follows:
 
 During the append, the writer-id and the event number are passed to the  Wirecommand `Append`. The  `io.pravega.client.netty.impl.AppendBatchSizeTrackerImpl` decides if the individual `Append` should be directly sent to the segment store or multiple `Append`s should be batched together in a `AppendBlock  and sent to the SegmentStore.  The current implementation of the CommandEncoder` already handles multiple appends from different writers, i.e., in case there is an append operation happening for a given segment and on the  same connection we have an append operation to a different segment, then it closes the `AppendBloc`k for the previous segment  and starts a new `AppendBlock` for appends to the next Segment
@@ -88,3 +79,17 @@ The `io.pravega.client.netty.impl.RawClient` already handles multiple types of W
 
 The same `requestId` based mechanism, with increasing `requestSequenceNumbers` can be used to invoke the `ResponseProcessor` of the RawClient since the RawClient also uses a `requestId` to track pending requests.
 
+
+## Discarded Approaches
+To manage the multiple underlying connections Netty4 already has multiple `io.netty.channel.pool.ChannelPool` implementations.
+
+1. `io.netty.channel.pool.SimpleChannelPool` : This creates a new connection if there is no channel in the pool. There is no limit  on the number of connections that can be created.
+2. `io.netty.channel.pool.FixedChannelPool` : This is an implementation of `ChannelPool` which enforces a maximum limit on  the number of connections that can be created.
+
+These options are not flexible for Pravega's requirements. Also, `ChannelPool` has been removed from Netty 5.(`https://github.com/netty/netty/pull/8681`).
+
+References:
+Pull requests to implement connection pooling 
+https://github.com/pravega/pravega/pull/3952 & https://github.com/pravega/pravega/pull/3622
+Pull request to ensure connection pooling is configurable.
+https://github.com/pravega/pravega/pull/3952
