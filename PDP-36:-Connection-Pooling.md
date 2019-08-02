@@ -75,3 +75,14 @@ To satisfy the requirements during the Append path the idea here is to ensure ev
 
 The same `requestId` will be used by the segment store when it responds to the append request using `WireCommands.DataAppended`. The same `requestId` will be used when the SSS responds with other commands like `WireCommands.SegmentIsSealed`, `WireCommands.NoSuchSegment`, `WireCommands.WrongHost`,  `WireCommands.AppendSetup` and `WireCommands.AuthTokenCheckFailed`. This `requestId` will be used to invoke the `ReplyProcessor` of the correct Segment writer.
 
+## WireCommand changes to enable connection pooling for the RevisionedStreamClient:
+The current `RevisionedStreamClient` creates 3 connections
+
+1. A connection using Raw client.
+2. A segment read connection.
+3. A segment write connection.
+
+The `io.pravega.client.netty.impl.RawClient` already handles multiple types of WireCommands based on a request id.  The following commands `WireCommands.GetSegmentAttribute`, `WireCommands.GetStreamSegmentInfo`, `WireCommands.ConditionalAppend`, `WireCommands.UpdateSegmentAttribute`, `WireCommands.TruncateSegment` and `WireCommands.SealSegment` are sent using the RawClient. At present RawClient is created for a specific segment and a separate connection is created for the same.
+
+The same `requestId` based mechanism, with increasing `requestSequenceNumbers` can be used to invoke the `ResponseProcessor` of the RawClient since the RawClient also uses a `requestId` to track pending requests.
+
