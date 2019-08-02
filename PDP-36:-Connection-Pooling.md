@@ -58,5 +58,20 @@ All the above commands already have the `requestId` field.  The `requestId` fiel
 
 Note: The current code uses segment offset as requestId and this would be changed as part of  connection pooling implementation. Also, WireCommands.SegmentIsSealed needs to be modified to have a new field offset to track the offset at which SegmentSealed was observed.
 
+## WireCommand Changes to enable connection pooling during Append path:
+The current behavior for the Append path is as follows:
 
+During the append, the writer-id and the event number are passed to the  Wirecommand `Append`. The  `io.pravega.client.netty.impl.AppendBatchSizeTrackerImpl` decides if the individual `Append` should be directly sent to the segment store or multiple `Append`s should be batched together in a `AppendBlock  and sent to the SegmentStore.  The current implementation of the CommandEncoder` already handles multiple appends from different writers, i.e., in case there is an append operation happening for a given segment and on the  same connection we have an append operation to a different segment, then it closes the `AppendBloc`k for the previous segment  and starts a new `AppendBlock` for appends to the next Segment
+
+With connection pooling for Append path the following  aspects need to be taken care of:
+
+1. Multiple Appends to multiple segments  on the same connection would lead to `AppendBlock` for one segment being closed and newer `AppendBlock` being created the next writer. This would lead to pre-mature ending of AppendBlocks. The implementation needs to implement heuristics to choose a connection in the pool which is least busy. 
+
+2. In the current implementation the event number is an increasing sequence. The  same event number is used as `requestId` when the segment store responds to Appends with `WireCommands.SegmentIsSealed`, `WireCommands.NoSuchSegment`.
+
+3. In the case the client application creates multiple writers, all writing to the same stream, we need a way to ensure the  `WireCommands.SegmentIsSealed` and `WireCommands.NoSuchSegment` invoke the `ReplyProcessor` of  the correct segment writers.
+
+To satisfy the requirements during the Append path the idea here is to ensure every segment writer uses a unique `requestId`. This implies `WireCommands.AppendBlock`, `WireCommands.AppendBlockEnd` and `WireCommands.DataAppended` needs to be modified to have a `requestId`.
+
+The same `requestId` will be used by the segment store when it responds to the append request using `WireCommands.DataAppended`. The same `requestId` will be used when the SSS responds with other commands like `WireCommands.SegmentIsSealed`, `WireCommands.NoSuchSegment`, `WireCommands.WrongHost`,  `WireCommands.AppendSetup` and `WireCommands.AuthTokenCheckFailed`. This `requestId` will be used to invoke the `ReplyProcessor` of the correct Segment writer.
 
