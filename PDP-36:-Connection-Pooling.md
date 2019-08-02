@@ -38,5 +38,25 @@ To manage the multiple underlying connections Netty4 already has multiple `io.ne
 
 The pooling mechanism for Pravega will be implemented internally, since it would also need to be flexible to accommodate other heuristics like if an appending connection is sufficiently busy then we do not share with other Segment writers/readers. (This is valid if the connection pool per SSS > 1)
 
-Also, since we cannot close the underlying connection when a given `SegmentWriter` closes a  `ReferenceCountedResource` in commons which keeps track of the resources and closes the resource when all the users of this resource have invoked close needs to be implemented. This will be used to close `io.netty.channel.Channel` (s) , the count  of Channels is a configurable value which can be >=.
+Also, since we cannot close the underlying connection when a given `SegmentWriter` closes a  `ReferenceCountedResource` in commons which keeps track of the resources and closes the resource when all the users of this resource have invoked close needs to be implemented. This will be used to close `io.netty.channel.Channel` (s) , the count  of Channels is a configurable value which can be >=1.
+
+### WireCommand Changes to enable connection pooling during Segment Reads:
+
+There can be multiple `WireCommandType#SEGMENT_READ` sent on the same connection/channel by the segment store. This implies that we need to ensure that the client invokes  the correct `io.pravega.shared.protocol.netty.ReplyProcessor`. The lookup of the right reply processor can be based on 
+
+1. The  segment being read from and the offset at which the segment is being read from. i.e. `io.pravega.shared.protocol.netty.WireCommands.SegmentRead#segment`  and the `io.pravega.shared.protocol.netty.WireCommands.SegmentRead#offset`
+2. `requestId` can be added to the existing `WireCommands.ReadSegment` which would correspond to a particular Segment Reader. `WireCommands.SegmentRead` which is  responded by the Segmentstore when there is data would also include a new  `requestId`.
+
+Option (2) is the preferred solution, since it enables a correct multiplexing of the channel. This would also imply that all other  responses returned SegmentStore would use the `requestId` passed by during the  `WireCommands.ReadSegment` command.  The responses to `WireCommands.ReadSegment` can be 
+
+* `WireCommands.WrongHost`
+* `WireCommands.SegmentIsTruncated`
+* `WireCommands.SegmentIsSealed`
+* `WireCommands.AuthTokenCheckFailed`
+
+All the above commands already have the `requestId` field.  The `requestId` field now will be populated with the requestId passed as part of WireCommands.ReadSegment.
+
+Note: The current code uses segment offset as requestId and this would be changed as part of  connection pooling implementation. Also, WireCommands.SegmentIsSealed needs to be modified to have a new field offset to track the offset at which SegmentSealed was observed.
+
+
 
