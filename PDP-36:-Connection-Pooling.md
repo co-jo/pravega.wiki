@@ -28,7 +28,9 @@ The number of channels/connections between a particular client process and a giv
 
 3. Close of Segment Writer or Segment Reader does not imply that the underlying connection should be closed.
 
-Every Segment Writer or Segment Reader connects to the underlying `io.netty.channel.Channel` using `io.pravega.client.netty.impl.ClientConnection` which is obtained by passing the URI of the segment store and the registering its `io.pravega.shared.protocol.netty.ReplyProcessor` . The ability to match 1:1 replies that a request generated can be implemented by using a request id field which is returned by the segment store with every reply. Based on the `requestId` field, the client invokes the correct `ReplyProcessor` of the client (Segment Writer/Reader) sharing the same underlying connection. The `requestId` is present in most of the `WireCommands` .
+Every Segment Writer or Segment Reader connects to the underlying `io.netty.channel.Channel` using `io.pravega.client.netty.impl.ClientConnection` which is obtained by passing the URI of the segment store and the registering its `io.pravega.shared.protocol.netty.ReplyProcessor` . The ability to match 1:1 replies that a request generated can be implemented by using a request id field which is returned by the segment store with every reply. Based on the `requestId` field, the client invokes the correct `ReplyProcessor` of the client (Segment Writer/Reader) sharing the same underlying connection. The `requestId` is present in most of the `WireCommands`.
+
+The `requestId` which is of type `long` composed of a `flowId` (int) and a `requestSequenceNumber` (int). The `flowId` is used to represent the communication between Segment clients and the SegmentStore which uses an underlying connection pool. This `flowId` is unique per connection pool and a `Flow` is always tied to a specific network connection. The `requestSequenceNumber` is used to represent the requestSequence for a given `Flow`.
 
 To manage the multiple underlying connections Netty4 already has multiple `io.netty.channel.pool.ChannelPool` implementations.
 
