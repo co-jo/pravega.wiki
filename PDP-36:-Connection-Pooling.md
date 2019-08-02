@@ -16,3 +16,5 @@ The requirement can be broken down into the following
 * Connection pool for Netty channels (`io.netty.channel.Channel`)  and enable the ability to match 1:1 replies that a request generated.
 
 
+## API Changes:
+No changes to the API are expected.
