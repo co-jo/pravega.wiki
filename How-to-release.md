@@ -67,13 +67,19 @@ The files resulting from the build will be under `build/distributions`. For each
 ```
 #!/bin/bash
 
-or file in ./*.tgz ; do md5 $file > $file.md5 ; done
+for file in ./*.tgz ; do md5 $file > $file.md5 ; done
 for file in ./*.tgz ; do shasum -a 1 $file > $file.sha1 ; done
 for file in ./*.tgz ; do shasum -a 256 $file > $file.sha256 ; done
+for file in ./*.tgz ; do gpg --armor --output $file.asc --detach-sig $file ; done
 for file in ./*.zip ; do md5 $file > $file.md5 ; done
 for file in ./*.zip ; do shasum -a 1 $file > $file.sha1 ; done
 for file in ./*.zip ; do shasum -a 256 $file > $file.sha256 ; done
+for file in ./*.zip ; do gpg --armor --output $file.asc --detach-sig $file ; done
 ```
+
+This script assumes the presence of a GPG key to sign the artifacts. Make sure to generate a key in the case you don't have one and to upload it to your GitHub profile. Here is a pointer on how to do it:
+
+https://help.github.com/en/articles/generating-a-new-gpg-key
 
 *Note*: In the future, we might want to automate the generation of checksums via gradle.
 
