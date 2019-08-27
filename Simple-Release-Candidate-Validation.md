@@ -12,6 +12,8 @@ The basic points you should pay attention to and exercise are the following:
 2. Download the artifacts including the digests (e.g., md5, sha1). Verify that the digests match the corresponding artifact.
 3. From the main `pravega` bundle, run Pravega standalone and make sure you observe no error. Consider running samples to validate behavior.
 
+You may want to try with different versions of Java (e.g., JDK 8 and 11) by setting the Java home accordingly.
+
 # Staging artifacts on Sonatype
 
 These are the artifacts that will be pushed to Maven Central once the release candidate is accepted. With the candidate information, we publish the URL for the staging artifacts, e.g.:
