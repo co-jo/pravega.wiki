@@ -20,7 +20,7 @@ These are the artifacts that will be pushed to Maven Central once the release ca
 
 https://oss.sonatype.org/content/repositories/iopravega-1035
 
-Note that this URL may no longer work once we complete that release, so don't be surprised if you get an error.
+Note that this URL may no longer work once we complete the corresponding release, so don't be surprised if you get an error. The correct URL to use is shared with the release candidate information, which we typically make available on our public slack (pravega-io.slack.com).
 
 The main validation to perform here is that an application wanting to use the artifacts will be able to resolve the dependencies correctly. To test it, one simple way is to use a simple Maven `pom.xml` file such as:
 
