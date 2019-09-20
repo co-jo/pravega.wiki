@@ -1,3 +1,3 @@
-This document is intended for referencing testing artifacts such as those used for verifying some of the [pull requests](https://github.com/pravega/pravega/pulls) or for reproducing some of the [issues](https://github.com/pravega/pravega/issues). 
+This document is intended for referencing testing artifacts, such as those used for verifying some of the [pull requests](https://github.com/pravega/pravega/pulls) or for reproducing some of the [issues](https://github.com/pravega/pravega/issues). 
 
 * [Testing PR 4163: Divergent TLS Config for Controller and Segment Store](https://github.com/pravega/pravega/wiki/Testing-PR-4163:-Divergent-TLS-Config-for-Controller-and-Segment-Store)
