@@ -1,10 +1,18 @@
 # Verifying the changes made for Pravega PR 4163
 
+  * [Building the Docker Image](#building-the-docker-image)
+  * [Deploying a Cluster with Controller TLS Off and Segment Store TLS On](#deploying-a-cluster-with-controller-tls-off-and-segment-store-tls-on)
+    + [Docker Compose Cluster](#docker-compose-cluster)
+    + [Kubernetes Cluster](#kubernetes-cluster)
+  * [Client Writer and Reader Application for Verifying Writes and Reads](#client-writer-and-reader-application-for-verifying-writes-and-reads)
+
 ## Building the Docker Image
 
 Build image using `./gradlew docker` command. Note the generated image version by inspecting the output of command `docker images`. 
 
-## Deploying a Docker Compose Cluster with Controller TLS Off and Segment Store TLS On
+## Deploying a Cluster with Controller TLS Off and Segment Store TLS On
+
+### Docker Compose Cluster
 
 1. Prepare a YAML manifest file, like the one shown below. Use the appropriate Pravega and Bookeeper image version (`0.6.0-2353...`). 
 
@@ -172,7 +180,7 @@ services:
    ```
    {"scopes":[{"scopeName":"_system"}]}
    ```
-## Deploying a Pravega Kubernetes Cluster with Controller TLS Off and Segment Store TLS On
+### Kubernetes Cluster
 
 The Pravega operator manifest looked like this: 
 
