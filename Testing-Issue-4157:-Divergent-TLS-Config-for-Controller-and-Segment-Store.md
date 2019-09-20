@@ -264,6 +264,93 @@ spec:
         pravega.client.auth.method: "Basic"
 ```
 
+## Client Writer and Reader Application for Verifying Writes and Reads
+
+```java
+import io.pravega.client.ClientConfig;
+import io.pravega.client.ClientFactory;
+import io.pravega.client.admin.ReaderGroupManager;
+import io.pravega.client.admin.StreamManager;
+import io.pravega.client.stream.*;
+import io.pravega.client.stream.impl.DefaultCredentials;
+import io.pravega.client.stream.impl.JavaSerializer;
+import lombok.Cleanup;
+
+import java.net.URI;
+import java.util.UUID;
+import java.util.concurrent.ExecutionException;
+
+public class MixedModeWriterAndReaderExample {
+    public static void main(String... args) throws ExecutionException, InterruptedException {
+        String scope = "org.example.auth";
+        String streamName = "stream";
+        int numSegments = 10;
+
+        ClientConfig clientConfig = ClientConfig.builder()
+                .credentials(new DefaultCredentials("1111_aaaa", "admin"))                
+                 // Note the non-secure scheme
+                .controllerURI(URI.create("tcp://<controller-IP>:9090"))
+                 // We still need these for communication with Segment Store
+                .trustStore("/path/to/segmentstoreca/ca.crt")
+                .validateHostName(false)
+                 // Tells the client to talk to segment store over TLS even if the controller URL 
+                 // has an insecure scheme.
+                .enableTlsToSegmentStore(true)
+                .build();
+        System.out.println("Done creating client config");
+
+        @Cleanup
+        StreamManager streamManager = StreamManager.create(clientConfig);
+        System.out.println("Created a stream manager");
+
+        streamManager.createScope(scope);
+        System.out.println("Created a scope: " + scope);
+
+        streamManager.createStream(scope, streamName, StreamConfiguration.builder()
+                .scalingPolicy(ScalingPolicy.fixed(numSegments))
+                .build());
+        System.out.println("Created stream: " + streamName);
+
+        @Cleanup
+        ClientFactory clientFactory = ClientFactory.withScope(scope, clientConfig);
+
+        @Cleanup
+        EventStreamWriter<String> writer = clientFactory.createEventWriter(streamName,
+                new JavaSerializer<String>(),
+                EventWriterConfig.builder().build());
+        System.out.println("Got a writer");
+
+        writer.writeEvent("Hello-1").get();
+        writer.writeEvent("Hello-2").get();
+        System.out.println("Wrote data to the stream");
+
+        // Now, read the events from the stream.
+
+        String readerGroup = UUID.randomUUID().toString().replace("-", "");
+        ReaderGroupConfig readerGroupConfig = ReaderGroupConfig.builder()
+                .stream(Stream.of(scope, streamName))
+                .disableAutomaticCheckpoints()
+                .build();
+
+        @Cleanup
+        ReaderGroupManager readerGroupManager = ReaderGroupManager.withScope(scope, clientConfig);
+        readerGroupManager.createReaderGroup(readerGroup, readerGroupConfig);
+
+        @Cleanup
+        EventStreamReader<String> reader = clientFactory.createReader(
+                "readerId", readerGroup,
+                new JavaSerializer<String>(), ReaderConfig.builder().build());
+
+        // Keeping the read timeout large so that there is ample time for reading the event even in
+        // case of abnormal delays in test environments.
+        String readEvent1 = reader.readNextEvent(1000).getEvent();
+        System.out.println(String.format("Done reading event [%s]", readEvent1));
+
+        String readEvent2 = reader.readNextEvent(1000).getEvent();
+        System.out.println(String.format("Done reading event [%s]", readEvent2));
+    }
+}
+```
 
   
 
