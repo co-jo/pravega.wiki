@@ -13,7 +13,7 @@ The Self Tester can be used for the following purposes:
 - Testing the correctness of the Segment Store (ordering, transactions, etc.)
 - Benchmarking the performance of the Segment Store Table API.
 
-All operations invoked are categorized by type (i.e., Append, Seal, Read, etc.) and their latencies are output at the end of the test. Throughput is output as the test progresses. See [Interpreting Output](#Interpreting_output) for details.
+All operations invoked are categorized by type (i.e., Append, Seal, Read, etc.) and their latencies are output at the end of the test. Throughput is output as the test progresses. See [Interpreting Output](#interpreting-output) for details.
 
 # How to Run
 The Self Tester can be invoked in two ways:
