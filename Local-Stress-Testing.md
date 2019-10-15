@@ -98,10 +98,18 @@ Admin Arguments:
 It is important to know that performance benchmark results cannot be compared across different hardware. All results are specific to the local configuration and should best be used to compare the effects of changes in the code itself or to test specific scenarios.
 
 For example, running these arguments `-Dtarget=SegmentStore -Dbkc=1 -Dc=1 -Ds=1 -Dp=10 -Dpp=10 -Dws=100 -Do=1000000`, we get:
-- Progressive output every 1 second:
-    - `0:00:08.734 [Reporter]: 883031/1000000; Ops = 220974/238198; Data (P/T/C): 84.2/84.1/81.8 MB; TPut: 21.1/22.7 MB/s; TPools (Q/T/S): S = 4/1/80, T = 0/2/80, FJ = 0/0/0.`
-    - After running for 8.7 seconds (includes bootstrapping, etc.) we processed 883031 operations out of a target of 1000000, are currently executing 220974 **operations per second** (with an average of 238198 for the whole test so far), we have **sent** 84.2MB of data, **tail-read** 84.1MB of data and **catchup-read** 81.8MB of data. We have an **instant throughput** of 21.1MB/s  with a **cumulative average** of 22.7MB. The Segment Store Core Threadpool has 4 tasks queued, 1 active thread and 80 max. Threadpool stats are also shown for SelfTester (`T`) and ForkJoinPool (`FJ`).
-- Final output:
+Progressive output every 1 second:
+```
+0:00:08.734 [Reporter]: 883031/1000000; Ops = 220974/238198; Data (P/T/C): 84.2/84.1/81.8 MB; TPut: 21.1/22.7 MB/s; TPools (Q/T/S): S = 4/1/80, T = 0/2/80, FJ = 0/0/0.
+```
+Intepretation.
+- After running for 8.7 seconds (includes bootstrapping, etc.) we processed 883031 operations out of a target of 1000000.
+- We are currently executing 220974 **operations per second** (with an average of 238198 for the whole test so far)
+- We have **sent** 84.2MB of data, **tail-read** 84.1MB of data and **catchup-read** 81.8MB of data. 
+- We have an **instant throughput** of 21.1MB/s  with a **cumulative average** of 22.7MB. 
+- The Segment Store Core **Threadpool** has 4 tasks queued, 1 active thread and 80 max. Threadpool stats are also shown for SelfTester (`T`) and ForkJoinPool (`FJ`).
+
+Final output:
 ```
 Operation Summary
     Operation Type |   Count |  LAvg |   L50 |   L75 |   L90 |   L99 |  L999
@@ -110,5 +118,6 @@ Operation Summary
         End to End | 1000000 |    41 |    35 |    46 |    80 |   111 |   142
       Catchup Read | 1000000 |     0 |     0 |     0 |     0 |     0 |     0
 ```
-    - We had 4 types of operations: 1000000 Appends, 1 Seal, 1000000 E2E (Tail) reads and 1000000 catchup (historical) reads.
-    - Average latencies, as well as P50/75/90/99/999 latencies are output for each operation.
+Interpretation:
+- We had 4 types of operations: 1000000 Appends, 1 Seal, 1000000 E2E (Tail) reads and 1000000 catchup (historical) reads.
+- Average latencies, as well as P50/75/90/99/999 latencies are output for each operation.
