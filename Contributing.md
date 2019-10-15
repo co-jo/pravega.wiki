@@ -409,6 +409,8 @@ In some instances, providing a test case is really hard if not impossible, so it
 
 We also have a framework for system tests. Consider writing system tests to see how it runs in a real cluster.
 
+In addition, we have a tool that we can use for local stress testing and correctness testing (if you do not have access to a real cluster or want to debug locally). See [Local Stress Testing](https://github.com/pravega/pravega/wiki/Local-Stress-Testing)
+
 ## Test timeouts
 We don't want a broken test case with say a deadlock preventing a build from completing indefinitely. To avoid such situations, we typically add timeouts to test case. A fine-grained way of adding a `timeout` value is to set a parameter along with the `@Test` annotation like this:
 
