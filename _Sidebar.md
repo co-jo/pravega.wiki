@@ -1,5 +1,7 @@
 * [Contributing](https://github.com/pravega/pravega/wiki/Contributing)
 * [Guidelines for committers](https://github.com/pravega/pravega/wiki/Guidelines-for-committers)
+* [Testing](https://github.com/pravega/pravega/wiki/Testing)
+    * [Local Stress Testing](https://github.com/pravega/pravega/wiki/Testing)
 * [Pravega Design Documents (PDPs)](https://github.com/pravega/pravega/wiki/Pravega-Design-Proposals-(PDPs))
     * [PDP-19: Retention](https://github.com/pravega/pravega/wiki/PDP-19:-Pravega-retention)
     * [PDP-20: Txn timeouts](https://github.com/pravega/pravega/wiki/PDP-20:-Txn-timeouts)
@@ -19,4 +21,3 @@
     * [PDP-34: CRWD Tier 2](https://github.com/pravega/pravega/wiki/PDP-34:-CRWD-Tier-2)
     * [PDP 35: Move controller metadata to KVS](https://github.com/pravega/pravega/wiki/PDP-35:-Move-controller-metadata-to-KVS)
     * [PDP 36: Connection pooling](https://github.com/pravega/pravega/wiki/PDP-36:-Connection-Pooling)
- * [Testing](https://github.com/pravega/pravega/wiki/Testing)
