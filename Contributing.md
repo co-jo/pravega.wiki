@@ -409,7 +409,7 @@ In some instances, providing a test case is really hard if not impossible, so it
 
 We also have a framework for system tests. Consider writing system tests to see how it runs in a real cluster.
 
-In addition, we have a tool that we can use for local stress testing and correctness testing (if you do not have access to a real cluster or want to debug locally). See [Local Stress Testing](https://github.com/pravega/pravega/wiki/Local-Stress-Testing)
+In addition, we have a tool that we can use for local stress testing and correctness testing (if you do not have access to a real cluster or want to debug locally). See [Local Stress Testing](https://github.com/pravega/pravega/wiki/Local-Stress-Testing).
 
 ## Test timeouts
 We don't want a broken test case with say a deadlock preventing a build from completing indefinitely. To avoid such situations, we typically add timeouts to test case. A fine-grained way of adding a `timeout` value is to set a parameter along with the `@Test` annotation like this:
@@ -438,7 +438,7 @@ Our code makes extensive use of:
 
 These libraries should be used whenever possible rather than adding more dependencies. Additionally feel free to make use of annotations in [JSR-305](https://mvnrepository.com/artifact/com.google.code.findbugs/jsr305). However additional dependencies need to be weighed carefully. If possible create a reusable class and place it in Common rather than adding an additional external dependency.
 
-If an additional dependency is needed it should be scoped using a gradle target as narrowly as possible, so that other code does not accidently depend on it.
+If an additional dependency is needed it should be scoped using a gradle target as narrowly as possible, so that other code does not accidentally depend on it.
 
 <a name="todos"/>
 
