@@ -19,5 +19,6 @@
     * [PDP-32: Controller Metadata Scalability](https://github.com/pravega/pravega/wiki/PDP-32:-Improve-scalability-of-Controller-Metadata)
     * [PDP-33: Watermarking](https://github.com/pravega/pravega/wiki/PDP-33:-Watermarking)
     * [PDP-34: CRWD Tier 2](https://github.com/pravega/pravega/wiki/PDP-34:-CRWD-Tier-2)
-    * [PDP 35: Move controller metadata to KVS](https://github.com/pravega/pravega/wiki/PDP-35:-Move-controller-metadata-to-KVS)
-    * [PDP 36: Connection pooling](https://github.com/pravega/pravega/wiki/PDP-36:-Connection-Pooling)
+    * [PDP-35: Move controller metadata to KVS](https://github.com/pravega/pravega/wiki/PDP-35:-Move-controller-metadata-to-KVS)
+    * [PDP-36: Connection pooling](https://github.com/pravega/pravega/wiki/PDP-36:-Connection-Pooling)
+    * [PDP-37: Server-side compression](https://github.com/pravega/pravega/wiki/PDP-37:-Server-side-compression)
