@@ -190,4 +190,4 @@ There is nothing special that we do for historical processing. We can have data 
 
 ## Multiple Language Support:
 
-With multiple language binding support coming to pravega clients, it will mean supporting PravegaSerializers wrappers in each of those languages. We use a simple encoding and leave the actual event serialization on underlying serializer for SchemaType. So we should be able to support popular
+With multiple language binding support coming to pravega clients, it will mean supporting PravegaSerializers wrappers in each of those languages. We use a simple encoding and leave the actual event serialization on underlying serializer for SchemaType. So as long as we have say either serializer available in RUST or the higher layer language binding, we can support schema registry. 
