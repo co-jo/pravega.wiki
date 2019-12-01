@@ -178,7 +178,7 @@ Writers using schema would serialize events using Pravega's supplied Serializers
 We will use following structure for encoding schema id with each serialized event. It will take up 5 additional bytes per event.
 
 ```
-|       1 byte        |     4 byte     | <serialized event's length>  |
+|       1 byte        |     2 byte     | <serialized event's length>  |
 |    Encoding format  | Schema Version |       Serialized Data        |
 ```
 
