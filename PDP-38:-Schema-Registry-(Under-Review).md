@@ -56,34 +56,41 @@ Schema Registry can be a separate microservice or it can be hosted within Praveg
 
 The writers and readers will continue to write and read raw bytes into pravega segments. Schema registry will outside of data path and writers and readers can communicate with it whenever they encounter a change in the schema.
 
-![](https://github.com/shiveshr/pravega-1/blob/image/documentation/src/docs/img/schema%20registry.png)
+![](https://github.com/shiveshr/pravega-1/blob/image/documentation/src/docs/img/architecture.png)
 
 ## APIs:
 
 Following are the logical APIs exposed by the schema registry. It will be exposed over both GRPC and REST APIs.
 ```
-Schema Registry APIs{
-    void addStream(String scope, String stream,  CompatibilityScheme compatibility, SchemaType type)
-    VersionInfo updateSchema(String scope, String stream, SchemaInfo schema);
-    VersionInfo updateSchema(String scope, String stream, SchemaInfo schema, VersionInfo previousVersion);
-    SchemaInfo getSchema(String scope, String stream, VersionInfo version);
-    SchemaInfo getLatestSchema(String scope, String stream);
-    List<SchemaInfo> getAllSchemas(String scope, String stream);
-}
-```
+    interface SchemaRegistry {
+        void addStream(String scope, String stream, Compatibility compatibility, SchemaType type);
 
-```
-SchemaInfo {
-    SchemaType type;
-    // Actual schema definition in the domain specific language of the serialization system.
-    // There will be no fixed format for defining schema as each system can have its own IDL.
-    byte[] schemaData;
-}
-```
-```
-VersionInfo {
-    int version;
-}
+        VersionInfo updateSchema(String scope, String stream, SchemaInfo schema, VersionInfo previousVersion);
+
+        SchemaInfo getSchema(String scope, String stream, VersionInfo version);
+
+        SchemaInfo getLatestSchema(String scope, String stream);
+
+        VersionInfo getSchemaVersion(String scope, String stream, byte[] fingerprint);
+
+        boolean checkCompatibility(String scope, String stream, VersionInfo writeVersion, VersionInfo readVersion);
+
+        List<SchemaWithVersion> getAllSchemas(String scope, String stream);
+
+        class SchemaWithVersion {
+            SchemaInfo schema;
+            VersionInfo version;
+        }
+
+        class VersionInfo {
+            int version;
+        }
+
+        class SchemaInfo {
+            SchemaType schemaType;
+            byte[] schemaData;
+        }
+    }
 ```
 ```
 enum SchemaType {
@@ -145,35 +152,31 @@ Compatibility checks are per stream, so schemas versions are scoped within a str
 This above set of compatibility strategies is identical to Kafka and Pulsar's Schema Registries.
 
 As Schema Registry receives the schema from a pravega client, it locates the Compatibility checker corresponding to the schema type and the registered compatibility level for the stream. It then applies the Compatibility checker on the new schema against existing schemas with selected strategy.
+![](https://github.com/shiveshr/pravega-1/blob/image/documentation/src/docs/img/compatibility.png)
 
-To start with, we will only support Compatibility checker for Avro. Going forward we will have compatibility checkers for popular schema formats like protobuf, thrift etc.
+To start with, we will only support Compatibility checker for Avro and Json. Going forward we will look to include compatibility checkers for popular schema formats like protobuf, thrift etc.
 
 There are two reasons for starting with Avro. a) Avro is one of the most popular serialization formats. b) Avro has libraries to validate schemas for compatibility with support for multiple strategies namely &quot;CanRead&quot;, &quot;CanBeRead&quot; and &quot;MutualRead&quot;. These can be mapped to backward, forward and full strategies as listed above.
 
 ## Pravega Clients – Writers and Readers
 
-Pravega Writers and readers can be instantiated using a Schema using new create APIs which will take Typed Schema definition. For popular serialization systems, Pravega will provide in house serializers. This serializer would abstract away any interaction with the schema registry.
+From application's perspective, there is no change in APIs used for writers and readers for instantiation, writes and reads. Respective create methods on ClientFactory for writers and readers will continue to be used to create pravega clients. However, a new abstract implementation of Serializer interface called PravegaSerializer will be provided which should be used if applications want to make use of Schema Registry. This implementation hides away the complexity of communicating with schema registry. Its implementations will support popular serialization systems and also custom serializers that application may want to use.
 
-Pravega clients automatically contact schema registry with the supplied schema and schema registry with either register the initial schema or evolve the schema if it does not exist.
+During writer/reader instantiation, PravegaSerializers will automatically contact schema registry with the supplied schema and schema registry with either register the initial schema or evolve the schema if it does not exist.
 
 If the supplied schema already exists in the registry, then the schema registry performs compatibility validation with the latest schema before accepting or rejecting the schema.
 
 Events written using a writer with schema will include schema version with serialized data. This will enable downstream readers to retrieve the schema and use it for deserialization.
 
-Two new sets of `create` APIs will be added to clientFactory for Pravega EventStreamWriters and EventStreamReaders. These apis will instantiate a client with the supplied schema and optionally supplied serializer for custom serialization. The Schema supplied will be one of Primitive schema type, a Complex schema type or a Custom schema type. This schema will be converted into binary format and sent to SchemaRegistry as a payload inside SchemaInfo. For custom schema type, the caller will also need to provide an implementation of Serializer the way they do with create APIs without schema.
+![](https://github.com/shiveshr/pravega-1/blob/image/documentation/src/docs/img/schema%20registry.png)
 
-```
-Schema<proto.MyEvent> schema = ProtobufSchema.of(proto.MyEvent.class);
-Schema<MyEvent> schema = AvroSchema.of(SchemaDefinition<MyEvent>.builder().withPojo(MyEvent.class).build();
-EventStreamWriter<T> writer = clientFactory.createWriterWithSchema(Schema<T> schema);
-EventStreamWriter<T> writer = clientFactory.createWriterWithSchema (Schema.Custom<T> schema, Serializer<T> serializer);
-EventStreamReader<T> reader = clientFactory.withSchema(Schema<T> schema);
-EventStreamReader<T> reader = clientFactory.withSchema(Schema.Custom<T> schema, Serializer<T> serializer);
-```
+## PravegaSerializers:
 
-## Serializers:
-
-Writers using schema would serialize events using Pravega's supplied Serializers for different schema types. As writers are created, the serializer would contact Schema Registry with the chosen schema and receive a version for the schema. Pravega serializer would embed this version number with every message. It will also maintain a cache of retrieved schemas with version ids. So writers will need to contact schema registry only once.
+The PravegaSerializer will be instantiated with Schema and schema registry Uri. The Schema supplied can be one of Primitive schema type, a known Complex schema type or a Custom schema type. This schema will be converted into bytes and sent to SchemaRegistry as a payload inside SchemaInfo. 
+If they are instantiated with PravegaSerializers then they will automatically communicate with Schema Registry, otherwise it will continue as it does today.
+ 
+During writer's creation, the clientFactory's createEventWriter method will also check with controller if schema is enforced and if enforced, then it will reject writers that do not supply an implementation of PravegaSerializers.
+Pravega serializer would embed this version number with every message. It will also maintain a cache of retrieved schemas with version ids. So writers will need to contact schema registry only once.
 
 We will use following structure for encoding schema id with each serialized event. It will take up 5 additional bytes per event.
 
@@ -184,10 +187,86 @@ We will use following structure for encoding schema id with each serialized even
 
 Consequently, as clients would deserialize the event using Pravega's Serializers, the serializer would first read the schema version and retrieve the schema from the Schema Registry and cache it. So readers will only call into Schema Registry everytime they encounter a new schema id.
 
+Following is a representational code of PravegaSerializer:
+```
+    abstract class PravegaSerializer<T> implements Serializer<T> {
+        SchemaData schema;
+        SchemaRegistryClient client;
+        boolean enforceCompatibilityForReaders;
+        Cache<byte[], VersionInfo> versionCache;
+        Cache<VersionInfo, SchemaData> schemaCache;
+
+        @Override
+        public ByteBuffer serialize(T obj) throws ExecutionException {
+            byte[] fingerprint = schema.getSchemaFingerprint();
+            VersionInfo schemaVersion = versionCache.get(fingerprint, () -> client.getSchemaVersion(fingerprint));
+            ByteBuffer byteBuffer;
+            if (isPrimitive()) {
+                byteBuffer.put(PROTOCOL);
+                byteBuffer.put(schemaVersion.toBytes());
+            }
+            serialize(obj, schema, byteBuffer);
+            return byteBuffer;
+        }
+
+        @Override
+        public T deserialize(ByteBuffer data) throws ExecutionException {
+            SchemaData schema = null;
+            if (isPrimitive()) {
+                byte[] bytes = new byte[Integer.BYTES];
+                data.get(bytes, 1, Integer.BYTES);
+                VersionInfo versionInfo = VersionInfo.fromBytes(bytes);
+                schema = schemaCache.get(versionInfo, () -> client.getSchema(versionInfo));
+            }
+            return deserialize(data, schema);
+        }
+
+        abstract void serialize(T var, SchemaData schema, ByteBuffer buffer);
+        abstract T deserialize(ByteBuffer var, SchemaData schema);
+        abstract boolean isPrimitive();
+    }
+```
+
+PravegaSerializers will hide the interaction with schema registry and cache the schema locally as well. For primitive schema types, the serializer will not embed the version information. For complex types the version will be read and written using above logic. And then appropriate derived class's implementation for serializing/deserializing the data will be invoked. 
+Pravega will provide implementation for popular serialization systems. For example, for Avro and Protobuf we will have implementation as PravegaAvroSerializer and PravegaProtobufSerializer respectively. Developers can also supply custom implementation of `Serializer`. 
+
+Example for Integer:
+```
+        PravegaPrimitiveSerializer<Integer> serializer = new PravegaPrimitiveSerializer<>();
+```
+
+Example for avro:
+```
+        PravegaAvroSerializer<MyEvent> serializer = new PravegaAvroSerializer<>(AvroSchema.of(MyEvent.class));
+```
+Example for protobuf:
+```
+        byte[] schemaAsByteArray = // get .proto schema for MyEvent 
+        SchemaData schemaData = new SchemaData(schemaAsByteArray);
+        PravegaProtobufSerializer<MyEvent> serializer = new PravegaProtobufSerializer<>(schemaData);
+```
+Example for custom serializer:
+```
+        byte[] schemaAsByteArray = // get schema as byte array
+        SchemaData schemaData = new SchemaData(schemaAsByteArray);
+        MyEventSerializer<MyEvent> serializer = new PravegaSerializer<>{ 
+             // custom implementation with serialization for MyEvent
+        };
+```
+
+Writer and reader instantiation:
+```
+        EventStreamWriter<MyEvent> writer = clientFactory.createEventWriter(requeststream, serializer,
+                EventWriterConfig.builder().build());
+        EventStreamReader<MyEvent> reader = clientFactory.createReader("reader",
+                readergroup,
+                serializer,
+                ReaderConfig.builder().build());
+```
 ## Historical Processing:
 
 There is nothing special that we do for historical processing. We can have data corresponding to multiple versions of schema in a stream. If schema compatibility is non transitive, then the schema of reader may be incompatible with different schema versions that it encounters. Schema registry exposes methods to retrieve specific schemas and also a method to retrieve entire history of a stream's schema. For example, with Avro, with the writer's schema from Schema Registry, the events could be deserialized into generic objects and applications can choose their business logic for how to process them.
 
 ## Multiple Language Support:
 
-With multiple language binding support coming to pravega clients, it will mean supporting PravegaSerializers wrappers in each of those languages. We use a simple encoding and leave the actual event serialization on underlying serializer for SchemaType. So as long as we have say either serializer available in RUST or the higher layer language binding, we can support schema registry. 
+With multiple language binding support coming to pravega clients, it will mean supporting PravegaSerializers wrappers in each of those languages. We use a simple encoding and leave the actual event serialization on underlying serializer for SchemaType. So as long as we have serializer either available in RUST or the higher layer language binding, we can support schema registry by building PravegaSerializer in the language of choice. 
