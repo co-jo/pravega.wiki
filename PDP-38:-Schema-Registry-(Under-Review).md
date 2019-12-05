@@ -181,7 +181,7 @@ Pravega serializer would embed this version number with every message. It will a
 We will use following structure for encoding schema id with each serialized event. It will take up 5 additional bytes per event.
 
 ```
-|       1 byte        |     2 byte     | <serialized event's length>  |
+|       1 byte        |     4 byte     | <serialized event's length>  |
 |    Encoding format  | Schema Version |       Serialized Data        |
 ```
 
@@ -256,7 +256,7 @@ Example for custom serializer:
 
 Writer and reader instantiation:
 ```
-        EventStreamWriter<MyEvent> writer = clientFactory.createEventWriter(requeststream, serializer,
+        EventStreamWriter<MyEvent> writer = clientFactory.createEventWriter(stream, serializer,
                 EventWriterConfig.builder().build());
         EventStreamReader<MyEvent> reader = clientFactory.createReader("reader",
                 readergroup,
