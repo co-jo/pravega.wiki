@@ -211,18 +211,18 @@ Following is a representational code of PravegaSerializer:
 
         @Override
         public T deserialize(ByteBuffer data) throws ExecutionException {
-            SchemaData schema = null;
+            SchemaData writerSchema = null;
             if (isPrimitive()) {
                 byte[] bytes = new byte[Integer.BYTES];
                 data.get(bytes, 1, Integer.BYTES);
                 VersionInfo versionInfo = VersionInfo.fromBytes(bytes);
-                schema = schemaCache.get(versionInfo, () -> client.getSchema(versionInfo));
+                writerSchema = schemaCache.get(versionInfo, () -> client.getSchema(versionInfo));
             }
-            return deserialize(data, schema);
+            return deserialize(data, writerSchema, schema);
         }
 
         abstract void serialize(T var, SchemaData schema, ByteBuffer buffer);
-        abstract T deserialize(ByteBuffer var, SchemaData schema);
+        abstract T deserialize(ByteBuffer var, SchemaData writerSchema, SchemaData readerSchema);
         abstract boolean isPrimitive();
     }
 ```
