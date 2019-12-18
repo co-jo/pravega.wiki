@@ -3,8 +3,8 @@
 - [Test #1: Verify security in Pravega standalone mode cluster](#test--1--verify-security-in-pravega-standalone-mode-cluster)
 - [Test #2: Verify security in distributed mode cluster using Docker Compose](#test--2--verify-security-in-distributed-mode-cluster-using-docker-compose)
 - [Client-side tasks for verifying TLS and Auth](#client-side-tasks-for-verifying-tls-and-auth)
-  * [Verify that REST API is Responding](#verify-that-rest-api-is-responding)
-  * [Verify that Event Writes and Reads work](#verify-that-event-writes-and-reads-work)
+  * [Verify that Controller REST API is responding](#verify-that-rest-api-is-responding)
+  * [Verify that event writes and reads work](#verify-that-event-writes-and-reads-work)
 
 Say, there is a new Pravega RC build and you want to quickly verify that security is working. This document lists some of the tests you should run. 
 
@@ -210,7 +210,7 @@ segmentstore:
 Note:
 * Make sure to replace `<host-ip>` with `localhost` when running these tests against Standalone mode cluster. If you are running it against a distributed mode cluster, replace it with the host's IP address.
 
-### Verify that REST API is Responding
+### Verify that REST API is responding
 
 1. Verify that the server is responding by invoking the Controller REST API. The endpoint `/v1/scopes` should list the `_system` scope. 
 
@@ -228,7 +228,7 @@ Note:
    ```
 *Now, we'll run a Pravega event writer and reader application to verify that the system is working properly.* 
 
-### Verify that Event Writes and Reads work
+### Verify that event writes and reads work
 
 1. Install the Pravega client and other libraries into the local Maven repository. 
 
