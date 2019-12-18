@@ -2,7 +2,7 @@ Say, there is a new Pravega RC build and you want to quickly verify that securit
 
 Note: We are assuming the branch/tag being tested is `v0.6.1-rc6`. Replace the appropriate version when you run tests against another branch. 
 
-## Test #1: Verify that TLS and auth work in Pravega standalone mode cluster running from source code
+## Test #1: Verify that Pravega standalone mode cluster running from source code works with TLS and Auth enabled
 
 1. Clone the repo.  `$ git clone -b v0.6.1-rc6 https://github.com/pravega/pravega.git`
 2. Change directory to pravega. `$ cd pravega`
