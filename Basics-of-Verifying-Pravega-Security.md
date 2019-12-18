@@ -35,15 +35,23 @@ Note: We are assuming the branch/tag being tested is `v0.6.1-rc6`. Replace the a
 
 ### Verify TLS and Auth
 
-6. Verify that the server is responding by invoking the Controller REST API. 
+1. Verify that the server is responding by invoking the Controller REST API. The endpoint `/v1/scopes` should list the `_system` scope. 
 
    ```
-   $ curl -v -u admin:1111_aaaa https://localhost:9091/v1/scopes
-
+   $ curl -v -k -u admin:1111_aaaa https://localhost:9091/v1/scopes
+   Expected response: 
+   ...
+   ...
+   < HTTP/1.1 200 OK
+   < Content-Type: application/json
+   < Content-Length: 36
+   <
+   * Connection #0 to host localhost left intact
+   {"scopes":[{"scopeName":"_system"}]}
    ```
-   
+   *Now, we'll run a Pravega event writer and reader application to verify that the system is working properly.* 
 
-7. We'll now run 
+2. N
 
 
 
