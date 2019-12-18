@@ -6,8 +6,6 @@ Note: We are assuming the branch/tag being tested is `v0.6.1-rc6`. Replace it wi
 
 The goal of this test is to verify TLS and auth in Pravega standalone mode cluster. In this example, we run Pravega from the source code, but you can also use the release distribution. 
 
-### Run the Server with TLS and Auth Enabled
-
 1. Clone the repo. `$ git clone -b v0.6.1-rc6 https://github.com/pravega/pravega.git`
 
 2. Change directory to pravega. `$ cd pravega`
@@ -31,22 +29,26 @@ The goal of this test is to verify TLS and auth in Pravega standalone mode clust
    ```
 4. Start the Standalone mode cluster. `./gradlew startStandalone`
 
-Now run 
+5. Now, run [client side tasks for verifying TLS and Auth](https://github.com/pravega/pravega/wiki/Basics-of-Verifying-Pravega-Security#client-side-tasks-for-verifying-tls-and-auth).
 
 ## Test #2: Verify security in distributed mode cluster using Docker Compose
 
-### Build pravega/pravega and pravega/bookkeeper Docker images locally from source code
+1. Build pravega/pravega and pravega/bookkeeper Docker images locally from source code. 
+   ```
+   $ git clone -b v0.6.1-rc6 https://github.com/pravega/pravega.git
+   
+   $ cd pravega
 
-1. Clone the repo. `$ git clone -b v0.6.1-rc6 https://github.com/pravega/pravega.git`
+   $ sudo ./gradlew docker
+   ```
 
-2. Change directory to pravega. `$ cd pravega`
+2. Ensure that the `pravega/pravega:latest` and `pravega/bookkeeper:latest` images point to the newly created images, by inspecting the images manually using: `$ sudo docker images`.
 
-3. Build the Docker images. `$ sudo ./gradlew docker`. 
+3. Prepare a Docker Compose application deployment file. 
 
-4. Ensure that the `pravega/pravega:latest` and `pravega/bookkeeper:latest` images point to the newly created images, by inspecting the images manually using: `$ sudo docker images`. 
+4. Launch a cluster using steps described [here](https://github.com/pravega/pravega/tree/master/docker/compose). 
 
-### Prepare a Docker Compose application deployment file. 
-
+5. Now, run [client side tasks for verifying TLS and Auth](https://github.com/pravega/pravega/wiki/Basics-of-Verifying-Pravega-Security#client-side-tasks-for-verifying-tls-and-auth).
 
 ## Client-side tasks for verifying TLS and Auth
 
