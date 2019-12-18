@@ -12,6 +12,8 @@ Note: We are assuming the branch/tag being tested is `v0.6.1-rc6`. Replace the a
 
 3. Install the Pravega client and other libraries into the local Maven repository. `./gradlew install`
 
+4. Note the Pravega client version. 
+
 ### Run the Server with TLS and Auth
 
 1. Enable and configure TLS and auth by modifying `/path/to/pravega/config/standalone-config.properties` file. 
@@ -51,11 +53,21 @@ Note: We are assuming the branch/tag being tested is `v0.6.1-rc6`. Replace the a
    ```
 *Now, we'll run a Pravega event writer and reader application to verify that the system is working properly.* 
 
-2. Clone the Pravega examples directory. We are using the branch `r0.6` here as the server is of a similar branch. Replace it with an appropriate version, depending on the version you are trying to verify. 
+2. Clone the Pravega samples repo. 
+   Note: We are using the branch `r0.6` here as the server is of a similar branch. Replace it with an appropriate version, depending on the version you are trying to verify. 
+
    ```
    $ git clone -b r0.6 https://github.com/pravega/pravega-samples.git
    ```
-3. 
+
+3. Change directory: `$ cd pravega-samples`
+
+
+
+4. Build Pravega samples. 
+   ```
+   $ ./gradlew clean installDist
+   ```
 
 
 
