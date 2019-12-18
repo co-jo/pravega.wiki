@@ -106,8 +106,15 @@ The goal of this test is to verify TLS and auth in Pravega standalone mode clust
    All done with reading! Exiting...
    ```
 
+Test #2: Verify security in distributed mode cluster using Docker Compose
 
+### Build pravega/pravega and pravega/bookkeeper Docker images locally from source code
 
+1. Clone the repo. `$ git clone -b v0.6.1-rc6 https://github.com/pravega/pravega.git`
+
+2. Change directory to pravega. `$ cd pravega`
+
+3. Build the Docker images. 
 
 
 
