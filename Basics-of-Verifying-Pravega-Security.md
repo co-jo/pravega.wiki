@@ -8,7 +8,8 @@
 
 Say, there is a new Pravega RC build and you want to quickly verify that security is working. This document lists some of the tests you should run. 
 
-Note: We are assuming the branch/tag being tested is `v0.6.1-rc6`. Replace it with the appropriate version when running the commands mentioned in these tests when you run them against another branch. 
+Note: 
+* We are assuming the branch/tag being tested is `v0.6.1-rc6`. Replace it with the appropriate version when running the commands mentioned in these tests when you run them against another branch. 
 
 ## Test #1: Verify security in Pravega standalone mode cluster 
 
@@ -52,8 +53,153 @@ The goal of this test is to verify TLS and auth in Pravega standalone mode clust
 
 2. Ensure that the `pravega/pravega:latest` and `pravega/bookkeeper:latest` images point to the newly created images, by inspecting the images manually using: `$ sudo docker images`.
 
-3. Prepare a Docker Compose application deployment file. 
+3. Create TLS material for Controller and Segment Store. See [this](https://github.com/pravega/pravega/blob/master/documentation/src/docs/security/securing-distributed-mode-cluster.md) document for how to go about it. 
 
+3. Prepare a Docker Compose application deployment file. In this manifest, we enable TLS and Auth for both Controller and Segment Store. 
+
+```yaml
+version: "3"
+services:
+zookeeper:
+  image: zookeeper:3.5.5
+  ports:
+    - "2181:2181"
+
+hdfs:
+  image: pravega/hdfs:2.7.7
+  ports:
+    - "2222:2222"
+    - "8020:8020"
+    - "50090:50090"
+    - "50010:50010"
+    - "50020:50020"
+    - "50075:50075"
+    - "50070:50070"
+  environment:
+    SSH_PORT: 2222
+    HDFS_HOST: ${HOST_IP}
+
+bookie1:
+  image: pravega/bookkeeper:latest
+  ports:
+    - "3181:3181"
+  restart: always
+  environment:
+    ZK_URL: zookeeper:2181
+    bookiePort: 3181
+  links:
+    - zookeeper
+
+bookie2:
+  image: pravega/bookkeeper:latest
+  ports:
+    - "3182:3182"
+  restart: always
+  environment:
+    ZK_URL: zookeeper:2181
+    bookiePort: 3182
+  links:
+    - zookeeper
+
+bookie3:
+  image: pravega/bookkeeper:latest
+  ports:
+    - "3183:3183"
+  restart: always
+  environment:
+    ZK_URL: zookeeper:2181
+    bookiePort: 3183
+  links:
+    - zookeeper
+
+controller:
+  image: pravega/pravega:latest
+  ports:
+    - "9090:9090"
+    - "10080:10080"
+  command: controller
+  environment:
+    WAIT_FOR: zookeeper:2181
+    ZK_URL: zookeeper:2181
+    REST_SERVER_PORT: 10080
+    JAVA_OPTS: |
+      -Dlog.level="DEBUG"
+      -Dcontroller.service.port=9090
+      -Dcontroller.auth.tlsEnabled=true
+      -Dcontroller.auth.tlsCertFile="/pki/server-cert.crt"
+      -Dcontroller.auth.tlsTrustStore="/pki/ca-cert.crt"
+      -Dcontroller.auth.tlsKeyFile="/pki/server-key.key"
+      -Dcontroller.zk.secureConnection=false
+      -Dcontroller.zk.tlsTrustStoreFile="/pki/zk.truststore.jks"
+      -Dcontroller.zk.tlsTrustStorePasswordFile="/pki/zk.truststore.jks.password"
+      -Dcontroller.rest.tlsKeyStoreFile="/pki/server.keystore.jks"
+      -Dcontroller.rest.tlsKeyStorePasswordFile="/pki/server.keystore.jks.passwd"
+      -Dcontroller.auth.enabled=true
+      -Dcontroller.auth.userPasswordFile="/opt/pravega/conf/passwd"
+      -Dconfig.controller.metricenableCSVReporter=false
+      -Dcontroller.auth.tokenSigningKey=secret
+      -Xmx512m
+      -XX:OnError="kill -9 p%"
+      -XX:+ExitOnOutOfMemoryError
+      -XX:+CrashOnOutOfMemoryError
+      -XX:+HeapDumpOnOutOfMemoryError
+    SERVICE_HOST_IP: segmentstore
+  volumes:
+    - /pravega/docker-compose/pki:/pki  
+  links:
+    - zookeeper
+
+segmentstore:
+  image: pravega/pravega:latest
+  ports:
+    - "12345:12345"
+  command: segmentstore
+  depends_on: 
+    - hdfs
+  environment:
+    WAIT_FOR: bookie1:3181,bookie2:3182,bookie3:3183,hdfs:8020
+    TIER2_STORAGE: "HDFS"
+    HDFS_REPLICATION: 1
+    HDFS_URL: ${HOST_IP}:8020
+    ZK_URL: zookeeper:2181
+    CONTROLLER_URL: tcp://${HOST_IP}:9090
+    JAVA_OPTS: |
+      -Dlog.level="DEBUG"
+      -Dpravegaservice.enableTls=true
+      -Dpravegaservice.enableTlsReload=false
+      -Dpravegaservice.certFile="/pki/server-cert.crt"
+      -Dpravegaservice.keyFile="/pki/server-key.key"
+      -Dpravegaservice.secureZK=false
+      -Dpravegaservice.zkTrustStore="/pki/zk.truststore.jks"
+      -Dpravegaservice.zkTrustStorePasswordPath="/pki/zk.truststore.jks.password"
+      -DautoScale.tlsEnabled=true
+      -DautoScale.tlsCertFile="/pki/server-cert.crt"
+      -DautoScale.validateHostName=false
+      -DautoScale.authEnabled=true
+      -DautoScale.tokenSigningKey=secret
+      -Dbookkeeper.tlsEnabled=false
+      -Dbookkeeper.tlsTrustStorePath="/pki/bk.truststore.jks"
+      -Dmetrics.enableCSVReporter=false
+      -Dpravegaservice.publishedIPAddress=${HOST_IP}
+      -Dbookkeeper.bkEnsembleSize=2
+      -Dbookkeeper.bkAckQuorumSize=2
+      -Dbookkeeper.bkWriteQuorumSize=2
+      -Dpravega.client.auth.token="YWRtaW46MTExMV9hYWFh"
+      -Dpravega.client.auth.method="Basic"
+      -Xmx900m
+      -XX:OnError="kill -9 p%"
+      -XX:+ExitOnOutOfMemoryError
+      -XX:+CrashOnOutOfMemoryError
+      -XX:+HeapDumpOnOutOfMemoryError
+  volumes:
+    - /pravega/docker-compose/pki:/pki    
+  links:
+    - zookeeper
+    - hdfs
+    - bookie1
+    - bookie2
+    - bookie3
+  ``` 
 4. Launch a cluster using steps described [here](https://github.com/pravega/pravega/tree/master/docker/compose). 
 
 5. Now, run [client side tasks for verifying TLS and Auth](https://github.com/pravega/pravega/wiki/Basics-of-Verifying-Pravega-Security#client-side-tasks-for-verifying-tls-and-auth).
