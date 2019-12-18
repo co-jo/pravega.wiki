@@ -4,10 +4,17 @@ Note: We are assuming the branch/tag being tested is `v0.6.1-rc6`. Replace the a
 
 ## Test #1: Verify that Pravega standalone mode cluster running from source code works with TLS and Auth enabled
 
+### Build the Pravega code
+
 1. Clone the repo. `$ git clone -b v0.6.1-rc6 https://github.com/pravega/pravega.git`
+
 2. Change directory to pravega. `$ cd pravega`
+
 3. Install the Pravega client and other libraries into the local Maven repository. `./gradlew install`
-4. Enable and configure TLS and auth by modifying `/path/to/pravega/config/standalone-config.properties` file. 
+
+### Run the Server with TLS and Auth
+
+1. Enable and configure TLS and auth by modifying `/path/to/pravega/config/standalone-config.properties` file. 
    
    ```
    # Enable and configure Auth: 
@@ -26,13 +33,17 @@ Note: We are assuming the branch/tag being tested is `v0.6.1-rc6`. Replace the a
    ```
 5. Start the Standalone mode cluster. `./gradlew startStandalone`
 
+### Verify TLS and Auth
+
 6. Verify that the server is responding by invoking the Controller REST API. 
 
    ```
    $ curl -v -u admin:1111_aaaa https://localhost:9091/v1/scopes
 
    ```
-   ```
+   
+
+7. We'll now run 
 
 
 
