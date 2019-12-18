@@ -1,7 +1,7 @@
 **Table of Contents:**
 
-- [Test #1: Verify security in Pravega standalone mode cluster](#test--1--verify-security-in-pravega-standalone-mode-cluster)
-- [Test #2: Verify security in distributed mode cluster using Docker Compose](#test--2--verify-security-in-distributed-mode-cluster-using-docker-compose)
+- [Test #1: Verify security in Pravega standalone mode cluster](#test-1-verify-security-in-pravega-standalone-mode-cluster)
+- [Test #2: Verify security in distributed mode cluster using Docker Compose](#test-2-verify-security-in-distributed-mode-cluster-using-docker-compose)
 - [Client-side tasks for verifying TLS and Auth](#client-side-tasks-for-verifying-tls-and-auth)
   * [Verify that Controller REST API is responding](#verify-that-rest-api-is-responding)
   * [Verify that event writes and reads work](#verify-that-event-writes-and-reads-work)
