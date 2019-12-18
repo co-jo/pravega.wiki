@@ -6,8 +6,8 @@ Note: We are assuming the branch/tag being tested is `v0.6.1-rc6`. Replace the a
 
 1. Clone the repo. `$ git clone -b v0.6.1-rc6 https://github.com/pravega/pravega.git`
 2. Change directory to pravega. `$ cd pravega`
-3. Install the client and other libraries into the local Maven repository. `./gradlew install`
-3. Enable and configure TLS and auth by modifying `/path/to/pravega/config/standalone-config.properties` file. 
+3. Install the Pravega client and other libraries into the local Maven repository. `./gradlew install`
+4. Enable and configure TLS and auth by modifying `/path/to/pravega/config/standalone-config.properties` file. 
    
    ```
    # Enable and configure Auth: 
@@ -23,6 +23,15 @@ Note: We are assuming the branch/tag being tested is `v0.6.1-rc6`. Replace the a
    singlenode.keyStoreJKS=../config/server.keystore.jks
    singlenode.keyStoreJKSPasswordFile=../config/server.keystore.jks.passwd
    singlenode.trustStoreJKS=../config/client.truststore.jks
+   ```
+5. Start the Standalone mode cluster. `./gradlew startStandalone`
+
+6. Verify that the server is responding by invoking the Controller REST API. 
+
+   ```
+   $ curl -v -u admin:1111_aaaa https://localhost:9091/v1/scopes
+
+   ```
    ```
 
 
