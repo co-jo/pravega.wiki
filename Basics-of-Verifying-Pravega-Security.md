@@ -2,7 +2,9 @@ Say, there is a new Pravega RC build and you want to quickly verify that securit
 
 Note: We are assuming the branch/tag being tested is `v0.6.1-rc6`. Replace the appropriate version when you run tests against another branch. 
 
-## Test #1: Verify that Pravega standalone mode cluster running from source code works with TLS and Auth
+## Test #1: Verify security in Pravega standalone mode cluster 
+
+The goal of this test is to verify TLS and auth in Pravega standalone mode cluster. In this example, we run Pravega from the source code, but you can also use the release distribution. 
 
 ### Build the Pravega source code
 
