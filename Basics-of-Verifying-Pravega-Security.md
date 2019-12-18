@@ -1,3 +1,11 @@
+**Table of Contents:**
+
+- [Test #1: Verify security in Pravega standalone mode cluster](#test--1--verify-security-in-pravega-standalone-mode-cluster)
+- [Test #2: Verify security in distributed mode cluster using Docker Compose](#test--2--verify-security-in-distributed-mode-cluster-using-docker-compose)
+- [Client-side tasks for verifying TLS and Auth](#client-side-tasks-for-verifying-tls-and-auth)
+  * [Verify that REST API is Responding](#verify-that-rest-api-is-responding)
+  * [Verify that Event Writes and Reads work](#verify-that-event-writes-and-reads-work)
+
 Say, there is a new Pravega RC build and you want to quickly verify that security is working. This document lists some of the tests you should run. 
 
 Note: We are assuming the branch/tag being tested is `v0.6.1-rc6`. Replace it with the appropriate version when running the commands mentioned in these tests when you run them against another branch. 
