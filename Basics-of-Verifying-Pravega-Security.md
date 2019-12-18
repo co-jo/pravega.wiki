@@ -2,7 +2,7 @@ Say, there is a new Pravega RC build and you want to quickly verify that securit
 
 Note: We are assuming the branch/tag being tested is `v0.6.1-rc6`. Replace the appropriate version when you run tests against another branch. 
 
-## Test #1: Verify that Pravega standalone mode cluster running from source code works with TLS and Auth enabled
+## Test #1: Verify that Pravega standalone mode cluster running from source code works with TLS and Auth
 
 ### Build the Pravega code
 
@@ -49,9 +49,13 @@ Note: We are assuming the branch/tag being tested is `v0.6.1-rc6`. Replace the a
    * Connection #0 to host localhost left intact
    {"scopes":[{"scopeName":"_system"}]}
    ```
-   *Now, we'll run a Pravega event writer and reader application to verify that the system is working properly.* 
+*Now, we'll run a Pravega event writer and reader application to verify that the system is working properly.* 
 
-2. N
+2. Clone the Pravega examples directory. We are using the branch `r0.6` here as the server is of a similar branch. Replace it with an appropriate version, depending on the version you are trying to verify. 
+   ```
+   $ git clone -b r0.6 https://github.com/pravega/pravega-samples.git
+   ```
+3. 
 
 
 
