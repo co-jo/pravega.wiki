@@ -66,10 +66,16 @@ The goal of this test is to verify TLS and auth in Pravega standalone mode clust
 
 4. Modify the `pravegaVersion` in `gradle.properties`. (We noted version `0.6.1` in the current version, earlier in this document.)
 
-4. Build Pravega samples. 
+5. Build Pravega samples. 
    ```
    $ ./gradlew clean installDist
    ```
+6. Change directory. 
+   ```
+   $ cd pravega-samples/pravega-client-examples/build/install/pravega-client-examples/bin`
+   ```
+7. 
+
 
 
 
