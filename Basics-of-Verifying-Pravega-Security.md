@@ -4,8 +4,9 @@ Note: We are assuming the branch/tag being tested is `v0.6.1-rc6`. Replace the a
 
 ## Test #1: Verify that Pravega standalone mode cluster running from source code works with TLS and Auth enabled
 
-1. Clone the repo.  `$ git clone -b v0.6.1-rc6 https://github.com/pravega/pravega.git`
+1. Clone the repo. `$ git clone -b v0.6.1-rc6 https://github.com/pravega/pravega.git`
 2. Change directory to pravega. `$ cd pravega`
+3. Install the client and other libraries into the local Maven repository. `./gradlew install`
 3. Enable and configure TLS and auth by modifying `/path/to/pravega/config/standalone-config.properties` file. 
    
    ```
