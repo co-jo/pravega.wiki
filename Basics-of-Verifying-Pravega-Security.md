@@ -16,7 +16,7 @@ The goal of this test is to verify TLS and auth in Pravega standalone mode clust
 
 4. Note the Pravega client version. `$ ls -lrt ~/.m2/repository/io/pravega/pravega-client`. Say, the most recent version built from the last step is `0.6.1`. 
 
-### Run the Server with TLS and Auth
+### Run the Server with TLS and Auth Enabled
 
 1. Enable and configure TLS and auth by modifying `/path/to/pravega/config/standalone-config.properties` file. 
    
