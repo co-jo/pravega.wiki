@@ -74,7 +74,38 @@ The goal of this test is to verify TLS and auth in Pravega standalone mode clust
    ```
    $ cd pravega-samples/pravega-client-examples/build/install/pravega-client-examples/bin`
    ```
-7. 
+7. Run the writer: 
+   ```
+   $ bin/secureWriter -scope "myScope" -stream "myStream" -uri "tls://localhost:9090" -routingkey "myKey" -message "hello world!"  -truststore "/path/to/pravega/forked/batchclient-tokenprov/pravega/config/server-cert.crt" -username "admin" -password "1111_aaaa"
+
+   Expected output:
+
+   Done creating client config.
+   Done creating a stream manager.
+   Done creating a scope with the specified name: [myScope].
+   Done creating a stream configuration.
+   Done creating a stream with the specified name: [myStream] and stream configuration.
+   Done creating a client factory with the specified scope and client config.
+   Done creating a writer.
+   Done writing an event: [hello world!].
+   All done with writing! Exiting...
+   ```
+
+8. Run the reader:
+   ```
+   $ bin/secureReader -scope "myScope" -stream "myStream" -uri "tls://localhost:9090" -truststore "/path/to/pravega/forked/batchclient-tokenprov/pravega/config/server-cert.crt" -username "admin" -password "1111_aaaa"	
+
+   Expected output:
+
+   Done creating a client config.
+   Done creating a reader group config with specified scope: [myScope] and stream name: [myStream].
+   Done creating a reader group with specified name  and config.
+   Done creating a client factory with the specified scope and client config.
+   Done creating a reader.
+   Done reading an event: [hello world!].
+   All done with reading! Exiting...
+   ```
+
 
 
 
