@@ -206,12 +206,16 @@ segmentstore:
 
 ## Client-side tasks for verifying TLS and Auth
 
+
+Note:
+* Make sure to replace `<host-ip>` with `localhost` when running these tests against Standalone mode cluster. If you are running it against a distributed mode cluster, replace it with the host's IP address.
+
 ### Verify that REST API is Responding
 
 1. Verify that the server is responding by invoking the Controller REST API. The endpoint `/v1/scopes` should list the `_system` scope. 
 
    ```
-   $ curl -v -k -u admin:1111_aaaa https://localhost:9091/v1/scopes
+   $ curl -v -k -u admin:1111_aaaa https://<host-ip>:9091/v1/scopes
    Expected response: 
    ...
    ...
@@ -255,7 +259,7 @@ segmentstore:
    ```
 8. Run the writer: 
    ```
-   $ bin/secureWriter -scope "myScope" -stream "myStream" -uri "tls://localhost:9090" -routingkey "myKey" -message "hello world!"  -truststore "/path/to/pravega/forked/batchclient-tokenprov/pravega/config/server-cert.crt" -username "admin" -password "1111_aaaa"
+   $ bin/secureWriter -scope "myScope" -stream "myStream" -uri "tls://<host-ip>:9090" -routingkey "myKey" -message "hello world!"  -truststore "/path/to/pravega/forked/batchclient-tokenprov/pravega/config/server-cert.crt" -username "admin" -password "1111_aaaa"
 
    Expected output:
 
@@ -272,7 +276,7 @@ segmentstore:
 
 9. Run the reader:
    ```
-   $ bin/secureReader -scope "myScope" -stream "myStream" -uri "tls://localhost:9090" -truststore "/path/to/pravega/forked/batchclient-tokenprov/pravega/config/server-cert.crt" -username "admin" -password "1111_aaaa"	
+   $ bin/secureReader -scope "myScope" -stream "myStream" -uri "tls://<host-ip>:9090" -truststore "/path/to/pravega/forked/batchclient-tokenprov/pravega/config/server-cert.crt" -username "admin" -password "1111_aaaa"	
 
    Expected output:
 
