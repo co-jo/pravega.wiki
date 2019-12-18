@@ -106,7 +106,7 @@ The goal of this test is to verify TLS and auth in Pravega standalone mode clust
    All done with reading! Exiting...
    ```
 
-Test #2: Verify security in distributed mode cluster using Docker Compose
+## Test #2: Verify security in distributed mode cluster using Docker Compose
 
 ### Build pravega/pravega and pravega/bookkeeper Docker images locally from source code
 
@@ -114,7 +114,11 @@ Test #2: Verify security in distributed mode cluster using Docker Compose
 
 2. Change directory to pravega. `$ cd pravega`
 
-3. Build the Docker images. 
+3. Build the Docker images. `$ sudo ./gradlew docker`. 
+
+4. Ensure that the `pravega/pravega:latest` and `pravega/bookkeeper:latest` images point to the newly created images, by inspecting the images manually using: `$ sudo docker images`. 
+
+### Prepare a Docker Compose application deployment file. 
 
 
 
