@@ -6,19 +6,13 @@ Note: We are assuming the branch/tag being tested is `v0.6.1-rc6`. Replace it wi
 
 The goal of this test is to verify TLS and auth in Pravega standalone mode cluster. In this example, we run Pravega from the source code, but you can also use the release distribution. 
 
-### Build the Pravega source code
+### Run the Server with TLS and Auth Enabled
 
 1. Clone the repo. `$ git clone -b v0.6.1-rc6 https://github.com/pravega/pravega.git`
 
 2. Change directory to pravega. `$ cd pravega`
 
-3. Install the Pravega client and other libraries into the local Maven repository. `./gradlew install`
-
-4. Note the Pravega client version. `$ ls -lrt ~/.m2/repository/io/pravega/pravega-client`. Say, the most recent version built from the last step is `0.6.1`. 
-
-### Run the Server with TLS and Auth Enabled
-
-1. Enable and configure TLS and auth by modifying `/path/to/pravega/config/standalone-config.properties` file. 
+3. Enable and configure TLS and auth by modifying `/path/to/pravega/config/standalone-config.properties` file. 
    
    ```
    # Enable and configure Auth: 
@@ -35,9 +29,28 @@ The goal of this test is to verify TLS and auth in Pravega standalone mode clust
    singlenode.keyStoreJKSPasswordFile=../config/server.keystore.jks.passwd
    singlenode.trustStoreJKS=../config/client.truststore.jks
    ```
-5. Start the Standalone mode cluster. `./gradlew startStandalone`
+4. Start the Standalone mode cluster. `./gradlew startStandalone`
 
-### Verify TLS and Auth
+Now run 
+
+## Test #2: Verify security in distributed mode cluster using Docker Compose
+
+### Build pravega/pravega and pravega/bookkeeper Docker images locally from source code
+
+1. Clone the repo. `$ git clone -b v0.6.1-rc6 https://github.com/pravega/pravega.git`
+
+2. Change directory to pravega. `$ cd pravega`
+
+3. Build the Docker images. `$ sudo ./gradlew docker`. 
+
+4. Ensure that the `pravega/pravega:latest` and `pravega/bookkeeper:latest` images point to the newly created images, by inspecting the images manually using: `$ sudo docker images`. 
+
+### Prepare a Docker Compose application deployment file. 
+
+
+## Client-side tasks for verifying TLS and Auth
+
+### Verify that REST API is Responding
 
 1. Verify that the server is responding by invoking the Controller REST API. The endpoint `/v1/scopes` should list the `_system` scope. 
 
@@ -55,26 +68,36 @@ The goal of this test is to verify TLS and auth in Pravega standalone mode clust
    ```
 *Now, we'll run a Pravega event writer and reader application to verify that the system is working properly.* 
 
-2. Clone the Pravega samples repo. 
+### Verify that Event Writes and Reads work
+
+1. Install the Pravega client and other libraries into the local Maven repository. 
+
+   `/path/to/pravega $./gradlew install`
+
+2. Note the Pravega client version. `$ ls -lrt ~/.m2/repository/io/pravega/pravega-client`. Say, the most recent version built from the last step is `0.6.1`. 
+
+3. Clone the Pravega samples repo. 
+
    Note: We are using the branch `r0.6` here as the server is of a similar branch. Replace it with an appropriate version, depending on the version you are trying to verify. 
 
    ```
    $ git clone -b r0.6 https://github.com/pravega/pravega-samples.git
    ```
 
-3. Change directory: `$ cd pravega-samples`
+4. Change directory: `$ cd pravega-samples`
 
-4. Modify the `pravegaVersion` in `gradle.properties`. (We noted version `0.6.1` in the current version, earlier in this document.)
+5. Modify the `pravegaVersion` in `gradle.properties`. (We noted version `0.6.1` in the current version, earlier in this document.)
 
-5. Build Pravega samples. 
+6. Build Pravega samples. 
    ```
    $ ./gradlew clean installDist
    ```
-6. Change directory. 
+
+7. Change directory. 
    ```
    $ cd pravega-samples/pravega-client-examples/build/install/pravega-client-examples/bin`
    ```
-7. Run the writer: 
+8. Run the writer: 
    ```
    $ bin/secureWriter -scope "myScope" -stream "myStream" -uri "tls://localhost:9090" -routingkey "myKey" -message "hello world!"  -truststore "/path/to/pravega/forked/batchclient-tokenprov/pravega/config/server-cert.crt" -username "admin" -password "1111_aaaa"
 
@@ -91,7 +114,7 @@ The goal of this test is to verify TLS and auth in Pravega standalone mode clust
    All done with writing! Exiting...
    ```
 
-8. Run the reader:
+9. Run the reader:
    ```
    $ bin/secureReader -scope "myScope" -stream "myStream" -uri "tls://localhost:9090" -truststore "/path/to/pravega/forked/batchclient-tokenprov/pravega/config/server-cert.crt" -username "admin" -password "1111_aaaa"	
 
@@ -105,23 +128,3 @@ The goal of this test is to verify TLS and auth in Pravega standalone mode clust
    Done reading an event: [hello world!].
    All done with reading! Exiting...
    ```
-
-## Test #2: Verify security in distributed mode cluster using Docker Compose
-
-### Build pravega/pravega and pravega/bookkeeper Docker images locally from source code
-
-1. Clone the repo. `$ git clone -b v0.6.1-rc6 https://github.com/pravega/pravega.git`
-
-2. Change directory to pravega. `$ cd pravega`
-
-3. Build the Docker images. `$ sudo ./gradlew docker`. 
-
-4. Ensure that the `pravega/pravega:latest` and `pravega/bookkeeper:latest` images point to the newly created images, by inspecting the images manually using: `$ sudo docker images`. 
-
-### Prepare a Docker Compose application deployment file. 
-
-
-
-
-
-
