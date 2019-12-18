@@ -1,6 +1,6 @@
 Say, there is a new Pravega RC build and you want to quickly verify that security is working. This document lists some of the tests you should run. 
 
-Note: We are assuming the branch/tag being tested is `v0.6.1-rc6`. Replace the appropriate version when you run tests against another branch. 
+Note: We are assuming the branch/tag being tested is `v0.6.1-rc6`. Replace it with the appropriate version when running the commands mentioned in these tests when you run them against another branch. 
 
 ## Test #1: Verify security in Pravega standalone mode cluster 
 
