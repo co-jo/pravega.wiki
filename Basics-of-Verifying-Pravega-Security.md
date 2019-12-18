@@ -7,9 +7,21 @@ Note: We are assuming the branch/tag being tested is `v0.6.1-rc6`. Replace the a
 1. Clone the repo.  `$ git clone -b v0.6.1-rc6 https://github.com/pravega/pravega.git`
 2. Change directory to pravega. `$ cd pravega`
 3. Enable and configure TLS and auth by modifying `/path/to/pravega/config/standalone-config.properties` file. 
-   Enable and configure TLS: 
+   
    ```
-    
+   # Enable and configure Auth: 
+   singlenode.enableAuth=true
+   singlenode.userName=admin
+   singlenode.passwd=1111_aaaa
+   singlenode.passwdFile=../config/passwd
+
+   # Enable and configure TLS: 
+   singlenode.enableTls=true
+   singlenode.keyFile=../config/server-key.key
+   singlenode.certFile=../config/server-cert.crt
+   singlenode.keyStoreJKS=../config/server.keystore.jks
+   singlenode.keyStoreJKSPasswordFile=../config/server.keystore.jks.passwd
+   singlenode.trustStoreJKS=../config/client.truststore.jks
    ```
 
 
