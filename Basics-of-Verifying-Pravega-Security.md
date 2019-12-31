@@ -215,6 +215,10 @@ Note:
 1. Verify that the server is responding by invoking the Controller REST API. The endpoint `/v1/scopes` should list the `_system` scope. 
 
    ```
+   # The default REST interface port ois `9091` for Standalone mode cluster and manually 
+   # deployed distribute dmode cluster. If you are running this test against Docker-based
+   # or Kubernetes-based deployments, you might need to replace the port `9091` with the 
+   # the default port on those environments: `10080`. 
    $ curl -v -k -u admin:1111_aaaa https://<host-ip>:9091/v1/scopes
    Expected response: 
    ...
