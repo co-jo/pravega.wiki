@@ -6,10 +6,11 @@
   * [Verify that Controller REST API is responding](#verify-that-rest-api-is-responding)
   * [Verify that event writes and reads work](#verify-that-event-writes-and-reads-work)
 
-Say, there is a new Pravega RC build and you want to quickly verify that security is working. This document lists some of the tests you should run. 
+Say, there is a new Pravega release candidate (RC) build and you want to quickly verify that Pravega security is working. This document lists some of the tests you should run. 
 
 Note: 
 * We are assuming the branch/tag being tested is `v0.6.1-rc6`. Replace it with the appropriate version when running the commands mentioned in these tests when you run them against another branch. 
+* These tests don't verify all the Security features of Pravega, but rather verify Pravega securiy at a "sanity" level only. 
 
 ## Test #1: Verify security in Pravega standalone mode cluster 
 
