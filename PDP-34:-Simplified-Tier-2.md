@@ -34,8 +34,8 @@ Implement new ChunkStorageProviders for other blob cloud storage providers inclu
 
 ### Internal API changes
 * Tier-2 storage providers 
-  * Operate only at chunk level. No fencing required. See (https://github.com/pravega/pravega/wiki/PDP-34:-Simplified-Tier-2#tier-2-storage-providers-operate-only-at-chunk-level) for more details.
-  * Need to implement `ChunkStorageProvider` interface. Optionally can extend `BaseChunkStorageProvider`.  
+  * Operate only at chunk level. No fencing required. See (https://github.com/pravega/pravega/wiki/PDP-34:-Simplified-Tier-2#tier-2-storage-providers-operate-only-at-chunk-level more details.) 
+  * Need to implement `ChunkStorageProvider` interface. Optionally can extend `BaseChunkStorageProvider`.  (https://github.com/pravega/pravega/wiki/PDP-34:-Simplified-Tier-2#api-contracts more details).
 ### Internal Functionality changes
 * Storage related metadata
   * All storage related metadata is stored in table segments.
@@ -43,7 +43,8 @@ Implement new ChunkStorageProviders for other blob cloud storage providers inclu
 * Consolidation of functionality
   * Functionality in `RollingStorage` will be implemented by `ChunkStorageManager`.
   * `AsyncStorageWrapper` and `SyncStorage` will no longer be needed.
- 
+* Changes to how segment store handles failover. 
+  * https://github.com/pravega/pravega/wiki/PDP-34:-Simplified-Tier-2#segment-store-failover 
 ## Discarded Approaches
 ### Patching existing code.
 As explained above, the goal is to have immutable Tier 2 Chunks. A simple way to achieve this is to have RollingStorage create a new chunk (rollover) every time openWrite is invoked. However, that will solve only half the problem. In order to map offsets to Chunks, RollingStorage needs to store a Header Chunk, where new Data Chunk offsets and names are continuously appended. This is a very small and fragmented file (appends are less than 100 bytes in length), but the problem is that this Header Chunk is shared across multiple instances of the same Segment Container, so we are not really resolving anything.
@@ -217,14 +218,14 @@ If segment header record does not exist, then attempt is made to create and popu
 3. The metadata for new chunk is added.
 4. If the new chunk can be merged inline or triggers a merge, it is merged. Relevant fields header and affected chunk metadata is updated in a single transaction.
 
-## Data Operations in Burst Mode
+## Data Operations in Burst Mode (Optional)
 #### Read
 * Data need not be read sequentially one chunk after another. All the relevant chunks could be read in parrallel. This is benefetial where underlying storage itself is highly distributed and replicated (Eg. HDFS, Cloud storages like S3) giving higher effective throughput. 
 * Just like normal read The list of chunk metadata is used to identify the chunks containing data.
 * Using chunk metadata, the corresponding tier-2 object/file is read in parallel. For efficient lookup, the chunk metadata is cached. 
 # Key Scenarios
 ## Rolling Storage
-
+* All rolling storage functionality will be implemented by ChunkStorageManager.
 ## Segment Store Failover
 1. New SS records the size of chunk that it sees.
 2. New SS seals the chunk at that offset (from previous step)
@@ -249,13 +250,14 @@ If segment header record does not exist, then attempt is made to create and popu
 ####	Compatibility 
 We wish to be backwards compatible with RollingStorage based Tier 2 layouts. 
 #####	Backward compatibility 
-* ChunkStorageManager will implement a mechanism to import existing RollingStorage header files into Segment Metadata Store. When ChunkStorageManager can not find any record it will attempt to import the RollingStorage header files.
-*  In addition, ChunkStorageManager will implement a mechanism to export existing  Segment Metadata Store records in RollingStorage 
+* `ChunkStorageManager` will implement a mechanism to import existing `RollingStorage` header files into Segment Metadata Store. When `ChunkStorageManager` can not find any record it will attempt to import the `RollingStorage` header files.
+*  In addition, `ChunkStorageManager` will implement a mechanism to export existing  Segment Metadata Store records in RollingStorage 
  header files on demand. 
-#####	Forward compatibility
-#####	Working with mixed versions (Upgrade/downgrade)
 ####	Migration
-
+*  Mixed Version  
+  * During upgrade the segment stores can be upgraded in staggered manner. The new implementation will be backward compatible with RollingStorage based Tier 2 layouts. (see above.)
+*  Rollback
+  * Rollback of version after system is completely upgraded will not be supported.
 # Key Questions Answered
 1.	**How do we guarantee zombie segment store cannot write to tier-2?**
 Write operation is not considered complete until metadata about that write is committed. When tier-1 ledger is closed, the zombie segment store is fenced out and cannot write to tier-1. This means it cannot metadata in the table segment neither can it truncate the ledger. Whatever data written to tier-2 by zombie after its last successful metadata update will be simply ignored. This guarantees consistency for tier-2. 
