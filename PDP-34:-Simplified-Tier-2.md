@@ -21,7 +21,8 @@ Below is the summary of this proposal.
 * NFS
 * HDFS
 * Extended S3
-#### 	*Step 3 (to be implemented in future as a separate PDP)* : Implement new ChunkStorageProviders for other blob cloud storage providers including Amazon S3 compatible storages, GCP and Azure
+#### 	*Step 3 (to be implemented in future as a separate PDP)* : 
+Implement new ChunkStorageProviders for other blob cloud storage providers including Amazon S3 compatible storages, GCP and Azure
 
 
 ## API Changes
@@ -33,15 +34,19 @@ Below is the summary of this proposal.
 
 ### Internal API changes
 * Tier-2 storage providers 
-** Operate only at chunk level. No fencing required. (See for more details)
-** Need to implement ChunkStorageProvider interface. Optionally can extend BaseChunkStorageProvider 
+  * Operate only at chunk level. No fencing required. See (https://github.com/pravega/pravega/wiki/PDP-34:-Simplified-Tier-2#tier-2-storage-providers-operate-only-at-chunk-level) for more details.
+  * Need to implement `ChunkStorageProvider` interface. Optionally can extend `BaseChunkStorageProvider`.  
+### Internal Functionality changes
 * Storage related metadata
-** is stored in table segment.
-** Ability to import and export this data in backward compatible RollingStorage layout.
+  * All storage related metadata is stored in table segments.
+  * Ability to import and export this data in backward compatible `RollingStorage` layout will be implemented.
 * Consolidation of functionality
-** Functionality in RollingStorage will be implemented by ChunkStorageManager.
+  * Functionality in `RollingStorage` will be implemented by `ChunkStorageManager`.
+  * `AsyncStorageWrapper` and `SyncStorage` will no longer be needed.
+ 
 ## Discarded Approaches
-
+### Patching existing code.
+As explained above, the goal is to have immutable Tier 2 Chunks. A simple way to achieve this is to have RollingStorage create a new chunk (rollover) every time openWrite is invoked. However, that will solve only half the problem. In order to map offsets to Chunks, RollingStorage needs to store a Header Chunk, where new Data Chunk offsets and names are continuously appended. This is a very small and fragmented file (appends are less than 100 bytes in length), but the problem is that this Header Chunk is shared across multiple instances of the same Segment Container, so we are not really resolving anything.
 # Key Concepts
 ## Chunk
 A chunk is a basic unit of storage in tier-2. Conceptually it is a contiguous range of bytes. A segment is made up of sequence of non-overlapping chunks. 
