@@ -1,0 +1,574 @@
+# Summary
+This PDP discusses a change to our Tier 2 implementation that would remove the need for uncommon features and requiring only **C**reate, **D**elete, **W**rite and **R**ead (**CRWD**) to be supported by any Tier 2 Storage that Pravega is bound to.
+
+Once implemented, this proposal will allow Pravega to be mounted on a wider variety of Tier 2 systems, including, but not limited to: Amazon S3, Google Cloud, Microsoft ADL, etc. It will also eliminate the need for any sort of Tier 2 fencing mechanisms and instead rely on Tier 1 write fencing (which is already built-in).
+
+# Shortcomings of the current implementation
+1. **Too many verbs**. The current implementation of Tier requires a lot of verbs, often with complex semantics. These are: Create File, Delete File, Append-with-offset (conditional, atomic append to a file given its length matches a known value), Read, Concat, Seal and Unseal. None of the current Tier 2 bindings in Pravega support all of these, and for some of them we had to do some gymnastics to make it work.
+2. **Fencing is required**. The same Tier 2 file may be modified by multiple instances of the same Segment Container (after failovers). This could lead to data being corrupted in case of runaway instances which is why we often need to implement unorthodox mechanism to prevent that. Since some of them require use of some sort of native Tier 2 feature (such as a server-side atomic operation or lock), each adapter would need to implement its own mechanism, if even possible. 
+3. **RollingStorage amplifies the problem**. `RollingStorage` was added to support head truncation. It rolls over files when they get too big so that earlier ones may be physically deleted if the Segment is truncated. This required the addition of an additional file (the Header file) which is frequently accessed by all Container Instances every time a rollover, open-write/read, create or delete happens. Furthermore, many of the operations implemented by `RollingStorage` are made up of two or more underlying Tier 2 requests, which cannot be made atomic. This makes `RollingStorage` unnecessarily complex with a lot of code required to make operations resumable upon a retry.
+
+# Key Design Changes
+##  Proposal
+Below is the summary of this proposal.
+#### 	*Step 1*:  Implement Unified Chunk Management Layer.
+* Chunk is a unit of storage. It is a file or object on storage device.
+* This layer provides abstraction at segment level by stitching together chunks stored on underlying storages.
+* Store segment layout information i.e. segment and chunk metadata using Table Segment
+* Define a simple interface for ChunkStorageProviders
+* Enable implementing mechanism for concatenating smaller files/objects into bigger objects.
+#### 	*Step 2*:  Re-Implement ChunkStorageProviders for existing bindings.
+* NFS
+* HDFS
+* Extended S3
+#### 	*Step 3 (to be implemented in future as a separate PDP)* : Implement new ChunkStorageProviders for other blob cloud storage providers including Amazon S3 compatible storages, GCP and Azure
+
+
+## API Changes
+* There are no user level API changes.
+* There are no changes to how tier-2 is configured.
+## Internal Changes
+### Architecture Change
+![Image](https://user-images.githubusercontent.com/44757683/68705384-e3de3000-0585-11ea-89a9-634eff947abe.png)
+
+### Internal API changes
+* Tier-2 storage providers 
+** Operate only at chunk level. No fencing required. (See for more details)
+** Need to implement ChunkStorageProvider interface. Optionally can extend BaseChunkStorageProvider 
+* Storage related metadata
+** is stored in table segment.
+** Ability to import and export this data in backward compatible RollingStorage layout.
+* Consolidation of functionality
+** Functionality in RollingStorage will be implemented by ChunkStorageManager.
+## Discarded Approaches
+
+# Key Concepts
+## Chunk
+A chunk is a basic unit of storage in tier-2. Conceptually it is a contiguous range of bytes. A segment is made up of sequence of non-overlapping chunks. 
+
+
+#### 	*How chunks are stored*: 
+* 	A chunk is always stored contiguously on tier-2 as a single indivisible unit. It is never split into multiple tier-2 objects/files.
+* For current discussion, *chunk is simply a separate file/object on tier-2*
+
+####	*Structure of a persited chunk*: 
+*	For each chunk, the actual sequence of data bytes stored inside a storage object/file must match byte by byte to sequence of bytes that user provided.
+* The persisted data will not include additional metadata in addition to user supplied bytes of data. This metadata resides in separate object.
+
+#### *Tier-2 storage providers operate only at chunk level*
+
+
+*	We require tier-2 bindings to provide following operations - 
+    * **C**reate (**C**)
+    * **D**elete(**D**)
+    * **W**rite (**W**)
+    * **O**pen (**O**)
+    * **R**ead (**R**)
+    * **L**ist (**L**)
+    * **S**tats (**S**)
+* In addition, optionally the following additional operations might be provided. 
+    * **M**erge (**M**) 
+    * **T**runcate(**T**) 
+    * Make Writable/Read-only 
+* _Note on Write operation_: the specific binding may optimize its internal implementation by utilizing additional functionality like append. Append is not necessary, and not included in API contract. It is entirely up to tier-2 implementation to optimize using whatever primitives underlying storage provides.
+* Any internal state for calls is stored in an implementation specific ChunkHandle.
+    * eg. Any etags returned by previous calls etc)
+    * Write Handles are cached – and reused.
+    
+
+The API contract is described later in the document.
+
+####	*Storage of chunks*
+
+![Image](https://user-images.githubusercontent.com/44757683/66931045-0e8ba600-f025-11e9-9de6-5bde65a03707.png)
+
+*	Each chunk is a unique file. 
+* If storage provider does not support append (eg. vanilla S3), then each append/write is written to a separate chunk on tier-2. 
+* If storage provider *does support conditional appends (or otherwise concurrency safe appends)*, then multiple appends/writes can be stored in a single chunk on tier-2. Instead of creating new chunk for each write, a data is simply written/appended to an existing chunk.
+  
+#### *Names are arbitrary*.
+* Except possibly for the system segments, the actual chunk names used while persisting on tier-2 are arbitrary. There is no special meaning attached to the format of the name. The names could be UUIDs or may contain any combination of segment name, segment store epoch, offset etc. However the name of chunk is required to be **globally unique**.
+
+#### *Single Writer Guarantees*. 
+* It is guaranteed that two segment store instances will never write to a same underlying file. (By imposing restriction that a segment store instance never appends to file/object created by another instance. Explained in detail later)
+
+#### *Some size estimates/assumptions*
+It will be useful to have a rough estimate of number of chunks and segments for understanding design space. The intention here is to capture _estimate of orders of magnitutes._
+* A chunk could be as small as one byte, but we prefer them to be really large. There is no upper limit on the size of the chunk.
+* The average size of chunk is expected to be low 10s of GB. 
+* There can be upto 25K active segments per container with estimated average around 1K segments.
+* There is no upper limit on number of segments in a container.
+* A segment can have upto 100s of chunks. The average number of chunks is expected to be order of magnitude lower with aggressive and efficient merging. 
+
+## Segment
+
+#### A segment is made up of sequence of non-overlapping chunks. 
+* Conceptually the segment metadata consists of a **header** describing various properties of a segment **plus a linked list of chunk metadata records** describing each chunk.
+
+Below is how segment **metadata records** are organized.
+![Image](https://user-images.githubusercontent.com/44757683/63464115-1c221680-c44e-11e9-92f1-58d8a9b2303f.png)
+
+####	Metadata is stored in table segment: 
+* The segment metadata and layout information are stored using key-value tuples using pinned table segment (as opposed to single record containing all metadata including chunk layout data of the segment).
+
+There are two ways to store metadata using key value store.
+* Using single key-value pair for all metadata 
+  * Complete metadata is stored in a serialized value field.
+  * For any metadata update the entire value is re-written.
+  * Pros: The number of keys is kept to minimum. This will improve the table segment index performance.
+  * Con: Cannot support large number of chunks because total number of bytes written is O(N^2) to number of metadata updates.
+* Using multiple-value pairs for metadata (Prefered for V1)
+  *	There is one KV pair for the header for each segment. In addition to segment properties it contains *pointer to* first/last chunk metadata records. 
+  *	There is one KV pair for each chunk. In addition to chunk properties it contains pointer to previous/next chunks. 
+  *	NOTE - The pointer here means a string that can be used as a key to retrieve the full record by calling get on KV store.
+  * Pros: Only small part of metadata is updated. Storage overhead is reduced.
+  * Con: Frequent metadata update. Although these can be small and buffered.
+  
+#### Metadata updates are atomic. 
+* All metadata operations are performed using conditional updates and using a single transaction that updates multiple keys at once. This guarantees that concurrent operations will never leave the metadata in inconsistent state. 
+
+
+####	At any time for a given segment, only one file/object is allowed to be open for writing.
+* Given the append only nature of segments, there can be only one file to which data is appended. When a new file is opened using OpenWrite the old file is considered "non-active".
+* In case of failover, the new segment store instance creates a new file and makes it active. The offset of the old file seen by the new instance at the time of openeing a new file is recorded in the matadata.
+
+#### Metadata updates are infrequent and updated lazily: 
+* To avoid frequent updates to metadata, the metadata about all the chunks in the file/object is updated lazily only when required.
+* More specifically the length of actively written file is not updated with each write. It is updated only when the file is no more considered active.
+* The updates are required only in following cases.
+  * Creating new file/object, so that name of the file can be recorded for new object and final offset can be updated for previous file.
+  * When two segments are concatenated. (eg. Transactions)
+  * When segments are truncated.
+  * When segment is created, sealed, unsealed, deleted.
+ 
+#### Metadata updates are fenced by tier-1: 
+* Table segments internally use Tier-1. Therefore, a segment store instance is fenced in a failover scenario and it can no longer make change to segment metadata. This provides strong guarantees against data corruption by zombie segment stores.
+
+#### Metadata updates are efficient:
+*	By splitting the data in multiple records, we avoid writing same data again and again but update only the records regarding modified (or last) chunk.
+*	Problem of writing tiny metadata updates to tier-2 is also solved as table store will aggregate updates to metadata for number of segments into large writes to tier-2.(recall that table store saves data in system segments).
+#### Metadata records are cached using write-through cache:
+*	Given the “append only” only semantics of segments, a very few KV records are updated during segment metadata operations except for last chunk. 
+*	The segment level operations like concat, seal, unseal are relatively infrequent.
+*	Therefore, metadata records are excellent candidates for being cached. (eg. Guava cache)
+#### Metadata offers points of extensibility:
+*	All metadata persisted should contain a version.
+*	In future, Segment metadata may contain some additional fields – Eg. Access Control Lists (ACL)
+*	In future, Chunk metadata may contain some additional fields – Eg. CRC/Checksums, 
+#### Metadata can be exported to or imported from a tier-2 object:
+*	This is useful for backward compatibility, backup and disaster recovery
+*	A snapshot of segment metadata (with metadata for all its chunks) can be exported to tier-2 on demand. Current header file format will be supported.
+*	A snapshot of segment metadata (with metadata for all its chunks) can be imported from existing tier-2 snapshot on demand. 
+*	Automatic import of current header file format will be implemented.
+
+# Key Operations
+## Segment Merge and other Layout change operations
+Segment Merge and other Layout change operations are segment level operations that change the number and layout of the chunks that make up a segment. Segment layout is specified by a linked list of chunk records. (recall here that records are stored in table store as KV pair. However, they are conceptually linked list nodes and they “point” to other records using string key as a “pointer”)
+#### Concatenation 
+* When two segments are merged via concat operation, the data stored on the tier-2 is not changed. Only the layout (sequence) of chunks is changed which is purely metadata operation. This is a simple operation consisting of concatenating two linked list of chunk metadata records by appending one linked list to other. Only last chunk metadata record of the target segment needs to “point” to first chunk metadata record of the source. The properties of target segment is updated in its header record to reflect result of concat and header record for the source is deleted. This is purely metadata operation.
+####	Defrag 
+* Multiple small chunks are copied to a big chunk using storage binding’s native capabilities (Eg, multipart upload for S3 or concat for HDFS). 
+  *	The sublist corresponding copied chunks is replaced with single new chunk record corresponding to new large file/object. Metadata operation is like deleting nodes from middle of the list.  
+  *	It is assumed that both S3 and HDFS implement concat as mostly metadata operation on their side without moving data. 
+  *	Therefore, once again it ends up being mostly a metadata operation for Pravega. 
+  *	A special corner case of defrag is when series of chunks are in the same file consecutively and chunks can be merged *in situ without modifying*. This case can be optimized by inline merge while writing new chunk.
+####	Truncate 
+  * The chunks at the head of the segment that are situated completely below the new start offset are deleted. Metadata operation is like deleting nodes from start of the list.  
+
+#### Rolling Storage 
+  * Whenever there is a need to rollover the segment or when large write needs to be split in smaller writes, new chunks is added as needed and metadata updated.
+
+## Metadata-only Operations
+#### Create
+New segment header added to KV store. No tier-2 object created.
+(If segment header record does not exist, then attempt is made to create and populate segment header and chunk records using files found on tier-2, before creating new segment header record.)
+#### OpenRead/OpenWrite
+* If segment header record exists in the KV store then the layout information from chunk metadata is read and cached.
+* If segment header record does not exist, then attempt is made to create and populate segment header and chunk records using files found on tier-2.
+
+#### Exists
+* Presence of segment header record which is marked active, indicates whether segment exists or not. 
+* Presence of segment header record which is marked active, indicates whether segment exists or not. 
+If segment header record does not exist, then attempt is made to create and populate segment header and chunk records using files found on tier-2.
+
+#### Seal
+* This is purely a metadata operation on segment header.
+
+#### Unseal
+* This is purely a metadata operation on segment header.
+
+#### Delete
+* Mark segment as deleted in segment header. 
+* All tier-2 objects and chunk metadata is deleted asynchronously.
+
+## Data Operations 
+#### Read
+* The list of chunk metadata is used to identify the chunks containing data.
+* Using chunk metadata, the corresponding tier-2 object/file is read. For efficient lookup, the chunk metadata is cached. 
+
+#### Write
+1. The list of chunk metadata is used to identify the last chunk if any.
+2. A new chunk is written to the tier-2 file/object. (to either an existing file or new depending on underlying storage provider.)
+3. The metadata for new chunk is added.
+4. If the new chunk can be merged inline or triggers a merge, it is merged. Relevant fields header and affected chunk metadata is updated in a single transaction.
+
+## Data Operations in Burst Mode
+#### Read
+* Data need not be read sequentially one chunk after another. All the relevant chunks could be read in parrallel. This is benefetial where underlying storage itself is highly distributed and replicated (Eg. HDFS, Cloud storages like S3) giving higher effective throughput. 
+* Just like normal read The list of chunk metadata is used to identify the chunks containing data.
+* Using chunk metadata, the corresponding tier-2 object/file is read in parallel. For efficient lookup, the chunk metadata is cached. 
+# Key Scenarios
+## Rolling Storage
+
+## Segment Store Failover
+1. New SS records the size of chunk that it sees.
+2. New SS seals the chunk at that offset (from previous step)
+3. Old SS can keep on writing even after this, but that doesn’t matter as we'll not read data after recorded offset.
+4. Old SS is fenced for tier-1 from making any metadata updates (all table segment updates go through tier-1).
+5. New SS starts a new chunk.
+6. New SS adds a metadata record for the new chunk.
+7. New SS replays the Write Ahead Log.
+8. New SS saves data to new chunk.
+9. If new SS fails, the process repeats
+
+# Key Concerns
+##	Bootstrap
+*	[WIP] How do we make sure system is able to boot properly by loading table segment.
+
+## Backup and Restore of the segments.
+#### Backup
+*	List all segments
+*	For each segment metadata is exported to a file (using well-known file convention)
+#### Restore
+*	Import segment metadata previously imported to a file.
+####	Compatibility 
+We wish to be backwards compatible with RollingStorage based Tier 2 layouts. 
+#####	Backward compatibility 
+* ChunkStorageManager will implement a mechanism to import existing RollingStorage header files into Segment Metadata Store. When ChunkStorageManager can not find any record it will attempt to import the RollingStorage header files.
+*  In addition, ChunkStorageManager will implement a mechanism to export existing  Segment Metadata Store records in RollingStorage 
+ header files on demand. 
+#####	Forward compatibility
+#####	Working with mixed versions (Upgrade/downgrade)
+####	Migration
+
+# Key Questions Answered
+1.	**How do we guarantee zombie segment store cannot write to tier-2?**
+Write operation is not considered complete until metadata about that write is committed. When tier-1 ledger is closed, the zombie segment store is fenced out and cannot write to tier-1. This means it cannot metadata in the table segment neither can it truncate the ledger. Whatever data written to tier-2 by zombie after its last successful metadata update will be simply ignored. This guarantees consistency for tier-2. 
+
+2.	**Will this break if tier-1 is changed to something other than Bookkeeper?**
+Yes. Unless its replacement also provides automatic fencing on closed ledgers.
+
+3.	**How do we guarantee multiple segment stores never write to the same file?**
+Each segment store instance gets a unique id when instantiated (epoch in current case).  This id is used/included while generating a file/object name for a given segment. 
+
+4.	**You mentioned both Append and Merge. Aren’t we supposed to have CRWD only?**
+The API contract does not require append.  But is free to use append to improve performance by writing multiple chunks to the same underlying file/object. Merge is also optional but if efficient implemntation *is* available we should be able to leverage it.
+
+5.	**There will be large number of small objects. Will this not be a problem?**
+No. 
+* (a)	For the storage providers that do provide append operations - Same object/file will contain multiple consecutive chunks. Because of guaranteed Single Writer pattern no fencing gymnastics are necessary thereby providing fast write performance. Because same file is appended to the resultant file contains several chunks which improves read performance as well. The chunk metadata can be merged “inline”.
+* (b)	For the storage providers that do not provide append we defragment the segment by using native concat capabilities which are assumed to be efficiently implemented by underlying storage. 
+* (c)	For reads – intermediate results for offset search will be aggressively cached. 
+
+
+# Design Details
+## Components
+Component | Responsibilities | Collaborations
+-- | -- | --
+SegmentMetadataStore | Store all the metadata for the segments associated   with for the given container.   Data is stored as simple KV store.    Interface follows repository pattern. |  
+SegmentMetadataCache | write through cache for SMTS entry |  
+ChunkStorageManager | Translates segment operations to operations on individual chunks. |  
+ChunkStorageProvider (s) | Component that provides bindings for various storage providers. |  
+StorageWriter | Periodically writes data to tier-2 |  
+StorageReader | Prefetches the data from tier-2 |  
+StorageOptimiser | Periodically merges set of small tier-2 objects into   a larger object.   Remove deleted objects from the tier-2. |  
+
+## API contracts
+
+### ChunkStorageProvider
+```java
+
+/**
+ * Handle to a chunk
+ */
+public class ChunkHandle {
+    /**
+     * Gets the name of the Chunk.
+     */
+    String getSegmentName();
+
+    /**
+     * Gets a value indicating whether this Handle was open in ReadOnly mode (true) or ReadWrite mode (false).
+     */
+    boolean isReadOnly();
+}
+
+/**
+ * Chunk Information.
+ */
+public class ChunkInfo {
+    /**
+     * Gets length of the chunk.
+     * @return long length of the chunk.
+     */
+    long getLength();
+
+    /**
+     * Gets name of the chunk
+     * @return String name of the chunk.
+     */
+    String getName();
+   
+}
+
+/**
+ * Defines an abstraction for Permanent Storage.
+ * Note: not all operations defined here are needed.
+ */
+public interface ChunkStorageProvider extends AutoCloseable {
+    /**
+     * Gets a value indicating whether this Storage implementation supports truncate operation on underlying storage object.
+     *
+     * @return True or false.
+     */
+    boolean supportsTruncation();
+
+
+    /**
+     * Gets a value indicating whether this Storage implementation supports append operation on underlying storage object.
+     *
+     * @return True or false.
+     */
+    boolean supportsAppend();
+
+
+    /**
+     * Gets a value indicating whether this Storage implementation supports merge operation on underlying storage object.
+     *
+     * @return True or false.
+     */
+    boolean supportsConcat();
+
+    /**
+     * Determines whether named file/object exists in underlying storage.
+     *
+     * @param chunkName Name of the storage object to check.
+     * @return True if the object exists, false otherwise.
+     */
+    CompletableFuture<Boolean> exists(String chunkName);
+
+    /**
+     * Creates a new file.
+     *
+     * @param chunkName String name of the storage object to create.
+     * @return CompletableFuture A CompletableFuture corresponding to completion of the operation.
+     * @throws IOException Throws IOException in case of I/O related exceptions.
+     */
+    CompletableFuture<ChunkHandle> create(String chunkName) throws IOException;
+
+    /**
+     * Deletes a file.
+     *
+     * @param handle ChunkHandle of the storage object to delete.
+     * @return CompletableFuture A CompletableFuture corresponding to completion of the operation.
+     * @throws IOException Throws IOException in case of I/O related exceptions.
+     */
+    CompletableFuture delete(ChunkHandle handle) throws IOException;
+
+    /**
+     * Opens storage object for Read.
+     *
+     * @param chunkName String name of the storage object to read from.
+     * @return CompletableFuture A CompletableFuture containing a ChunkHandle.
+     * @throws IOException Throws IOException in case of I/O related exceptions.
+     * @throws IllegalArgumentException If argument is invalid.
+     */
+    CompletableFuture<ChunkHandle> openRead(String chunkName) throws IOException, IllegalArgumentException;
+
+    /**
+     * Opens storage object for Write (or modifications).
+     *
+     * @param chunkName String name of the storage object to write to or modify.
+     * @return CompletableFuture A CompletableFuture containing a ChunkHandle.
+     * @throws IOException Throws IOException in case of I/O related exceptions.
+     * @throws IllegalArgumentException If argument is invalid.
+     */
+    CompletableFuture<ChunkHandle> openWrite(String chunkName) throws IOException, IllegalArgumentException;
+
+    /**
+     * Retrieves the ChunkInfo for given name.
+     *
+     * @param chunkName String name of the storage object to read from.
+     * @return CompletableFuture A CompletableFuture containing a ChunkInfo.
+     * @throws IOException Throws IOException in case of I/O related exceptions.
+     * @throws IllegalArgumentException If argument is invalid.
+     */
+    CompletableFuture<ChunkInfo> getInfo(String chunkName) throws IOException, IllegalArgumentException;
+
+    /**
+     * Reads a range of bytes from the underlying storage object.
+     *
+     * @param handle ChunkHandle of the storage object to read from.
+     * @param fromOffset Offset in the file from which to start reading.
+     * @param length Number of bytes to read.
+     * @param buffer Byte buffer to which data is copied.
+     * @param bufferOffset Offset in the buffer at which to start copying read data.
+     * @return CompletableFuture A CompletableFuture containing number of bytes read.
+     * @throws IOException Throws IOException in case of I/O related exceptions.
+     * @throws IllegalArgumentException If argument is invalid.
+     * @throws NullPointerException  If the parameter is null.
+     * @throws IndexOutOfBoundsException If the index is out of bounds.
+     */
+    CompletableFuture<Integer> read(ChunkHandle handle, long fromOffset, int length, byte[] buffer, int bufferOffset) throws IOException, NullPointerException, IndexOutOfBoundsException;
+
+
+    /**
+     * Writes the given data to the underlying storage object.
+     *
+     * @param handle ChunkHandle of the storage object to write to.
+     * @param offset Offset in the file to start writing.
+     * @param length Number of bytes to write.
+     * @param data An InputStream representing the data to write.
+     * @return CompletableFuture A CompletableFuture containing number of bytes written.
+     * @throws IOException Throws IOException in case of I/O related exceptions.
+     */
+    CompletableFuture<Integer> write(ChunkHandle handle, long offset, int length, InputStream data) throws IOException;
+
+    /**
+     * Concatenates two or more chunks.
+     *
+     * @param target String Name of the storage object to concat to.
+     * @param sources Array of ChunkHandle to existing chunks to be appended to the target. The chunks are appended in the same sequence the names are provided.
+     * @return CompletableFuture A CompletableFuture corresponding to completion of the operation.
+     * @throws IOException Throws IOException in case of I/O related exceptions.
+     * @throws UnsupportedOperationException If this operation is not supported by this provider.
+     */
+    CompletableFuture<Integer> concat(ChunkHandle target, ChunkHandle... sources) throws IOException, UnsupportedOperationException;
+
+    /**
+     * Truncates a given chunk.
+     *
+     * @param handle ChunkHandle of the storage object to truncate.
+     * @param offset Offset to truncate to.
+     * @return CompletableFuture A CompletableFuture corresponding to completion of the operation.
+     * @throws IOException Throws IOException in case of I/O related exceptions.
+     * @throws UnsupportedOperationException If this operation is not supported by this provider.
+     */
+    CompletableFuture truncate(ChunkHandle handle, long offset) throws IOException, UnsupportedOperationException;
+
+    /**
+     * Sets readonly attribute for the chunk.
+     *
+     * @param handle ChunkHandle of the storage object.
+     * @param isReadonly True if chunk is set to be readonly.
+     * @return CompletableFuture A CompletableFuture corresponding to completion of the operation.
+     * @throws IOException Throws IOException in case of I/O related exceptions.
+     * @throws UnsupportedOperationException If this operation is not supported by this provider.
+     */
+    CompletableFuture<Boolean> setReadonly(ChunkHandle handle, boolean isReadonly) throws IOException, UnsupportedOperationException;
+}
+```
+
+### BaseChunkStorageProvider
+The implementation of chunk provider will be further simplified by inheriting from BaseChunkStorageProvider which provides logging and metrcis. In this case, the derived class is supposed to override number of abstract methods.
+```java
+public abstract class BaseChunkStorageProvider implements ChunkStorageProvider {
+
+    protected static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(BaseChunkStorageProvider.class);
+    abstract protected ChunkInfo doGetInfo(String chunkName) throws IOException, IllegalArgumentException;
+
+    abstract protected ChunkHandle doCreate(String chunkName) throws IOException, IllegalArgumentException;
+
+    abstract protected boolean doesExist(String chunkName) throws IOException, IllegalArgumentException;
+
+    abstract protected boolean doDelete(ChunkHandle handle) throws IOException, IllegalArgumentException;
+
+    abstract protected ChunkHandle doOpenRead(String chunkName) throws IOException, IllegalArgumentException;
+
+    abstract protected ChunkHandle doOpenWrite(String chunkName) throws IOException, IllegalArgumentException;
+
+    abstract protected int doRead(ChunkHandle handle, long fromOffset, int length, byte[] buffer, int bufferOffset) throws IOException, NullPointerException, IndexOutOfBoundsException;
+
+    abstract protected int  doWrite(ChunkHandle handle, long offset, int length, InputStream data) throws IOException, IndexOutOfBoundsException;
+
+    abstract protected int doConcat(ChunkHandle target, ChunkHandle... sources) throws IOException, UnsupportedOperationException;
+
+    abstract protected boolean doTruncate(ChunkHandle handle, long offset) throws IOException, UnsupportedOperationException;
+
+    abstract protected boolean doSetReadonly(ChunkHandle handle, boolean isReadOnly) throws IOException, UnsupportedOperationException;
+
+}
+
+```
+
+
+## Data structures
+### Segment Metadata (1 per segment)
+* Key – segment name , 
+* Persisted to disk – yes (via table store)
+* Mutable – yes 
+* Value -  Serialized record containing following info
+  * Status (bit flags indicating status of the segment - Sealed , Deleted etc etc.)
+  * Start offset
+  * Length
+  * Last chunk pointer 
+  * First chunk pointer
+  * Max Rolling Length - Per segment setting
+  * Owner Epoch - epoch of the owner segment store. 
+  * Offset at which last chunk starts (optimization useful during calculations of correct offset for writing new data)
+  * Offset at data in the first chunk starts (optimization useful during reading when truncation is involved.)
+
+### Chunk Metadata ( 1 per chunk, multiple )   
+* Key – “chunk-<N>” ,   where N is contiguous monotonically increasing chunk number starting with 0 
+* Persisted to disk – yes (via table store)
+* Mutable – Mostly immutable , once written this data seldom changes.
+* Value -  Serialized record containing following info
+  * Chunk path/name on the tier-2 storage
+  * length
+  * Pointer to next chunk metadata record. (String name)
+
+## Assumptions
+It is helpful for us to explicitly state these assumption to better understand available design space and it’s constraints.
+
+#### Throughput 
+It is a fundamental assumption of Pravega architecture that Tier-1 provides low latency using high end storage devices whereas Tier-2 provides cheap long-term storage at higher throughput. The storage system design will take advantage of following facts
+*	Tier-2 is not on a critical path for write operation. Write to tier-2 is designed to be async.
+*	Tail reads should be mostly served from cache. Tier-2 should not be on a critical path for *tail read*.
+*	In case of historical/Batch reads, throughput matters substantially more than fast “first byte read time” and any latency in reading the first bytes is eventually amortized by higher throughput. 
+*	In addition, for sequential reads the data can be prefetched in large read operations to increase performance further.
+
+#### Segment is an opaque sequence of bytes
+There is a **hard requirement** that the actual sequence of data bytes stored inside a storage object/file must match byte by byte to sequence of bytes that user provided. 
+
+* Tier-2 does not interprete the user provided bytes in any way. For pravega the data is an opaque.
+* Tier-2 *does not change* the original sequence of bytes nor mutates them.
+* There are no any addition headers and footers added directly to or embeded in the user data.
+* The actual sequence of bytes is not changed at all. Eg. data is not encrypted, not compressed, no erasure encoding or error  correction bits are added.
+*  However we may store a single segment in _Multiple storage objects_
+*	 There may be additional headers/footers as _separate metadata objects_ in addition to segment data.
+
+#### Strong assumptions about tier-1 fencing.
+This design critically depends on ability of Bookkeeper tier-1 to fence old/outdated bookie writer. 
+
+## Priorities and Tradeoffs
+Any system design inevitably involves making tough choices when conflicting requirements cannot be achieved simultaneously. Below are our guidelines when making such choices. 
+
+1.	Prefer consistency and correctness guarantees over higher performance.  
+2.	Prefer write throughput over write latency.  
+3.	Prefer focus on making normal performance fast and keeping it just-good-enough/tolerable/acceptable in exceptional situations.
+4.	Prefer writing big chunks of data over eagerly evicting cache. 
+5.	Prefer not evicting system segments whenever possible.
+6.	Prefer admin initiated maintenance operations.
+7. Prefer conservative approach to changing on-disk metadata formats by being backward and forward compatible.
+
+# Pros and Cons
+The upside:
+- No longer using Tier 2 for Fencing. All such operations are done by relying in Tier 1 writes (which have fencing built-in).
+- No longer worrying about zombie cases (runaway segment Container instances) as Container instances will not be competing for the same Chunks anymore.
+- Support for wider variety of Tier 2 implementations
+- Less metadata in Tier 2 (no more Header files)
+
+The downside:
+- Expecting a larger number of Tier 2 Chunks (Files, Objects, etc.)
+- Require access to Tier 1 (Metadata Table) so we can determine the Tier 2 layout of a Segment.
+    - This can be mitigated by periodically snapshoting the SMTS contents as a Header file (see Backwards Compatibility)
