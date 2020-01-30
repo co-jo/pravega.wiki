@@ -12,6 +12,46 @@ If schema management can be performed at the Streaming Storage layer, then all a
 
 So, the objective is to provide a way for applications to declare schemas and have a way to evolve this schema and communicate these changes to downstream applications so that they can react to and process events with different schemas.
 
+## A central schema store service
+There are many classes of applications that would benefit from the knowledge of schema that was used to serialize the data. 
+Including the schema with the data is particularly useful for streams where schema is evolved and there could be events with different schemas present. Some serialization format (e.g. avro) even mandate knowledge of writer schema during deserialization. Including schema with each event could have huge overheads, esp when the schema is larger than the serialized data. 
+To cater to these needs, it would be nice if there was a central service that allowed efficient and durable storage and retrieval of schemas. 
+This service would be complemented by a client side library that stores and retrieves schemas and caches them locally. 
+This service would be a central registry of schemas that are grouped by streams. It would enforce compatibility checks as the schema within a stream is evolved. 
+
+Presence of such a service would enable greater decoupling and reduced coordination during development phase between different teams working against the data in a stream. Teams can work independently, with the assurance that their changes will not break any other application running of the stream. 
+
+By uploading schema into a registry and referencing them using a small identifier, has advantages of reduced payload size while accruing benefits of sharing schema with downstream applications.  
+
+The benefits of registry are not limited only to formats like avro where writer schema needs to be presented to readers for deserialization. The knowledge of structure of data is advantageous even for self describing formats like json as without a schema the semantic meaning of fields may be lost. 
+Furthermore, registry service would become enabler for certain class of applications that would benefit greatly from an ability to dynamically retrieve schemas for the data from a stream and can process data in streams without any prerequisite knowledge of schema. 
+
+To broadly understand the use case, we will focus on types of applications and classify them into two broad categories. 
+1. Applications with implicit knowledge of structure of data they work with by having the schema embedded in the code. 
+2. Applications that do not have schema included in their code base and dynamically react to data they need to process.  
+
+First class of applications would have writer applications produce events with writer schema into pravega streams. And reader applications would use their reader schema to deserialize and read events back from the stream in a structure by doing schema on read. They dont necessarily have a need to share writer schema with reader applications (except if the serialization format mandates it, a la avro). 
+However, even these classes of applications can benefit from presence of schema registry if schemas in the stream are evolved in accordance to compatibility requirements. Choosing a serialization format that supports schema evolution and a schema registry that performs compatibility checks before accepting any new writers will prevent upstream applications from introducing incompatible events into the stream that could break downstream applications. 
+This allows for lesser coordination between different teams and this faster development cycles and higher productivity. 
+
+Second class of applications typically require writers to share schemas such that downstream applications can use them. 
+Even in this classification, we can categorize these applications into two sub categories - 
+1. Applications that need to know the schema metadata for each event individually. 
+Example of such an applications would be psearch. They may need an ability to deserialize the event, by using the writer schema, into a generic record. 
+2. Applications that apply a schema on read on all records. But they may retrieve this schema dynamically corresponding to the data source they need to work against. As long as that schema is compatible with the write time schema they can safely apply schema on read to read the data.
+Example of such an application would be SQL. They would want the view data in the stream in a tabular form, thus assume a fixed structure for all events as they are deserialized. 
+
+These applications require a mechanism to retrieve schema for the data in the stream, either for each event or a single compatible schema to process all events. A central registry that exposes service apis to retrieve schemas corresponding to a stream and also allows for evolution of schemas within the stream with guarantees that downstream applications will not break. 
+Take following use case as an example: 
+Imagine an SQL application that provides tabular views of data in pravega streams which is configured with pravega cluster and registry. 
+Users could simply express their SQL queries and the schema would be retrieved automatically from the registry and usingits structure, tabular views could be created on streaming data.
+```
+CREATE STREAM sensorData WITH (PRAVEGA-STREAM='scope/sensorDataStream', VALUE_FORMAT='AVRO’); 
+SELECT * FROM sensorData;
+```
+
+Take another example, this time psearch for searching on streams. While indexing event, as psearch reads from a stream, it can automatically retrieve schema for the data and use the deserializer to read event and create a document with all the fields in the event to index.  
+
 ## Schema Registry:
 
 We propose to build a new service in Pravega called Schema Registry. A schema registry is a centralized single source of truth about schemas of data stored in a pravega stream. It will not just store the schemas but will also enforce compatibility checks as schemas are evolved.
@@ -41,40 +81,6 @@ Design Goals:
 Non-goals:
 
 - No enforcement of schema on the data path after client initialization.
-
-## Benefits of a centralized schema store
-
-1. A central registry that describes the data in a stream and enforces compatibility checks as it allows evolution of schemas allows for greater decoupling and reduced coordination during development phase between different teams working against the data in a stream. Teams can work independently, with the assurance that their changes will not break any other application running of the stream. 
-2. There is advantage certain applications can accrue by sharing schema metadata for the data that they write into the stream so that downstream applications can work with the data with the knowledge of its structure. Even for self describing formats like json. 
-Including the schema with the data is particularly useful for streams where schema is evolved and there could be events with different schemas present. 
-Some serialization format (e.g. avro) also mandate knowledge of writer schema during deserialization. Including schema with each event could be very costly. 
-By uploading schema into a registry and referencing them using a small identifier, has advantages of reduced payload size while accruing benefits of sharing schema with downstream applications.  
-
-To broadly understand the use case, we will focus on types of applications and classify them into two broad categories. 
-1. Applications that implicit knowledge of structure of data they work with by having the schema embedded in the code. 
-2. Applications that do not have schema included in their code base and dynamically react to data they need to process.  
-
-First class of applications would have writer applications produce events with writer schema into pravega streams. And reader applications would use their reader schema to deserialize and read events back from the stream in a structure by doing schema on read. They dont necessarily have a need to share writer schema with reader applications (except if the serialization format mandates it, a la avro). 
-However, even these classes of applications can benefit from presence of schema registry if schemas in the stream are evolved in accordance to compatibility requirements. Choosing a serialization format that supports schema evolution and a schema registry that performs compatibility checks before accepting any new writers will prevent upstream applications from introducing incompatible events into the stream that could break downstream applications. 
-This allows for lesser coordination between different teams and this faster development cycles and higher productivity. 
-
-Second class of applications typically require writers to share schemas such that downstream applications can use them. 
-Even in this classification, we can categorize these applications into two sub categories - 
-1. Applications that need to know the schema metadata for each event individually. 
-Example of such an applications would be psearch. They may need an ability to deserialize the event, by using the writer schema, into a generic record. 
-2. Applications that apply a schema on read on all records. But they may retrieve this schema dynamically corresponding to the data source they need to work against. As long as that schema is compatible with the write time schema they can safely apply schema on read to read the data.
-Example of such an application would be SQL. They would want the view data in the stream in a tabular form, thus assume a fixed structure for all events as they are deserialized. 
-
-These applications require a mechanism to retrieve schema for the data in the stream, either for each event or a single compatible schema to process all events. A central registry that exposes service apis to retrieve schemas corresponding to a stream and also allows for evolution of schemas within the stream with guarantees that downstream applications will not break. 
-Take following use case as an example: 
-Imagine an SQL application that provides tabular views of data in pravega streams which is configured with pravega cluster and registry. 
-Users could simply express their SQL queries and the schema would be retrieved automatically from the registry and usingits structure, tabular views could be created on streaming data.
-```
-CREATE STREAM sensorData WITH (PRAVEGA-STREAM='scope/sensorDataStream', VALUE_FORMAT='AVRO’); 
-SELECT * FROM sensorData;
-```
-
-Take another example, this time psearch for searching on streams. While indexing event, as psearch reads from a stream, it can automatically retrieve schema for the data and use the deserializer to read event and create a document with all the fields in the event to index.  
 
 ## **Design**
 
