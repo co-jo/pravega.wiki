@@ -255,9 +255,9 @@ We wish to be backwards compatible with RollingStorage based Tier 2 layouts.
  header files on demand. 
 ####	Migration
 *  Mixed Version  
-  * During upgrade the segment stores can be upgraded in staggered manner. The new implementation will be backward compatible with RollingStorage based Tier 2 layouts. (see above.)
+   * During upgrade the segment stores can be upgraded in staggered manner. The new implementation will be backward compatible with RollingStorage based Tier 2 layouts. (see above.)
 *  Rollback
-  * Rollback of version after system is completely upgraded will not be supported.
+   * Rollback of version after system is completely upgraded will not be supported.
 # Key Questions Answered
 1.	**How do we guarantee zombie segment store cannot write to tier-2?**
 Write operation is not considered complete until metadata about that write is committed. When tier-1 ledger is closed, the zombie segment store is fenced out and cannot write to tier-1. This means it cannot metadata in the table segment neither can it truncate the ledger. Whatever data written to tier-2 by zombie after its last successful metadata update will be simply ignored. This guarantees consistency for tier-2. 
