@@ -46,7 +46,7 @@ Take following use case as an example:
 Imagine an SQL application that provides tabular views of data in pravega streams which is configured with pravega cluster and registry. 
 Users could simply express their SQL queries and the schema would be retrieved automatically from the registry and usingits structure, tabular views could be created on streaming data.
 ```
-CREATE STREAM sensorData WITH (PRAVEGA-STREAM='scope/sensorDataStream', VALUE_FORMAT='AVRO’); 
+CREATE STREAM sensorData WITH (PRAVEGA-STREAM='scope/sensorDataStream'); 
 SELECT * FROM sensorData;
 ```
 
@@ -106,23 +106,23 @@ Following are the logical APIs exposed by the schema registry. They are represen
 
 ```
     interface SchemaRegistry {
-        void addStream(String scope, String stream, Compatibility compatibility, SchemaType type);
+        void addStream(String scope, String stream, @Nullable String eventType, Compatibility compatibility, SchemaType type);
 
-        void updateStreamCompatibility(String scope, String stream, Compatibility compatibility);
+        void updateStreamCompatibility(String scope, String stream, @Nullable String eventType, Compatibility compatibility);
 
-        VersionInfo updateSchema(String scope, String stream, SchemaInfo schema, VersionInfo previousVersion);
+        VersionInfo updateSchema(String scope, String stream,  @Nullable String eventType, SchemaInfo schema, VersionInfo previousVersion);
 
         SchemaInfo getSchema(String scope, String stream, VersionInfo version);
 
-        SchemaInfo getLatestSchema(String scope, String stream);
+        SchemaInfo getLatestSchema(String scope, String stream, @Nullable String eventType);
 
-        VersionInfo getSchemaVersion(String scope, String stream, byte[] fingerprint);
+        VersionInfo getSchemaVersion(String scope, String stream, @Nullable String eventType, SchemaInfo schema, byte[] fingerprint);
 
-        boolean checkCompatibility(String scope, String stream, VersionInfo writeVersion, VersionInfo readVersion);
+        boolean checkCompatibility(String scope, String stream, @Nullable String eventType, VersionInfo writeVersion, VersionInfo readVersion);
 
-        boolean checkCompatibility(String scope, String stream, SchemaInfo schema);
+        boolean checkCompatibility(String scope, String stream, @Nullable String eventType, SchemaInfo schema);
 
-        List<SchemaWithVersion> getAllSchemas(String scope, String stream);
+        List<SchemaWithVersion> getAllSchemas(String scope, String stream, @Nullable String eventType);
 
         class SchemaWithVersion {
             SchemaInfo schema;
@@ -137,34 +137,43 @@ Following are the logical APIs exposed by the schema registry. They are represen
             SchemaType schemaType;
 			String customSchemaTypeName; // used for custom schematype
             byte[] schemaData;
+			Map<String, String> properties; 
         }
     }
 ```
 ```
 enum SchemaType {
     None,
-    // region Primitive    
-    Byte,
-    Boolean,
-    Int32,
-    Int64,
-    Float,
-    String,
-    Byte[],
-    // endregion
-    //region complex
     Avro,
     Protobuf,
     Thrift,
     Json,
-    // endregion
     Custom
 }
 ```
 
-Schema Registry will support multiple types of serialization systems. For primitive SchemaTypes the payload SchemaData will be null. For Complex data types, like Avro, proto etc, the schema would be send in binary or String form. For custom schema type, the user needs to provide the schema in binary form. The custom schema format is not interpreted by Pravega systems or schema registry.
+Schema Registry will support multiple types of serialization systems. For data types like Avro, proto etc, the schema would be send in binary or String form. For custom schema type, the user needs to provide the schema in binary form. The custom schema format is not interpreted by Pravega systems or schema registry.
 
-Compatibility:
+### SchemaInfo
+SchemaInfo will have a schema type and schema data in binary form. It will also include a key/value properties map which will hold user defined keys and values and can be used for tagging the schema. 
+
+### VersionInfo
+Version is a 32 bit counter. The version is used to uniquely identify a schema within a stream. So all schemas within a stream will be uniquely identified by a unique version. 
+
+### Sub-grouping on EventType within a Stream:
+To support scenarios like event sourcing, allowing multiple classes of events to coexist within a stream and are evolved independently, we propose a concept of sub grouping a stream into multiple `eventType` groups. Each sub-group will be the smallest unit where schemas are grouped, versioned and checked for compatibility. 
+For streams that do not have any event class specified, a default stream level grouping will be used. 
+
+So schemas are either evolved at stream level or at sub group, event Type, level. All Apis include an optional eventType parameters which identifies this subgroup within a stream.
+Serializers and deserializers continue to write events with corresponding schema version. The event type information will always be included as an attribute in the schema properties. 
+
+The notion of sub-grouping has implication for apps that want to use one specific schema for schema on read. They cannot deserialize all events with such a schema. In such cases, we can have a model for sub grouping as a qualifier to only process events of specific type while ignoring/skipping over events of other types. 
+For example SQL apps can be authored to explicitly query for stream.subGroup instead of stream.
+
+```CREATE STREAM sensorData WITH (PRAVEGA-STREAM='scope/sensorDataStream/heatSensors');```
+The deserializer in this case could "skip" events that are not for the subgroup heatsensors and only deserialize and give a view over heatsensor data.
+
+### Compatibility:
 Stream admins can choose one of following values for CompatibilityStrategy:
 
 - OUT\_OF\_BAND/EXTERNAL: Allow all schema changes without any compatibility check. The responsibility to manage compatibility is left to the schema owner out of band.
@@ -175,11 +184,13 @@ Stream admins can choose one of following values for CompatibilityStrategy:
 
 \* TRANSITIVE property implies compatibility check against all previous schemas. Non transitive checks only against previous schemata.
 
+The compatibility settings will be applied at an event 
+
 ## Schema Storage
 
 Since Pravega is a highly scalable reliable and durable storage system. Schema Registry will be backed by the pravega as the underlying storage layer. However, we will keep the storage backend is pluggable which allows administrators to choose a different storage backend which could be another registry or store. 
 
-For each stream, all schema versions and compatibility settings will be stored in a dedicated pravega revisioned stream segment as it supports conditional writes. However, this has a drawback of putting limits of 1 Mb on the size of each writes. In the event that schemas can be much larger than 1 Mb, they can be stored as a file or an object in tier-2 with their url included in the revisioned stream. 
+For each stream, all schema versions and compatibility settings will be stored in a dedicated pravega revisioned stream segment as it supports conditional writes. However, this has a drawback of putting limits of 8 Mb on the size of each writes. In the event that schemas can be much larger than 8 Mb, they can be stored using byte stream apis into a new stream. We dont suppose a lot of schemas to be larger than 8 Mbs, so we wont proliferate the number of such streams being created.  
 
 ![](https://github.com/shiveshr/pravega-1/blob/image/documentation/src/docs/img/schema%20storage.png)
 
@@ -229,11 +240,11 @@ If they are instantiated with PravegaSerializers then they will automatically co
 During writer's creation, the clientFactory's createEventWriter method will also check with controller if schema is enforced and if enforced, then it will reject writers that do not supply an implementation of PravegaSerializers.
 Pravega serializer would embed this version number with every message. It will also maintain a cache of retrieved schemas with version ids. So writers will need to contact schema registry only once.
 
-We will use following structure for encoding schema id with each serialized event. It will take up 5 additional bytes per event.
+We will use following structure for encoding schema id with each serialized event. It will take up additional bytes per event. First byte will be the magic byte that describes the encoding format. Subsequent bytes will be used to encode the schema version. We have multiple options to encode the version. We could use protobuf's integer encoding to have varint encoding, whereby saving on some bytes. A simpler option could be to simply use 4 bytes, but the we dont envison schema versions within a stream to require a 2 billion key space. For all practical purposes 2 bytes may suffice as that gives us upto 65536 evolutions of schema. But to be on safer side, we could use 3 bytes for encoding version as that may be large enough while still saving on 1 byte. At scale and particularly for smaller events, saving 1 byte per event may yield considerable savings. 
 
 ```
-|       1 byte        |     4 byte     | <serialized event's length>  |
-|    Encoding format  | Schema Version |       Serialized Data        |
+|       1 byte        |     2-4 byte     | <serialized event's length>  |
+|    Encoding format  |  Schema Version  |       Serialized Data        |
 ```
 
 Consequently, as clients would deserialize the event using Pravega's Serializers, the serializer would first read the schema version and retrieve the schema from the Schema Registry and cache it. So readers will only call into Schema Registry everytime they encounter a new schema id.
@@ -251,10 +262,9 @@ Following is a representational code of PravegaSerializer:
             byte[] fingerprint = schema.getSchemaFingerprint();
             VersionInfo schemaVersion = versionCache.get(fingerprint, () -> client.getSchemaVersion(fingerprint));
             ByteBuffer byteBuffer;
-            if (isPrimitive()) {
-                byteBuffer.put(PROTOCOL);
-                byteBuffer.put(schemaVersion.toBytes());
-            }
+
+            byteBuffer.put(PROTOCOL);
+            byteBuffer.put(schemaVersion.toBytes());
             serialize(obj, schema, byteBuffer);
             return byteBuffer;
         }
@@ -262,28 +272,23 @@ Following is a representational code of PravegaSerializer:
         @Override
         public T deserialize(ByteBuffer data) throws ExecutionException {
             SchemaData writerSchema = null;
-            if (isPrimitive()) {
-                byte[] bytes = new byte[Integer.BYTES];
-                data.get(bytes, 1, Integer.BYTES);
-                VersionInfo versionInfo = VersionInfo.fromBytes(bytes);
-                writerSchema = schemaCache.get(versionInfo, () -> client.getSchema(versionInfo));
-            }
+
+            byte[] bytes = new byte[Integer.BYTES];
+            data.get(bytes, 1, Integer.BYTES);
+            VersionInfo versionInfo = VersionInfo.fromBytes(bytes);
+            writerSchema = schemaCache.get(versionInfo, () -> client.getSchema(versionInfo));
+            
             return deserialize(data, writerSchema, schema);
         }
 
         abstract void serialize(T var, SchemaData schema, ByteBuffer buffer);
         abstract T deserialize(ByteBuffer var, SchemaData writerSchema, SchemaData readerSchema);
-        abstract boolean isPrimitive();
     }
 ```
 
 PravegaSerializers will hide the interaction with schema registry and cache the schema locally as well. For primitive schema types, the serializer will not embed the version information. For complex types the version will be read and written using above logic. And then appropriate derived class's implementation for serializing/deserializing the data will be invoked. 
 Pravega will provide implementation for popular serialization systems. For example, for Avro and Protobuf we will have implementation as PravegaAvroSerializer and PravegaProtobufSerializer respectively. Developers can also supply custom implementation of `Serializer`. 
 
-Example for Integer:
-```
-        PravegaPrimitiveSerializer<Integer> serializer = new PravegaPrimitiveSerializer<>();
-```
 
 Example for avro:
 ```
