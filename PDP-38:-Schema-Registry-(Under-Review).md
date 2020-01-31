@@ -135,9 +135,9 @@ Following are the logical APIs exposed by the schema registry. They are represen
 
         class SchemaInfo {
             SchemaType schemaType;
-			String customSchemaTypeName; // used for custom schematype
+            String customSchemaTypeName; // used for custom schematype
             byte[] schemaData;
-			Map<String, String> properties; 
+            Map<String, String> properties; 
         }
     }
 ```
