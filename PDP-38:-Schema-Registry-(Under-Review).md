@@ -28,7 +28,7 @@ This allows for lesser coordination between different teams and this faster deve
 Second class of applications typically require writers to share schemas such that downstream applications can use them. 
 Even in this classification, we can categorize these applications into two sub categories - 
 1. Applications that need to know the schema metadata for each event individually. 
-Example of such an applications would be psearch. They may need an ability to deserialize the event, by using the writer schema, into a generic record. 
+Example of such an applications would be a search one that requires the ability to deserialize the event, by using the writer schema, into a generic record. 
 2. Applications that apply a schema on read on all records. But they may retrieve this schema dynamically corresponding to the data source they need to work against. As long as that schema is compatible with the write time schema they can safely apply schema on read to read the data.
 Example of such an application would be SQL. They would want the view data in the stream in a tabular form, thus assume a fixed structure for all events as they are deserialized. 
 
