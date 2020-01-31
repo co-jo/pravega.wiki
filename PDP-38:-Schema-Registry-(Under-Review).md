@@ -68,7 +68,7 @@ Pravega will continue to be decoupled from serialization format and only deal wi
 
 Typically, the applications would prefer a serialization system that supports describing the structure of data in a formal language and allows them to evolve the schema. The popular choices are Avro, Protobuf, Thrift. The new schema registry will provide in house validation for these popular serialization formats, while it is designed to be plugged with custom schema validation code for any custom serialization system too.
 
-Design Goals:
+#### Design Goals:
 
 - Provide a centralized service for storing and retrieving schemas.
 - Assign and store versioned history for schemas for a stream.
@@ -154,13 +154,13 @@ enum SchemaType {
 
 Schema Registry will support multiple types of serialization systems. For data types like Avro, proto etc, the schema would be send in binary or String form. For custom schema type, the user needs to provide the schema in binary form. The custom schema format is not interpreted by Pravega systems or schema registry.
 
-### SchemaInfo
+#### SchemaInfo
 SchemaInfo will have a schema type and schema data in binary form. It will also include a key/value properties map which will hold user defined keys and values and can be used for tagging the schema. 
 
-### VersionInfo
+#### VersionInfo
 Version is a 32 bit counter. The version is used to uniquely identify a schema within a stream. So all schemas within a stream will be uniquely identified by a unique version. 
 
-### Sub-grouping on EventType within a Stream:
+#### Sub-grouping on EventType within a Stream:
 To support scenarios like event sourcing, allowing multiple classes of events to coexist within a stream and are evolved independently, we propose a concept of sub grouping a stream into multiple `eventType` groups. Each sub-group will be the smallest unit where schemas are grouped, versioned and checked for compatibility. 
 For streams that do not have any event class specified, a default stream level grouping will be used. 
 
@@ -173,7 +173,7 @@ For example SQL apps can be authored to explicitly query for stream.subGroup ins
 ```CREATE STREAM sensorData WITH (PRAVEGA-STREAM='scope/sensorDataStream/heatSensors');```
 The deserializer in this case could "skip" events that are not for the subgroup heatsensors and only deserialize and give a view over heatsensor data.
 
-### Compatibility:
+#### Compatibility:
 Stream admins can choose one of following values for CompatibilityStrategy:
 
 - OUT\_OF\_BAND/EXTERNAL: Allow all schema changes without any compatibility check. The responsibility to manage compatibility is left to the schema owner out of band.
