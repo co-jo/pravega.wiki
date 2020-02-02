@@ -15,7 +15,7 @@ The goal of this work is to provide a way for applications to declare schemas an
 ## Schema Management and Application Use Cases:
 Let us take time to formally define a few concepts that will be meaningful while talking about schema management. 
 
-Schema Evolution: Allowing schemas to change without breaking writers and readers. Serialization systems that support schema evolution allow using different schemas during writes and reads. Serialization systems that support evolution require that schemas be compatible as they are changed. 
+Schema Evolution: Schema evolution is simply changing the schema used in a stream. Serialization systems that support schema evolution allow using different schemas during writes and reads. In such cases a valid evolution requires that schemas be compatible as they are changed. 
 
 Compatibility: Two schemas are said to be compatible if data written using one schema can be read using another schema. Two  schemas can be compatible in either backward, forward or both directions. The rules of compatibility will typically be different for different serialization systems. 
 
@@ -232,8 +232,9 @@ To start with, we will only support Compatibility checker for Avro and Json. Goi
 
 To start with, compatibility checks for non avro json formats can either be `None` or `Disabled`. 
 
-Compatibility check for avro and json will look as follows:
+Pravega will allowing following generalized schema compatibility checks:
 ![](https://github.com/shiveshr/pravega-1/blob/image/documentation/src/docs/img/compatibility.png)
+How optional fields or optional values are described in different serialization systems can vary but at a conceptual level, this matrix describes rules for compatibility. 
 
 There are two reasons for starting with Avro. a) Avro is one of the most popular serialization formats. b) Avro has libraries to validate schemas for compatibility with support for multiple strategies namely &quot;CanRead&quot;, &quot;CanBeRead&quot; and &quot;MutualRead&quot;. These can be mapped to backward, forward and full strategies as listed above.
 
