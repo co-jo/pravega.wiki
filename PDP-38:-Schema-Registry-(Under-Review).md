@@ -41,11 +41,11 @@ To broadly understand the use case, we will classify applications into two broad
 
 The first class of applications can benefit from sharing of schema for formats like avro or json for deserialization. Choosing a serialization format that supports schema evolution and a schema registry that performs compatibility checks before accepting any new writers will prevent upstream applications from introducing incompatible events into the stream that could break downstream applications. They can also benefit from the enforced evolution of schemas in compatible manner, allowing downstream and upstream applications to be highly decoupled. This allows for lesser coordination between different teams and this faster development cycles and higher productivity. 
 
-The second class of applications benefit greatly from the presence of a central store for schemas that describe the data within a stream. These applications can process data in a stream by applying the structure described in the schema on the data that they read at the runtime. This structure can then be used to perform any meaningful business processing of the data. 
+The second class of applications benefit greatly from the presence of a central store for schemas that describe the data within a stream. These applications can process data in a stream by applying the structure described in the schema on the data that they read at the runtime by dynamically assessing the schema corresponding to the event. This structured data can then be used to perform any meaningful business processing of the data. 
 
-There could be applications that choose to retrieve a compatible schema from the registry and employ schema on read to view all of the data with a common structure. 
+For example, there could be applications that could start by retrieving a schema from the registry and employ schema on read to view all of the data with a common structure. 
 
-There could be other applications that apply the write time structure on each event individually and process them using the structure of each event individually.  
+There could be other types of applications that make use of the write time schema to apply structure on each event individually and process each event independently.  
 
 A schema registry service enables all such applications by making write time schemas available with downstream applications and with enforcement of compatibility during schema evolution guarantees that these applications will not break even as schemas are evolved. 
 
@@ -59,7 +59,8 @@ SELECT * FROM sensorData;
 
 The application would contact the registry service to retrieve a registered (typically latest) schema and using its structure, it would apply schema on read on all events in the stream to give tabular views could of the streaming data.
 Take another example, this time imagine an indexing application that wants to index each event in the stream individually. While indexing event, this search application would retrieve the write time schema from the registry and apply that structure on the event and create a document with all the fields in the event and index it with a search engine.  
-Such applications are made possible by managing schemas at a central location, the aforesaid schema registry service. 
+
+Such applications are made possible by managing schemas at a central location, the aforesaid schema registry service. Without a central service, the schemas would have to be shared out of band or in ad hoc manner and each application developer would invent their own mechanisms. 
 
 ## Schema Registry Service:
 Schema registry is a central store for schemas within a stream. It would store a versioned history of schemas for a stream and provide REST interface for accessing them.
