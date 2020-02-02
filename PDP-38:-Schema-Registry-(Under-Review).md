@@ -228,15 +228,14 @@ Compatibility checks are per stream, as schemas versions are scoped within a str
 
 As Schema Registry receives the schema from a pravega client, it locates the Compatibility checker corresponding to the schema type and the registered compatibility level for the stream. It then applies the Compatibility checker on the new schema against existing schemas with selected strategy.
 
-To start with, we will only support Compatibility checker for Avro and Json. Going forward we will look to include compatibility checkers for popular schema formats like protobuf, thrift etc. 
-
-To start with, compatibility checks for non avro json formats can either be `None` or `Disabled`. 
-
 Pravega will allowing following generalized schema compatibility checks:
 ![](https://github.com/shiveshr/pravega-1/blob/image/documentation/src/docs/img/compatibility.png)
 How optional fields or optional values are described in different serialization systems can vary but at a conceptual level, this matrix describes rules for compatibility. 
 
-There are two reasons for starting with Avro. a) Avro is one of the most popular serialization formats. b) Avro has libraries to validate schemas for compatibility with support for multiple strategies namely &quot;CanRead&quot;, &quot;CanBeRead&quot; and &quot;MutualRead&quot;. These can be mapped to backward, forward and full strategies as listed above.
+To start with, we will only support Compatibility checker for Avro and Json. Going forward we will look to include compatibility checkers for popular schema formats like protobuf, thrift etc. 
+In first implementation, allowed values for compatibility check strategy for formats other than avro and json will either be `None` or `Disabled`. 
+
+There are two reasons for starting with Avro as the format with Compatibility checks. a) Avro is one of the most popular serialization formats. b) Avro has libraries to validate schemas for compatibility with support for multiple strategies namely &quot;CanRead&quot;, &quot;CanBeRead&quot; and &quot;MutualRead&quot;. These can be mapped to backward, forward and full strategies as listed above.
 
 In future we will keep adding compatibility checkers for other popular formats. 
 
