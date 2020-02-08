@@ -2,52 +2,74 @@
 
 Pravega streams store sequences of bytes and pravega does not validate the information in these events. However, applications typically require encoding this information in a structured format. And as the business needs change, this structure may also need to change/evolve to handle new requirements. 
 
-To handle this, applications would want to use serialization systems that support schemas allow for evolution of schemas. With schemas, they can define the structure of the data in an event while ensuring that both upstream and downstream applications use the correct structure. And over time, evolve this schema to incorporate new business requirements. Without a schema evolution support, if the upstream writers were updated to publish newer structures of data, it may break downstream readers if they were running with an older version of the data. 
+To handle this, applications would want to use serialization systems that support schemas and allow for evolution of schemas. With schemas, they can define the structure of the data in an event while ensuring that both upstream and downstream applications use the correct structure. And over time, evolve this schema to incorporate new business requirements. Without a schema evolution support, if the upstream writers were updated to publish newer structures of data, it may break downstream readers if they were running with an older version of the data. 
 
-Different serialization systems have different requirements from the schema at the time of serialization and deserialization. For some serialization systems, like avro, it is required for applications to know the write time schema during deserialization. Even self-describing serialization formats like json benefit from sharing the schema that describe the type of fields unambiguously. For others, like protobuf and thrift, even though a write time schema is not essential for deserialization, the applications benefit from a controlled evolution of schemas that guarantee compatibility. Allowing applications to have a way of knowing the schema with which the data was written and evolving schemas while satisfying compatibility requirements can greatly simplify working with and building streaming data pipelines. 
+When schemas are allowed to change in compatible fashion then downstream applications continue to consume data without worrying about breaking because of unexpected changes to structures. 
+ 
+In the absence of schema management support from streaming storage layer, applications have to build an out of band coordination mechanism for potentially exchanging and evolving schemas for the data in the stream. Given that schema management is a common requirement of applications working with streams, it is desirable to perform it at the Streaming Storage layer.
 
-When schemas are allowed to change in compatible fashion then downstream applications continue to consume data without worrying about breaking because of unexpected changes to structures.  However, including the schema with each event induces an overhead, especially when the schema is larger than the serialized data. Also, in the absence of schema management support from streaming storage layer, applications have to build an out of band coordination mechanism for potentially exchanging and evolving schemas for the data in the stream.
-
-Given that schema management is a common requirement of applications, it is desirable to perform it at the Streaming Storage layer. With such a mechanism, all applications relying on the streaming storage can benefit from a single source for keeping and fetching the format of the data. A central schema management can additionally enforce schema evolution strategies and prevent events with incompatible schemas to be written by the upstream applications, consequently simplifying the application development for stream processing.
-
-The goal of this work is to provide a way for applications to declare schemas and have a way to evolve this schema and communicate these changes to downstream applications so that they can react to and process events with different schemas.
+With schema management supported by storage layer, all applications relying on the streaming storage can benefit from it. A common schema management can additionally enforce schema evolution strategies and prevent events with incompatible schemas to be written by the upstream applications, consequently simplifying the application development for stream processing and allowing for reduced coordination across teams.
 
 ## Schema Management and Application Use Cases:
 Let us take time to formally define a few concepts that will be meaningful while talking about schema management. 
+Schema: declaration of the structure of the data in a formal language. 
 
-Schema Evolution: Schema evolution is simply changing the schema used in a stream. Serialization systems that support schema evolution allow using different schemas during writes and reads. In such cases a valid evolution requires that schemas be compatible as they are changed. 
+Schema Evolution: Schema evolution is simply changing the schema used in a stream. Serialization systems that support schema evolution allow using different schemas during writes and reads. 
 
-Compatibility: Two schemas are said to be compatible if data written using one schema can be read using another schema. Two  schemas can be compatible in either backward, forward or both directions. The rules of compatibility will typically be different for different serialization systems. 
+Compatibility: Two schemas are said to be compatible if data written using one schema can be read using another schema. 
+Schema Version: As schemas are evolved for a message type it is captured as a chronological history of schemas. Each schema is uniquely identified by a monotonically increasing version number. 
+Backward Compatibility: For two schemas S1 and S2 where S1 had lower version than S2, S1 is backward compatible with S2 if data written using S1 can be read using S2.
+Forward Compatibility: For two schemas S1 and S2 where S1 had lower version than S2, S1 is forward compatible with S2 if data written using S2 can be read using S1.
 
-It is important to note that Schema evolution and compatibility are generic concepts and not specific or limited to a particular serialization system. However, different serialization systems will have different notions what compatibility means for them and how schemas can be evolved with respect to their notion of compatibility. So, think of compatibility and evolution as generic concepts that are applicable to all serialization systems that require a schema and allow for their evolution. It is important to call out that we are talking about a schema management layer that does not tie itself to any single schema format. Any subsequent discussion about these concepts should be taken with that view. 
+It is important to note that Schema evolution and compatibility are generic concepts and not specific or limited to a particular serialization system. Serialization systems that allow schema evolution do not inherently attach a version to the schema. A version is logical property we apply to a schema when it is part of an ordered group of schemas for a message type. 
 
-For schema management we propose to build a centralized registry which is single source of truth about schemas of data stored in a pravega stream. It will not just store the schemas but will also enforce compatibility checks as schemas are evolved. 
+Compatibility by definition is ability to read data using a different schema than the one that was used to write it. The direction of compatibility is applicable in the context of an order of evolution. There is no universal compatibility rules for all serialization formats. For example, the rules for compatibility for avro will be different from rules for compatibility for protobuf. However, compatibility and evolution are generic concepts that are applicable to all serialization systems that require a schema and support schema evolution. 
 
-The schemas will be grouped in the context of a pravega stream and stored as a versioned history that describes how schemas were evolved. Let us call this layer Schema Registry Service. The registry service will provide an interface, a REST endpoint, for storing and retrieving schemas.
+It is important to call out that we want to build a schema management layer that does not tie itself to any single schema format. Any subsequent discussion about these concepts should be taken with that view. 
 
-The presence of a schema registry service that enforces compatibility enables a greater decoupling and reduced coordination during the development phase between different teams working against the data in a stream. Teams can work independently, with the assurance that their changes will not break any other application running of the stream. 
+### Schema Management using a central service
+For schema management we propose to build a centralized registry service, called schema registry service, that is single source of truth about schemas of data stored in a pravega stream. It will group schemas for the data in a stream, and apply an order and enforce compatibility checks as schemas are evolved. 
 
-To use the registry, an application would submit schemas to the service, where they will be subjected to compatibility checks and the service would either accept or reject schemas from being included for the stream. The accepted schemas will become part of a versioned history and will be assigned unique reference identifiers. 
+The service will provide logical groups where different schemas for data in a stream will be stored. The schema group logically maps to a pravega stream and stores a versioned history of schemas as they are evolved. It will assign versions to each schema in the group to uniquely identify the schema and its order in the group. The registry service will provide an interface, a REST endpoint, for storing and retrieving schemas for each group.
 
-The registry service will be complimented by a registry client which will be used in the data path during writes and reads. During write phase, the registry client will include writer schema identifiers along with the payload. During read phase, the registry client will resolve identifiers to schemas by retrieving them from the registry service. Including schema identifiers instead of actual schemas has advantages of reduced payload size while accruing benefits of sharing schema with downstream applications. 
+Schema evolution for the group will will be subjected to compatibility checks based on chosen strategy. 
+The strategy could be any of forward compatibility, backward compatibility, both or none. The service would accept only those schemas in a group that comply with the chosen compatibility strategy. The accepted schemas will become part of a versioned history and will be assigned unique reference identifiers called schema versions. 
 
-As mentioned earlier, the benefits sharing schema with downstream applications is not limited to formats like avro where reader requires the writer schema for deserialization. 
+So far, we have described a way to store, evolve and access schemas. These can be accessed by anyone interested in knowing the structure of data in the group. Since the data in a stream can evolve, there could be different events written with different schemas or structures. Applications could benefit if there was a way to tag the data written into a stream with the schema with which it was written. 
 
-Generally, applications are authored to include a specific schema in the code which it uses to employ a schema on read strategy to interpret the information in the events. However, there are a class of applications that are authored without any specific schema and can work by knowing the schema at the time of data processing. 
+For this, the registry service will be complimented with a registry client. This registry client can be used to encode schema information with the payload by referencing the schema with the schema version. During write phase, the registry client will encode writer schema version along with the payload. During read phase, the registry client will resolve schema version to actual schema by querying the registry service. Including schema versions instead of actual schemas has advantages of reduced payload size while accruing benefits of sharing schema with downstream applications. 
+
+As mentioned earlier, the benefits sharing schema with downstream applications is not limited to formats like avro where reader requires the writer schema for deserialization. Enabling applications with the knowledge of the exact schema with which the data was written for all serialization formats can greatly simplify working with and building streaming data pipelines.
+
+### Using Pravega With Schema Registry
+Pravega will continue to be decoupled from serialization format and only deal with raw bytes. Schema registry is a new complimentary service which can be deployed to benefit applications working with data in pravega streams. The management of schema via schema registry is optional and applications can continue to use pravega streams without using schema management provided by a central service.
+
+Users can choose to use pravega any of the three following modes:
+1.	Existing way: no schema registry. 
+2.	Register and evolve schemas in registry but do not use registry client while writing data
+3.	Register schemas in the registry and use registry client to encode schema Id with payload
+
+Because pravega stream can work in any of the three modes, the applications have the flexibility to choose the level of support it wants from the registry. 
+
+Different types of application use cases can benefit from different level of integration with the registry. We will try to classify applications and describe how they could benefit from the registry. 
+
+### Applications
+Generally, applications are authored to include a specific schema (or corresponding generated classes) in the code. Reader applications of this ilk typically employ a schema on read technique to interpret the data from the stream as specific structure objects. With compatible evolution of schemas, these applications can continue to work even as they encounter messages encoded with different schemas. 
+There are another class of applications that are authored without any specific schema (or corresponding generated classes) and can work by knowing the schema at the time of data processing. 
 
 To broadly understand the use case, we will classify applications into two broad categories. 
 1. Applications with implicit knowledge of structure of data they work with by having the schema embedded in the code. These are your typical applications that are compiled with specific schemas (or corresponding generated classes) and their business logic is tightly coupled with a specific structure in which they want to process the data. 
-2. Applications that do include specific schemas at compile time. They dynamically react to data they need to process. Examples of such applications would include some SQL query application over streaming data. The application may not be hard coded with a schema but will request the registry service for a compatible schema that it can use to write and read data into the stream using SQL commands. 
+2. Applications that do include specific schemas at compile time. They dynamically react to data they need to process. Examples of such applications would include SQL query application over streaming data. The application may not be hard coded with a schema but will request the registry service for a compatible schema that it can use to write and read data into the stream using SQL commands. 
 
-The first class of applications can benefit from sharing of schema for formats like avro or json for deserialization. Choosing a serialization format that supports schema evolution and a schema registry that performs compatibility checks before accepting any new writers will prevent upstream applications from introducing incompatible events into the stream that could break downstream applications. They can also benefit from the enforced evolution of schemas in compatible manner, allowing downstream and upstream applications to be highly decoupled. This allows for lesser coordination between different teams and this faster development cycles and higher productivity. 
+The first category of applications can benefit from sharing of schema via the registry service for formats like avro where the schema is required for deserialization. Other serialization formats do not necessarily benefit from sharing the exact writer schema. However, they can still benefit from storing and using the registry service to evolve schemas in a compatible fashion so that downstream applications can continue to work without worrying about incompatibility. 
+This also allows downstream and upstream applications to be highly decoupled translating to lesser coordination between different teams and this faster development cycles and higher productivity. 
 
-The second class of applications benefit greatly from the presence of a central store for schemas that describe the data within a stream. These applications can process data in a stream by applying the structure described in the schema on the data that they read at the runtime by dynamically assessing the schema corresponding to the event. This structured data can then be used to perform any meaningful business processing of the data. 
+The second category of applications benefit greatly from the presence of a central store for schemas that describe the data within a stream. Depending on applications, some could fetch a specific schema from the registry service and use schema on read technique; while others may want to fetch exact writer schema for each data that they process. These applications can process data in a stream by applying the structure described in the schema on the data that they read at the runtime by dynamically assessing the schema corresponding to the event. This structured data can then be used to perform any meaningful business processing of the data. 
 
-For example, there could be applications that could start by retrieving a schema from the registry and employ schema on read to view all of the data with a common structure. 
+For streams where they may want or require the writer schema, they could use the registry client which would encode the schema version with the serialized data. 
+But others that may want to know the exact structure, they could still use the registry service without using the registry client. 
 
-There could be other types of applications that make use of the write time schema to apply structure on each event individually and process each event independently.  
-
-A schema registry service enables all such applications by making write time schemas available with downstream applications and with enforcement of compatibility during schema evolution guarantees that these applications will not break even as schemas are evolved. 
+A schema registry service and client combine to enable all such applications by facilitating making write time schemas available with downstream applications and with enforcement of compatibility during schema evolution guarantees that these applications will not break even as schemas are evolved. 
 
 Let us take a concrete example application – imagine an SQL application that provides tabular views of data in pravega streams which is configured with pravega cluster and registry. They would want the view data in the stream in a tabular form, thus assume a fixed structure for all events as they are deserialized. 
 
@@ -58,28 +80,23 @@ SELECT * FROM sensorData;
 ```
 
 The application would contact the registry service to retrieve a registered (typically latest) schema and using its structure, it would apply schema on read on all events in the stream to give tabular views could of the streaming data.
-Take another example, this time imagine an indexing application that wants to index each event in the stream individually. While indexing event, this search application would retrieve the write time schema from the registry and apply that structure on the event and create a document with all the fields in the event and index it with a search engine.  
+Take another example, this time imagine an indexing application that wants to index each event in the stream individually by using the exact structure of the data used for writing it. While indexing event, this search application would retrieve the write time schema from the registry and apply that structure on the event and create a document with all the fields in the event and index it with a search engine.  
 
-Such applications are made possible by managing schemas at a central location, the aforesaid schema registry service. Without a central service, the schemas would have to be shared out of band or in ad hoc manner and each application developer would invent their own mechanisms. 
+Such applications are made possible by managing schemas at a central location in the registry service. Without the central schema management layer, the schemas would have to be shared out of band or in ad hoc manner and each application developer would invent their own mechanisms. 
 
-## Schema Registry Service:
-Schema registry is a central store for schemas within a stream. It would store a versioned history of schemas for a stream and provide REST interface for accessing them.
+## Schema Registry Service Design:
 
-Pravega will continue to be decoupled from serialization format and only deal with raw bytes. The management of schema via schema registry is optional and applications can continue to use pravega streams without using schema management provided by a central service.
+Applications will register a stream with a chosen compatibility policy with the _Schema_Registry_Service_. Compatibility policy tells the registry service which kind of changes to the schema are allowed and which are disallowed. 
 
-Applications will describe a stream with a chosen compatibility setting for the stream and register it with the _Schema_Registry_. Compatibility setting is a policy that tells the registry service which kind of changes to the schema are allowed and which are disallowed. 
+Applications that wish to use schema registry will instantiate pravega writers and readers with schema registry client. This can be instantiated in two modes – 1. Encode schema version with data 2. Do not encode schema version with data. 
+Schema registry client will take care of all communication with the registry service. When an application chooses a schema to work with, a call to the registry service would be made that would either implicitly register the client's schema or retrieve the version if the said schema was already registered.
 
-Typically, they will register an initial schema with the registry that describes their data in the stream. As their needs change, they will evolve these schemas in the registry by submitting new schemas that will then be subjected to compatibility checks before either being accepted or rejected by the service.
+The registry service will offer multiple types of compatibility like backward, forward, bi-directional, disabled, and allow-all. Based on the chosen compatibility setting, new schemas will be checked against potentially all existing schemas for compatibility.
 
-The schema registry will maintain a versioned history of schemas, which means, as schemas are evolved, registry would maintain a strict order in which schemas were changed. Each schema in this ordered history would be identified by a version identifier assigned by the registry. Subsequently, in this document, this will be referred to as schema version. 
+It is important to call out that these compatibility settings are not serialization format specific. Hence, schema registry is designed to be generic and extendible and be able to support multiple serialization systems. 
 
-Applications will instantiate pravega clients with schema registry client that will take care of all communication with the registry service. When an application chooses a schema to work with, a call to the registry service would be made that would either implicitly register the client's schema or retrieve the version if the said schema was already registered.
+Typically, users would prefer a serialization system that supports describing the structure of data in a formal language and allows them to evolve the schema. The popular choices are Avro, Protobuf, Thrift. The new schema registry will aim to provide compatibility validation for popular serialization formats, while at the same time, it will be designed to be plugged with custom schema validation code for any custom serialization system too.
 
-A chief function of schema registry is to enable schema evolution while adhering to compatibility strategy chosen for a stream. The registry service will offer multiple types of compatibility like backward (transitive), forward (transitive), bi-directional (transitive), disabled, and allow-all. Based on the chosen compatibility setting, new schemas will be checked against potentially all existing schemas for compatibility.
-
-It is important to call out that these compatibility settings are not serialization format specific. The notion of what is compatible may differ for different serialization systems, but compatibility as an abstract concept and these compatibility settings are valid for all serialization systems that allow schema evolution. Hence, schema registry will be designed to be generic and extendible and be able to support multiple serialization systems. 
-
-Typically, the applications would prefer a serialization system that supports describing the structure of data in a formal language and allows them to evolve the schema. The popular choices are Avro, Protobuf, Thrift. The new schema registry will aim to provide compatibility validation for popular serialization formats, while at the same time, it will be designed to be plugged with custom schema validation code for any custom serialization system too.
 
 #### Design Goals:
 
@@ -93,79 +110,92 @@ Typically, the applications would prefer a serialization system that supports de
 
 Non-goals:
 
-- No enforcement of schema on the data path after client initialization.
-
-## **Design**
-
-Schema Registry stores a versioned history of all schema versions on a per stream basis. It provides serializers that plug into Pravega clients that handle schema storage and retrieval for events written with schema information. A schema is registered against a Stream will be scoped under the namespace identified by fully qualified scoped stream name. Each evolution of a schema will be represented by a SchemaInfo object. A schemaInfo object encapsulates schema type along with schema representation in binary form.
-
-Schema enforcement will only happen when a new client is instantiated with a new Schema. It will not interfere with the data path on segment store service. 
-This means if the schema evolves to a newer incompatible version, any existing writer which was instantiated with an older schema may continue to write into the stream as it will no longer connect with schema registry. The responsibility of stopping or upgrading older writers and readers lies with the application and the order of upgrade for downstream and upstream will depend on the compatibility strategy.
-
-So, as an example, as writers are instantiated with a schema, the schema would be sent to Schema Registry. The schema registry will verify if the schema is a new or an existing schema. For new schema, it will perform schema compatibility validation and will accept or reject the schema accordingly. For existing schema, if it's an older version which is incompatible with latest version of schema then it will be rejected. Similarly, readers will read using the schema they are instantiated with. During instantiation of a reader with a schema, it will send the schema to the registry which will validate the compatibility (and register new schema version if not already present).
+- No validation of schema on the data path after client initialization and data ingest starts.
 
 ## Architecture
 
-Schema registry will be a new service with Rest Endpoint. Schema registry will be distributed and backed by durably storing its metadata in pravega tables and pravega streams. We can go with a single leader Registry instance or we could rely on distributed updates to schema metadata while relying on optimistic concurrency updates of schema.
+Schema registry will be distributed and backed by durably storing its metadata in pravega tables and pravega streams. We can go with a single leader Registry instance or we could rely on distributed updates to schema metadata while relying on optimistic concurrency updates of schema.
 The leader election could be facilitated by zookeeper, which is already present in pravega cluster. 
-
+The proposal is to not have a single leader but have each registry service instance be stateless with all state in the durable storage (i.e. pravega streams). 
 The writers and readers will continue to write and read raw bytes into pravega segments. Schema registry will outside of data path and writers and readers can communicate with it during initialization and/or whenever they encounter a new schema that they have not seen before.
 
 ![](https://github.com/shiveshr/pravega-1/blob/image/documentation/src/docs/img/architecture.png)
 
 ## APIs:
-We can expose these over both GRPC and REST APIs. Grpc is optional though and we can only work with a REST endpoint. 
-Following are the logical APIs exposed by the schema registry. They are representational and not necessarily actual.
+Following are the logical APIs exposed by the schema registry. They are representational and not necessarily actual. The actual APIs will be defined in REST. 
 
 ```
-    interface SchemaRegistry {
-        void addStream(String scope, String stream, @Nullable String eventType, Compatibility compatibility, SchemaType type);
+ interface RegistryClient {
+    void addGroup(String groupId, SchemaType type, boolean encodeHeader, Compatibility compatibility);
+    
+    GroupProp getGroupProperties(String groupId);
 
-        void updateStreamCompatibility(String scope, String stream, @Nullable String eventType, Compatibility compatibility);
+    void updateCompatibility(String groupId, Compatibility compatibility);
 
-        VersionInfo updateSchema(String scope, String stream,  @Nullable String eventType, SchemaInfo schema, VersionInfo previousVersion);
+    VersionInfo addSchemaIfAbsent(String groupId, @Nullable String subgroupId, SchemaInfo schema);
 
-        SchemaInfo getSchema(String scope, String stream, VersionInfo version);
+    VersionInfo addSchemaIfAbsent(String groupId, @Nullable String subgroupId, SchemaInfo schema, Compatibility compatibility);
 
-        SchemaInfo getLatestSchema(String scope, String stream, @Nullable String eventType);
+    EncodingId addSchemaIfAbsent(String groupId, @Nullable String subgroupId, SchemaInfo schema, CompressionType compressionType);
 
-        VersionInfo getSchemaVersion(String scope, String stream, @Nullable String eventType, SchemaInfo schema, byte[] fingerprint);
+    EncodingId addSchemaIfAbsent(String groupId, @Nullable String subgroupId, SchemaInfo schema, Compatibility compatibility, CompressionType compressionType);
+    
+    SchemaInfo getSchema(String groupId, @Nullable String subgroupId, VersionInfo version);
+    
+    EncodingInfo getSchema(String groupId, EncodingId encodingId);
 
-        boolean checkCompatibility(String scope, String stream, @Nullable String eventType, VersionInfo writeVersion, VersionInfo readVersion);
+    SchemaWithVersion getLatestSchema(String groupId, @Nullable String subgroupId);
 
-        boolean checkCompatibility(String scope, String stream, @Nullable String eventType, SchemaInfo schema);
+    public List<SchemaWithVersion> getAllSchemas(String groupName, @Nullable String subgroupId);
 
-        List<SchemaWithVersion> getAllSchemas(String scope, String stream, @Nullable String eventType);
+    VersionInfo getSchemaVersion(String groupId, @Nullable String subgroupId, SchemaInfo schema);
+    
+    EncodingId getSchemaEncoding(String groupId, @Nullable String subgroupId, SchemaInfo schema, CompressionType compressionType);
 
-        class SchemaWithVersion {
-            SchemaInfo schema;
-            VersionInfo version;
-        }
+    boolean checkCompatibility(String groupId, @Nullable String subgroupId, VersionInfo writeVersion, VersionInfo readVersion);
 
-        class VersionInfo {
-            int version;
-        }
-
-        class SchemaInfo {
-            SchemaType schemaType;
-            String customSchemaTypeName; // used for custom schematype
-            byte[] schemaData;
-            Map<String, String> properties; 
-        }
-    }
-```
-```
-enum SchemaType {
-    None,
-    Avro,
-    Protobuf,
-    Thrift,
-    Json,
-    Custom
+    boolean checkCompatibility(String groupId, @Nullable String subgroupId, SchemaInfo schema);
 }
 ```
+```
+    class EncodingInfo {
+        private final SchemaInfo schemaInfo;
+        private final VersionInfo versionInfo;
+        private final CompressionType compressionType;
+    }
 
-Schema Registry will support multiple types of serialization systems. For data types like Avro, proto etc, the schema would be sent in binary or base64 encoded String. For custom schema type, the user needs to provide the schema in binary form. The custom schema format is not interpreted by Pravega systems or schema registry.
+    class EncodingId {
+        private final int id;
+    }
+
+    class VersionInfo {
+        static final VersionInfo NON_EXISTANT = new VersionInfo(-1);
+        private final int version;
+    }
+    
+    class SchemaInfo {
+        private final SchemaType schemaType;
+        private final String customSchemaTypeName; // used for custom schematype
+        private final byte[] schemaData;
+        private final ImmutableMap<String, String> properties;
+    }
+
+    enum SchemaType {
+        None,
+        Avro,
+        Protobuf,
+        Thrift,
+        Json,
+        Custom
+    }
+
+    enum CompressionType {
+        None,
+        Snappy,
+    }
+```
+
+Schema Registry will support multiple types of serialization systems. For data types like Avro, proto etc, the schema would be sent in binary or base64 encoded String. For custom schema type, the user needs to provide the schema in binary form. The custom schema format is not interpreted schema registry or its client.
 
 #### SchemaInfo
 SchemaInfo will have a schema type and schema data in binary form. It will also include a key/value properties map which will hold user defined keys and values and can be used for tagging the schema. 
@@ -173,8 +203,11 @@ SchemaInfo will have a schema type and schema data in binary form. It will also 
 #### VersionInfo
 Version is a 32 bit counter. The version is used to uniquely identify a schema within a stream. So all schemas within a stream will be uniquely identified by a unique version. 
 
+#### CompressionType and EncodingInfo
+EncodingId is a 32 bit number. This is the identifier that uniquely identifies each combination of schema version number and compression type. After a schema is registered, whenever its version is requested with a compression type, the encoding id that uniquely identifies that pair is returned. 
+
 #### Sub-grouping on EventType within a Stream:
-To support scenarios like event sourcing, allowing multiple classes of events to coexist within a stream and are evolved independently, we propose a concept of sub grouping a stream into multiple `eventType` groups. Each sub-group will be the smallest unit where schemas are grouped, versioned and checked for compatibility. 
+To support scenarios like event sourcing, allowing multiple types of events to coexist within a stream suc that each of these are evolved independently, we propose a concept of sub grouping a stream into multiple `eventType` groups identified by unique subgroup name. Each sub-group will be the smallest unit where schemas are grouped, versioned and checked for compatibility. 
 For streams that do not have any event class specified, a default stream level grouping will be used. 
 
 So schemas are either evolved at stream level or at sub group, event Type, level. All Apis include an optional eventType parameters which identifies this subgroup within a stream.
@@ -184,18 +217,24 @@ The notion of sub-grouping has implication for apps that want to use one specifi
 For example SQL apps can be authored to explicitly query for stream.subGroup instead of stream.
 
 ```CREATE STREAM sensorData WITH (PRAVEGA-STREAM='scope/sensorDataStream/heatSensors');```
-The deserializer in this case could "skip" events that are not for the subgroup heatsensors and only deserialize and give a view over heatsensor data.
+A deserializer could be written that could "skip" events that are not for the subgroup heatsensors and only deserialize and give a view over heatsensor data.
 
 #### Compatibility:
-Stream admins can choose one of following values for CompatibilityStrategy:
+Compatibility can be defined as group level policy. The policy is applied at the time when new schema is added to the group. 
+Pravega schema registry supports a range of compatibility policies that can be specified.  
+Broadly they are :
+1.  DISABLE_CHECK: Allow all schema changes without any compatibility check. The responsibility to manage compatibility is left to the schema owner out of band.
+2. BACKWARD: Validate that new schema can be used to read data written using previous schema.
+3. BACKWARD_TILL(x): Validate that new schema is backward compatible till specified schema version. 
+4. BACKWARD_TRANSITIVE: Validate that new schema is backward compatible with all previous schemas in the group. 
+5. FORWARD: Validate that previous schema can be used to read data written using newer schema.
+6. FORWARD_TILL(x): Validate that new schema is backward compatible till specified schema version. 
+7. FORWARD_TRANSITIVE: Validate that the new schema is forward compatible with all previous schemas in the group. 
+8: BACKWARD_TILL(x)_AND_FORWARD_TILL(y): Validate for backward compatibility till version identified by x and for forward compatibility till version identified by y.
+9. FULL: Validate against the latest schema that schema is compatible in both forward and backward direction with new schema. Old schema can be used to read data from new schema and new schema can be used to read data from old schema.
+10. FULL_TRANSITIVE: Validate against all previous schemas for both forward and backward compatibility.
+11. DISABLE_EVOLUTION: Disallow any schema evolution/modification.
 
-- OUT\_OF\_BAND/EXTERNAL: Allow all schema changes without any compatibility check. The responsibility to manage compatibility is left to the schema owner out of band.
-- BACKWARD and BACKWARD\_TRANSITIVE: Validate that new schema can be used to read data written using older schema.
-- FORWARD and FORWARD\_TRANSITIVE: Validate that old schema can be used to read data written using newer schema.
-- FULL and FULL\_TRANSITIVE: Validate that schemata are compatible in both forward and backward directions. Old schema can be used to read data from new schema and new schema can be used to read data from old schema.
-- DISABLE: Disallow any schema evolution/modification.
-
-\* TRANSITIVE property implies compatibility check against all previous schemas. Non transitive checks only against previous schemata.
 
 ## Schema Storage
 
@@ -224,21 +263,20 @@ We will also serialize compatibility settings with schema versions. Any new sche
 
 Schema Registry will perform schema compatibility checks while accepting changes to schemas. A new schema will only be added to the registry if it satisfies compatibility checks.  Schema Registry will contain CompatibilityCheckers for each schema format. This will be an interface and users can plug in compatibility checkers for their serialization systems. 
 
-Compatibility checks are per stream, as schemas versions are scoped within a stream. Which means an identical schema on a different stream will have a different version in that stream's namespace.
+Compatibility checks are per group or sub-group, as schemas versions are scoped to a group. 
 
 As Schema Registry receives the schema from a pravega client, it locates the Compatibility checker corresponding to the schema type and the registered compatibility level for the stream. It then applies the Compatibility checker on the new schema against existing schemas with selected strategy.
 
-Pravega will allowing following generalized schema compatibility checks:
-![](https://github.com/shiveshr/pravega-1/blob/image/documentation/src/docs/img/compatibility.png)
-How optional fields or optional values are described in different serialization systems can vary but at a conceptual level, this matrix describes rules for compatibility. 
+The exact rules for compatibility for different serialization systems may vary, and hence format specific checkers will be responsible for parsing and validating schemas. 
+
+The compatibility policy is applied for each new schema that is registered with the service. The addShema api will allow schemas to specify the desired compatibility setting and this policy will be applied for validating the schema.  If a policy is not specified, a common group level policy will be enforced. 
 
 To start with, we will only support Compatibility checker for Avro and Json. Going forward we will look to include compatibility checkers for popular schema formats like protobuf, thrift etc. 
+
 In first implementation, allowed values for compatibility check strategy for formats other than avro and json will either be `None` or `Disabled`. 
 
 There are two reasons for starting with Avro as the format with Compatibility checks. a) Avro is one of the most popular serialization formats. b) Avro has libraries to validate schemas for compatibility with support for multiple strategies namely &quot;CanRead&quot;, &quot;CanBeRead&quot; and &quot;MutualRead&quot;. These can be mapped to backward, forward and full strategies as listed above.
-
 In future we will keep adding compatibility checkers for other popular formats. 
-
 Let us take a few examples of how compatibility for different serialization systems can be specified for a stream:
 ```
 Example 1:
@@ -272,8 +310,17 @@ Check for compatibility in both directions with all the previously stored schema
 
 ## Pravega Clients – Writers and Readers
 
-From application's perspective, there is no change in APIs used for writers and readers for instantiation, writes and reads. Respective create methods on ClientFactory for writers and readers will continue to be used to create pravega clients. However, a new abstract implementation of Serializer interface called PravegaSerializer will be provided which should be used if applications want to make use of Schema Registry. This implementation hides away the complexity of communicating with schema registry. Its implementations will support popular serialization systems and also custom serializers that application may want to use.
+Applications can use pravega streams in one of many modes:
+1.	No schema management using registry service – This is same as existing way and schema registry is not mandated. 
+2.	Use schema registry to store schemas but do not encode schema version identifiers with the stream data. Typical use case would be with serialization systems that do not require writer schema at the time of deserialization and applications that can work with schema on read technique with any compatible schema. Such applications can accrue benefits of central management of schema while they do not wish to include schema or its reference with the payload in the stream. 
+3.	Schema management with Schema registry with registry client encoding schema identifier with serialized payload for downstream applications to access writer schemas should they wish to. This is absolutely essential for formats like avro. This is also useful for other formats where downstream application are interested in exact writer schema. 
 
+Since `1` and `2` do not require any changes to the way data is encoded in the stream, there is no change in APIs used for writers and readers for instantiation, writes and reads. Respective create methods on ClientFactory for writers and readers will continue to be used to create pravega clients. 
+To support use case `3` we have ensured to not require any changes to pravega client library. Currently, Pravega reader and writer clients require users to supply an implementation of Serializer interface. For registry client, we will provide an implementation of this `Serializer` interface called PravegaSerializer. 
+
+This will used for applications that wish to use schema registry for use case `3`. This implementation hides away the complexity of communicating with schema registry. We will provide implementation for popular serialization formats like avro protobuf etc. It will also provide a pluggablility for support users can provide implementation for custom formats. 
+
+We will next describe the interaction between schema registry client and service for the use case `3`. 
 During writer/reader instantiation, PravegaSerializers will automatically contact schema registry with the supplied schema and schema registry with either register the initial schema or evolve the schema if it does not exist.
 
 If the supplied schema already exists in the registry, then the schema registry performs compatibility validation with the latest schema before accepting or rejecting the schema.
@@ -284,10 +331,9 @@ Events written using a writer with schema will include schema version with seria
 
 ## PravegaSerializers:
 
-The PravegaSerializer will be instantiated with Schema and schema registry Uri. The Schema supplied can be one of Primitive schema type, a known Complex schema type or a Custom schema type. This schema will be converted into bytes and sent to SchemaRegistry as a payload inside SchemaInfo. 
+The PravegaSerializer will be instantiated with a schema registry Uri and a schema. This schema will be converted into bytes and sent to SchemaRegistry as a payload inside SchemaInfo. 
 If they are instantiated with PravegaSerializers then they will automatically communicate with Schema Registry, otherwise it will continue as it does today.
  
-During writer's creation, the clientFactory's createEventWriter method will also check with controller if schema is enforced and if enforced, then it will reject writers that do not supply an implementation of PravegaSerializers.
 Pravega serializer would embed this version number with every message. It will also maintain a cache of retrieved schemas with version ids. So writers will need to contact schema registry only once.
 
 We will use following structure for encoding schema id with each serialized event. It will take up additional bytes per event. First byte will be the magic byte that describes the encoding format. Subsequent bytes will be used to encode the schema version. We have multiple options to encode the version. We could use protobuf's integer encoding to have varint encoding, whereby saving on some bytes. A simpler option could be to simply use 4 bytes, but the we dont envison schema versions within a stream to require a 2 billion key space. For all practical purposes 2 bytes may suffice as that gives us upto 65536 evolutions of schema. But to be on safer side, we could use 3 bytes for encoding version as that may be large enough while still saving on 1 byte. At scale and particularly for smaller events, saving 1 byte per event may yield considerable savings. 
@@ -339,14 +385,13 @@ Following is a representational code of PravegaSerializer:
 PravegaSerializers will hide the interaction with schema registry and cache the schema locally as well. For primitive schema types, the serializer will not embed the version information. For complex types the version will be read and written using above logic. And then appropriate derived class's implementation for serializing/deserializing the data will be invoked. 
 Pravega will provide implementation for popular serialization systems. For example, for Avro and Protobuf we will have implementation as PravegaAvroSerializer and PravegaProtobufSerializer respectively. Developers can also supply custom implementation of `Serializer`. 
 
-
 Example for avro:
 ```
         PravegaAvroSerializer<MyEvent> serializer = new PravegaAvroSerializer<>(AvroSchema.of(MyEvent.class));
 ```
 Example for protobuf:
 ```
-        byte[] schemaAsByteArray = // get .proto schema for MyEvent or get avro schema from protobuf generated POJO
+        byte[] schemaAsByteArray = // get proto descriptor for MyEvent 
         SchemaData schemaData = new SchemaData(schemaAsByteArray);
         PravegaProtobufSerializer<MyEvent> serializer = new PravegaProtobufSerializer<>(schemaData);
 ```
@@ -370,13 +415,16 @@ Writer and reader instantiation:
 ```
 
 ## Compatibility check during development phase
-Preventing incompatible events to be ingested into Pravega at runtime has clear advantages as discussed above. However, it is imperetive to prevent such mistakes during development phase. The objective is to allow developers to run schema validation against a stream in production while developing on next version of their application. They should ideally be able to run validation on their development environment, on their dev machines. There should be tools available to facilitate integrating schema validation in Continuous integration pipeline before every commit or as part of periodic builds.
+Preventing incompatible events to be ingested into Pravega at runtime has clear advantages as discussed above. However, it is imperative to prevent such mistakes during development phase. The objective is to allow developers to run schema validation against a stream in production while developing on next version of their application. They should ideally be able to run validation on their development environment, on their dev machines. There should be tools available to facilitate integrating schema validation in Continuous integration pipeline before every commit or as part of periodic builds.
 
 There is merit in building tooling that integrate with registry running in production. The registry should expose apis to retrieve all schemas and also perform schema compatibility checks. We should be able to build simple tools and maven plugins that could allow developers to validate their schemas against the scemas in the registry. Schema apis are designed to expose and perform compatibility checks. However, development of such a tool is outside the scope of this PDP and shall be addressed separately. 
 
 ## Multiple Language Support:
 
 With multiple language binding support coming to pravega clients, it will mean supporting PravegaSerializers wrappers in each of those languages. We use a simple encoding and leave the actual event serialization on underlying serializer for SchemaType. So as long as we have serializer either available in RUST or the higher layer language binding, we can support schema registry by building PravegaSerializer in the language of choice. 
+
+## Rule engine for schema validation
+Users may want to perform more semantic checks over and above compatibility checks at the time of registration of new schema. For this purpose we may provide a way for them to express these rules and run these validation rules for the schema against existing schemas for the stream. This can be a future direction which can provide benefit to users. 
 
 ## Discarded Alternatives
 1. Building an avro only schema registry.
