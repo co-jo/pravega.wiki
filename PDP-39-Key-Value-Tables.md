@@ -25,5 +25,44 @@ Out of scope:
     - Support for scaling may be implemented in the future and may include input such as update frequency or partition load (number of KVPs per partition).
 
 # Design
+Key-Value Tables will build on the existing **Table Segments** (TS). As an analogy, KVTs are to Table Segments what Streams are to Stream Segments.
+
+A quick recap of what Table Segments are:
+- Non-distributed Key-Value Store backed by a single Pravega Segment
+- Makes use of low-level Segment APIs (not exposed externally) to provide [ACID](https://en.wikipedia.org/wiki/ACID) characteristics. 
+- [APIs](https://github.com/pravega/pravega/blob/master/segmentstore/contracts/src/main/java/io/pravega/segmentstore/contracts/tables/TableStore.java)
+    - `put`: inserts or updates one or more KVPs. An update will either be accepted or rejected in its entirety (no partial updates). Conditional updates are also supported.
+    - `remove` removes one or more KVPs, based on Key. A removal will either be accepted or rejected in its entirety (no partial removals). Conditional removals are also supported.
+    - `get` retrieves one more more KVPs, based on Key.
+    - `iterator` (over Keys or KVPs). Iterates over all Keys or all KVPs.
+
+Key-Value Tables can take advantage of the same techniques employed today by Pravega to shard KVPs across the KVTs TSs. 
+
+Here is the proposal on how they may be implemented:
+- Control Path (Create, Delete)
+    - We create a `KeyValueTableManager` in the Client (similar to the `StreamManager`) that can be employed by a user to manage KVTs.
+    - The `KeyValueTableManager` will invoke Controller APIs (via GRPC), and the Controller will update its internal metadata to record the Creation or Deletion of a KVT.
+    - The Controller will also instruct the Segment Store(s) to create/delete the Table Segment(s) that are part of the KVT.
+- Data Path (put, get, remove KVPs)
+    - We create a `KeyValueTable` in the Client. This will expose the update (`put`), retrieval (`get`) and removal (`remove`) functionality of KVTs.
+    - Internally, each `KeyValueTable` implementation will hash KVPs based on their Key and assign that to a Table Segment. This hashing is performed in a similar fashion to how `EventStreamWriter`s hash `Event`s based on their Routing Keys.
+    - The `KeyValueTable` will keep instances of the `TableSegment` interface (one per owned/active `TableSegment`) to which it will delegate the requests. 
+        - The `TableSegment` interface is not currently implemented, but there exists an implementation for it in [SegmentHelper.java](https://github.com/pravega/pravega/blob/master/controller/src/main/java/io/pravega/controller/server/SegmentHelper.java) class in the Controller. A new implementation would be needed in the Client.
+
 # Server-side Changes
+## Segment Store
+No changes are anticipated.
+
+## Controller
+- Support for Key-Value Tables (as a sibling to Streams).
+    - KVTs are made of Table Segments
+    - Be able to Create, Delete and Seal a KVT.
+    - Be able to locate a Table Segment (which Segment Store hosts it) that is part of a KVT.
+- Steps:
+    1. API for KVT - create/delete with configuration type. 
+    2. API to get location of Table Segment.
+    3. Define metadata for KVT and abstract their access and storage in MetadataStore interface.
+    4. Create-Table workflow that will orchestrate creating different metadata and Table Segments
+    5. Delete-Table workflow that will orchestrate deleting different metadata and Table Segments.
+5. The distribution and mapping to segment container require no change
 # Client API 
