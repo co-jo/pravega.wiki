@@ -23,6 +23,9 @@ Out of scope:
 - Auto-scaling.
     - For this PDP, we do not aim to implement any sort of scale-up/scale-down of KVTs.
     - Support for scaling may be implemented in the future and may include input such as update frequency or partition load (number of KVPs per partition).
+- Iterators.
+    - For this PDP, we do not aim to implement any sort of iteration over Keys or KVPs
+    - Such iteration usually requires sorting the Keys in some order, which the current infrastructure does not support yet.
 
 # Design
 Key-Value Tables will build on the existing **Table Segments** (TS). As an analogy, KVTs are to Table Segments what Streams are to Stream Segments.
