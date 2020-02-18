@@ -64,5 +64,25 @@ No changes are anticipated.
     3. Define metadata for KVT and abstract their access and storage in MetadataStore interface.
     4. Create-Table workflow that will orchestrate creating different metadata and Table Segments
     5. Delete-Table workflow that will orchestrate deleting different metadata and Table Segments.
-5. The distribution and mapping to segment container require no change
+- The distribution and mapping to segment container require no change
+
 # Client API 
+## Control plane:
+- `i.p.client.admin.KeyValueTableManager`:
+    - Similar to its sibling `StreamManager`, it allows creating, deleting and managing KeyValueTables
+- `i.p.client.tables.KeyValueTable`: 
+    - API for a single KeyValueTable
+    - Has generic types for Key and Value (we'll require a `Serializer<>` for each)
+    - `put(Key, Value, [CompareVersion])` updates a key to have the given value. 
+        - If a CompareVersion is specified, this will be a conditional update.
+    - `remove(Key, Value, [CompareVersion])` removes a key.
+        - If a CompareVersion is specified, this will be a conditional removal.
+    - `get(Key)` gets a single Key
+    - `get(List<Key> Keys)` gets multiple keys at once.
+    - For now we have decided not to provide batch `put`/`remove` support since we cannot guarantee atomicity and consistency. However, we may decide to batch updates internally for performance reasons.
+- `i.p.client.tables.impl.*`: 
+    - Internal implementation for KeyValueTable; not public.
+    - `TableSegmentImpl`: API to manage a single Table Segment. 
+         - This somewhat mirrors what's in the Controller's SegmentHelper, but it's tailored for a more generic purpose.
+- `i.p.client.KeyValueTableFactory`
+     - This will be creating instances of `KeyValueTable` which can be used (similar to `EventStreamClientFactory`). 
