@@ -73,12 +73,49 @@ User-visible API:
 - The `KeyValueTable` will keep instances of the `TableSegment` interface (one per owned/active `TableSegment`) to which it will delegate the requests. 
 - The `TableSegment` interface currently under implementation [Issue 4333](https://github.com/pravega/pravega/issues/4333). It will be built based on the existing code in [SegmentHelper.java](https://github.com/pravega/pravega/blob/master/controller/src/main/java/io/pravega/controller/server/SegmentHelper.java) class in the Controller. This PDP will not change the `SegmentHelper.java` to use this new API.
 
-Hashing and Key Families:
--
+**KVT Partitions**
+- A **KVT Partition** is made up of exactly one **Table Segment**.
+    - That is, if a KVT is made of *n* partitions, then the KVT will have *n* Table Segments, with each such Table Segment being mapped to a single Partition.
+- A *KVT Partition* represents a contiguous key hash space . No two KVT Partitions may overlap in their hashing spaces.
+- A KVP is **hashed** based on some input to a continuous, uniform key hash space and mapped to a KVT Partition
+     - We will use a uniform hashing function, similar to how we hash Stream Event Routing Keys to Stream Segments.
+
+**Mapping KVPs to Partitions/Table Segments**
+- Addressing a KVP can be done in one of two ways: by `KeyFamily & Key` or by `Key` alone.
+    - As defined [above](#requirements), all KVPs belonging to the same **Key Family** must be in the same Partition, but this constraint does not apply to KVPs that do not belong to Key Families.
+- We use the following **addressing scheme**
+    - If we have a `KeyFamily` provided, we use that `KeyFamily` as a hashing key to locate the KVT Partition/TableSegment and use both `KeyFamily` and `Key` as a Table Key into that Partition. Else, we use the `Key` itself as a `KeyFamily`, which ensures a uniform distribution. Some care has to be taken for partitions that are prefixes of each other, which is why the actual scheme is slightly more complex. Let's see this explicitly, below:
+    - For `KeyFamily & Key`
+        1. We convert the `KeyFamily` (String) to its UTF8 byte representation and prefix it with its 2-byte length. Call this `KF`. 
+        2. We hash `KF` and use it to map the KVP to a KVT Partition `P`. 
+        3. We concatenate `KF` and the serialization of `Key` into `TK` and use that as a Table Key into P for whatever action we are executing.
+    - For `Key` alone
+        1. We serialize `Key` and prefix it with its 2-byte length (which is negated), Call this `KF`.
+        2. We hash `KF` and use it to map the KVP to a KVT Partition P.
+        3. We use `KF` as a Table Key into P for whatever action we are executing.
+- **Constraints**
+    - The total length of `KeyFamily` and `Key` must not exceed 8190. This is because a Table Segment Key can be at most 8KB (8192 bytes), and we reserve 2 bytes for the `KeyFamily` length.
+
+**API Implementation**
+- Single-key/Single-entry APIs (put, get, remove)
+    - These are delegated directly to the Table Segment that is mapped to the Key's/Key Family's partition (see addressing scheme above)
+- Multi-key/Multi-entry update APIs (batch put, batch remove)
+    - These are only supported for keys within the same Key Family. The [Client API](#client-api) below enables this constraint.
+    - These are delegated directly to the Table Segment that is mapped to the Key Family partition. The Table Segment supports these operations natively.
+- Multi-key retrieval APIs
+    - The Keys will be grouped by Partition.
+    - For each group, a single `get` request will be issued to the Table Segment mapped to their partition. The Table Segment natively supports multi-get.
+    - Results are aggregated client-side and returned to the user.
+- Key/Entry Iterators
+    - These are only supported across a Key Family.
+    - The Iterator call is delegated to the Table Segment associated with the Partition to which the Key Family hashes.
+    - The Table Segment supports key/entry iterators natively, but only for the all the keys/entries in the Table Segment.
+    - We will need to implement a filter for this operation. It is TBD whether to add this filter down into the Table Segment (which would require an API addition and Wire Protocol change) or filter in the client.
+        - It would be preferable to do this in the Table Segment itself since we can implement any further server-side optimizations there without having to do much work in the client.
 
 # Server-side Changes
 ## Segment Store
-No changes are anticipated.
+No changes are anticipated as part of this PDP. All existing Table Segment APIs should be sufficient to support this PDP's requirements.
 
 ## Controller
 - Support for Key-Value Tables (as a sibling to Streams).
