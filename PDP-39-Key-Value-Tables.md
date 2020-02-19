@@ -82,22 +82,62 @@ No changes are anticipated.
 - The distribution and mapping to segment container require no change
 
 # Client API 
-## Control plane:
-- `i.p.client.admin.KeyValueTableManager`:
-    - Similar to its sibling `StreamManager`, it allows creating, deleting and managing KeyValueTables
-- `i.p.client.tables.KeyValueTable`: 
-    - API for a single KeyValueTable
-    - Has generic types for Key and Value (we'll require a `Serializer<>` for each)
-    - `put(Key, Value, [CompareVersion])` updates a key to have the given value. 
-        - If a CompareVersion is specified, this will be a conditional update.
-    - `remove(Key, Value, [CompareVersion])` removes a key.
-        - If a CompareVersion is specified, this will be a conditional removal.
-    - `get(Key)` gets a single Key
-    - `get(List<Key> Keys)` gets multiple keys at once.
-    - For now we have decided not to provide batch `put`/`remove` support since we cannot guarantee atomicity and consistency. However, we may decide to batch updates internally for performance reasons.
-- `i.p.client.tables.impl.*`: 
-    - Internal implementation for KeyValueTable; not public.
-    - `TableSegmentImpl`: API to manage a single Table Segment. 
-         - This somewhat mirrors what's in the Controller's SegmentHelper, but it's tailored for a more generic purpose.
-- `i.p.client.KeyValueTableFactory`
-     - This will be creating instances of `KeyValueTable` which can be used (similar to `EventStreamClientFactory`). 
+### Control plane
+**`i.p.client.admin.KeyValueTableManager`**
+- Similar to its sibling `StreamManager`, it allows creating, deleting and managing KeyValueTables
+
+### Data Plane
+**`i.p.client.tables.KeyVersion`**
+- Encodes versioning information about a `TableKey`. This can be used for conditional updates.
+
+**`i.p.client.tables.TableKey<KeyType>`**
+- Defines a Key in a KVT.
+- Has an optional `KeyVersion`:
+    - For retrievals, the user can find the latest version of a Key.
+    - For updates/removals: if set, this will trigger a conditional update (otherwise it will be unconditional).
+- `KeyType` is a user-defined type; user must supply a `Serializer<KeyType>` to `KeyValueTableFactory` to convert this to bytes.
+`i.p.client.tables.TableEntry<KeyType, ValueType>`
+- Defines a Table Entry in a KVT.
+- Contains a `TableKey` and a `Value`.
+- `KeyType` and `ValueType` are user-defined types; user must supply `Serializer<>` for each to `KeyValueTableFactory` to convert these to bytes.
+
+**`i.p.client.tables.KeyValueTable`**
+- API for a single KeyValueTable
+- Has generic types for Key and Value (we'll require a `Serializer<>` for each)
+- Inserts/Updates:
+    - `put(TableEntry entry) -> KeyVersion`
+        - Inserts/updates a KVP that does not belong to a Key Family. 
+    - `put(String keyFamily, TableEntry entry) -> KeyVersion`
+        - Inserts/updates a single KVP that belongs to a Key Family. 
+    - `put(String keyFamily, List<TableEntry> entries) -> List<KeyVersion>`
+        - Atomically inserts/updates a list of KVPs that belong to a single Key Family. 
+- Removals:
+    - `remove(TableKey key)`
+        - Removes a KVP that does not belong to a Key Family.
+    - `remove(String keyFamily, TableKey key)`
+        - Removes a KVP that belongs to a Key Family.
+    - `remove(String keyFamily, Collection<TableKey> keys)`
+        - Atomically removes a set of KVPs that belong to a single Key Family.
+- Retrieval:
+    - `get(TableKey key) -> TableEntry`
+        - Gets a KVP based on a Key that does not belong to any Key Family.
+    - `get(List<TableKey> keys) -> List<TableEntry>`
+        - Gets list of KVPs based on Keys that do not belong to any Key Family.
+    - `get(String keyFamily, TableKey key) -> TableEntry`
+        - Gets KVP based on a Key that belongs to a Key Family.
+    - `get(String keyFamily, Collection<TableKey> keys) -> List<TableEntry>`
+        - Gets list of KVPs based on Keys that belong to a single Key Family.
+    - `keyIterator(String keyFamily, IteratorState continuationToken) -> AsyncIterator<...>`
+        - Iterates through all Keys that belong to a Key Family. 
+        - Continuation Token is used to resume an interrupted iteration.
+    - `entryIterator(String keyFamily, IteratorState continuationToken) -> AsyncIterator<...>`
+        - Iterates through all KVPs that belong to a Key Family. 
+        - Continuation Token is used to resume an interrupted iteration.
+
+**`i.p.client.tables.impl.*`**
+- Internal implementation for KeyValueTable; not public.
+- `TableSegmentImpl`: API to manage a single Table Segment. 
+     - This somewhat mirrors what's in the Controller's SegmentHelper, but it's tailored for a more generic purpose.
+
+**`i.p.client.KeyValueTableFactory`**
+- This will be creating instances of `KeyValueTable` which can be used (similar to `EventStreamClientFactory`). 
