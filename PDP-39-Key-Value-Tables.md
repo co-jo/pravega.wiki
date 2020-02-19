@@ -12,20 +12,30 @@ We therefore propose the implementation of **Key-Value Tables** (**KVT**): a new
 # Requirements
 KVTs should be able to support the following:
 - Define a number of partitions. The KVT should then uniformly distribute the KVPs among these partitions.
-- Insert, update or remove one KVP at a time.
-- Conditionally insert, update or remove one KVP at a time.
-   - The Condition can be based on Versions. Each Key will have a version that is changed every time its associated value is changed. 
-   - The Condition can be obtained either as a result of an insert/update operation or when a Key is retrieved.
-- Retrieve one or more KVPs at a time.
-    - The lookup will be by Key.
-
+- Optionally group Keys in **Key Families**.
+    - All KVPs within the same Key Family will be assigned to the same Partition.
+    - KVPs are not required to be assigned to a Key Family.
+- Operations for all KVPs (that may or may not belong to a Key Family):
+    - Insert, update or remove one KVP at a time.
+    - Conditionally insert, update or remove one KVP at a time.
+    - Retrieve one or more KVPs at a time.
+        - The lookup will be by Key.
+- Operations only for KVPs that belong to the same Key Family:
+    - Atomically insert, update or remove one or more KVPs at a time.
+    - Atomically, conditionally insert, update or remove one or more KVPs at a time. 
+        - If more than one item, all items with conditions must be satisfied in order for the batch to be accepted.
+    - Iterate through all Keys or KVPs within a Key Family.
+- Conditional operations
+    - The Condition can be based on Versions. Each Key will have a version that is changed every time its associated value is changed. 
+    - The Condition can be obtained either as a result of an insert/update operation or when a Key is retrieved.
 Out of scope:
 - Auto-scaling.
     - For this PDP, we do not aim to implement any sort of scale-up/scale-down of KVTs.
     - Support for scaling may be implemented in the future and may include input such as update frequency or partition load (number of KVPs per partition).
-- Iterators.
-    - For this PDP, we do not aim to implement any sort of iteration over Keys or KVPs
-    - Such iteration usually requires sorting the Keys in some order, which the current infrastructure does not support yet.
+- Efficient KVP Iterators.
+    - Iterators will make use of Table Segment iterators, which do not return KVPs in any particular order nor do they support range iterators at this time.
+    - The only way iterators can be made now is by iterating through all KVPs in a Table Segment and filtering out Keys that do not match the filter.
+        - A subsequent implementation of a "Sorted Table Segment" (out of scope for this PDP) would enable range iterators and make this operation significantly more efficient.
 
 # Design
 Key-Value Tables will build on the existing **Table Segments** (TS). As an analogy, KVTs are to Table Segments what Streams are to Stream Segments.
