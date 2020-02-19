@@ -11,24 +11,26 @@ We therefore propose the implementation of **Key-Value Tables** (**KVT**): a new
 
 # Requirements
 KVTs should be able to support the following:
-- Define a number of partitions. The KVT should then uniformly distribute the KVPs among these partitions.
+- **Define a number of partitions**. 
+    - The KVT should then uniformly distribute the KVPs among these partitions.
 - Optionally group Keys in **Key Families**.
     - All KVPs within the same Key Family will be assigned to the same Partition.
     - KVPs are not required to be assigned to a Key Family.
-- Operations for all KVPs (that may or may not belong to a Key Family):
+- **Operations for all KVPs** (that may or may not belong to a Key Family):
     - Insert, update or remove one KVP at a time.
     - Conditionally insert, update or remove one KVP at a time.
     - Retrieve one or more KVPs at a time.
         - The lookup will be by Key.
-- Operations only for KVPs that belong to the same Key Family:
+- **Operations only for KVPs that belong to the same Key Family**:
     - Atomically insert, update or remove one or more KVPs at a time.
     - Atomically, conditionally insert, update or remove one or more KVPs at a time. 
         - If more than one item, all items with conditions must be satisfied in order for the batch to be accepted.
     - Iterate through all Keys or KVPs within a Key Family.
-- Conditional operations
+- **Conditional Operations**
     - The Condition can be based on Versions. Each Key will have a version that is changed every time its associated value is changed. 
     - The Condition can be obtained either as a result of an insert/update operation or when a Key is retrieved.
-Out of scope:
+
+**Out of scope**:
 - Auto-scaling.
     - For this PDP, we do not aim to implement any sort of scale-up/scale-down of KVTs.
     - Support for scaling may be implemented in the future and may include input such as update frequency or partition load (number of KVPs per partition).
