@@ -54,15 +54,19 @@ A quick recap of what Table Segments are:
 Key-Value Tables can take advantage of the same techniques employed today by Pravega to shard KVPs across the KVTs TSs. 
 
 Here is the proposal on how they may be implemented:
-- Control Path (Create, Delete)
-    - We create a `KeyValueTableManager` in the Client (similar to the `StreamManager`) that can be employed by a user to manage KVTs.
-    - The `KeyValueTableManager` will invoke Controller APIs (via GRPC), and the Controller will update its internal metadata to record the Creation or Deletion of a KVT.
-    - The Controller will also instruct the Segment Store(s) to create/delete the Table Segment(s) that are part of the KVT.
-- Data Path (put, get, remove KVPs)
-    - We create a `KeyValueTable` in the Client. This will expose the update (`put`), retrieval (`get`) and removal (`remove`) functionality of KVTs.
-    - Internally, each `KeyValueTable` implementation will hash KVPs based on their Key and assign that to a Table Segment. This hashing is performed in a similar fashion to how `EventStreamWriter`s hash `Event`s based on their Routing Keys.
-    - The `KeyValueTable` will keep instances of the `TableSegment` interface (one per owned/active `TableSegment`) to which it will delegate the requests. 
-        - The `TableSegment` interface is not currently implemented, but there exists an implementation for it in [SegmentHelper.java](https://github.com/pravega/pravega/blob/master/controller/src/main/java/io/pravega/controller/server/SegmentHelper.java) class in the Controller. A new implementation would be needed in the Client.
+### Control Path (Create, Delete)
+- We create a `KeyValueTableManager` in the Client (similar to the `StreamManager`) that can be employed by a user to manage KVTs.
+- The `KeyValueTableManager` will invoke Controller APIs (via GRPC), and the Controller will update its internal metadata to record the Creation or Deletion of a KVT.
+- The Controller will also instruct the Segment Store(s) to create/delete the Table Segment(s) that are part of the KVT.
+
+### Data Path
+User-visible API:
+- We create a `KeyValueTable` in the Client. This will expose the data-path APIs that are exposed to the user. See [Data Plane API](https://github.com/pravega/pravega/wiki/PDP-39-Key-Value-Tables#data-plane) below.
+- The `KeyValueTable` will keep instances of the `TableSegment` interface (one per owned/active `TableSegment`) to which it will delegate the requests. 
+- The `TableSegment` interface currently under implementation [Issue 4333](https://github.com/pravega/pravega/issues/4333). It will be built based on the existing code in [SegmentHelper.java](https://github.com/pravega/pravega/blob/master/controller/src/main/java/io/pravega/controller/server/SegmentHelper.java) class in the Controller. This PDP will not change the `SegmentHelper.java` to use this new API.
+
+Hashing
+TBD
 
 # Server-side Changes
 ## Segment Store
@@ -96,7 +100,8 @@ No changes are anticipated.
     - For retrievals, the user can find the latest version of a Key.
     - For updates/removals: if set, this will trigger a conditional update (otherwise it will be unconditional).
 - `KeyType` is a user-defined type; user must supply a `Serializer<KeyType>` to `KeyValueTableFactory` to convert this to bytes.
-`i.p.client.tables.TableEntry<KeyType, ValueType>`
+
+**`i.p.client.tables.TableEntry<KeyType, ValueType>`**
 - Defines a Table Entry in a KVT.
 - Contains a `TableKey` and a `Value`.
 - `KeyType` and `ValueType` are user-defined types; user must supply `Serializer<>` for each to `KeyValueTableFactory` to convert these to bytes.
