@@ -1,5 +1,12 @@
 **Status: IN REVIEW.**
 
+Table of Contents:
+1. [Motivation](#headers)  
+2. [Requirements](#requirements)  
+3. [Design](#design)  
+4. [Server-Side Changes](#server-side-changes)  
+5. [Client API](#client-api)  
+
 ***
 
 # Motivation
@@ -54,6 +61,7 @@ A quick recap of what Table Segments are:
 Key-Value Tables can take advantage of the same techniques employed today by Pravega to shard KVPs across the KVTs TSs. 
 
 Here is the proposal on how they may be implemented:
+
 ### Control Path (Create, Delete)
 - We create a `KeyValueTableManager` in the Client (similar to the `StreamManager`) that can be employed by a user to manage KVTs.
 - The `KeyValueTableManager` will invoke Controller APIs (via GRPC), and the Controller will update its internal metadata to record the Creation or Deletion of a KVT.
@@ -65,8 +73,8 @@ User-visible API:
 - The `KeyValueTable` will keep instances of the `TableSegment` interface (one per owned/active `TableSegment`) to which it will delegate the requests. 
 - The `TableSegment` interface currently under implementation [Issue 4333](https://github.com/pravega/pravega/issues/4333). It will be built based on the existing code in [SegmentHelper.java](https://github.com/pravega/pravega/blob/master/controller/src/main/java/io/pravega/controller/server/SegmentHelper.java) class in the Controller. This PDP will not change the `SegmentHelper.java` to use this new API.
 
-Hashing
-TBD
+Hashing and Key Families:
+-
 
 # Server-side Changes
 ## Segment Store
