@@ -255,10 +255,41 @@ We wish to be backwards compatible with RollingStorage based Tier 2 layouts.
 *  In addition, `ChunkStorageManager` will implement a mechanism to export existing  Segment Metadata Store records in RollingStorage 
  header files on demand. 
 ####	Migration
-*  Mixed Version  
-   * During upgrade the segment stores can be upgraded in staggered manner. The new implementation will be backward compatible with RollingStorage based Tier 2 layouts. (see above.)
-*  Rollback
-   * Rollback of version after system is completely upgraded will not be supported.
+The recommended approach is that we start writing in newer layout format only after post migration when the user explicitly/manually changes config value to enable it. 
+
+* Outline of approach 
+
+  *  There is configuration option to select layout format from following  
+
+     *   Write exclusively in old layout format,  
+
+     *   Write exclusively write in new format. 
+
+  *  By default, this option is set to write exclusively in old format. During and after upgrade the new code always writes in old format. Thus, during upgrade itself there is no possibility of layout version mismatch.  
+
+     *  Post upgrade user has to manually change option for layout. 
+
+     *  Once new layout is enabled, old data is converted either on the fly or in a background job.  
+
+         *  For on the fly conversion, the trigger is when segment metadata is not found in the metadata store. In this case, the header file is read and converted into metadata records. 
+
+         *   A new background thread is launched after the user changes the option. This thread finds all segments and converts them. 
+
+     *  Once Pravega starts exclusively write in new format, it cannot go back to older format. (Even if user changes config option) 
+
+If necessary, an admin tool can be provided to export metadata in old format for DR and support scenarios. 
+
+* Pros 
+
+     *  Simplifies actual Pravega upgrade. 
+
+     *  Explicit user triggered action to change format. 
+
+     *  New format is off by default. 
+
+* Cons 
+
+     *  Once the user selects writing exclusively in new format, the system will be incompatible with the way old code works. So there is no downgrade path available. 
 # Key Questions Answered
 1.	**How do we guarantee zombie segment store cannot write to tier-2?**
 Write operation is not considered complete until metadata about that write is committed. When tier-1 ledger is closed, the zombie segment store is fenced out and cannot write to tier-1. This means it cannot metadata in the table segment neither can it truncate the ledger. Whatever data written to tier-2 by zombie after its last successful metadata update will be simply ignored. This guarantees consistency for tier-2. 
