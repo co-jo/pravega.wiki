@@ -239,7 +239,8 @@ If segment header record does not exist, then attempt is made to create and popu
 
 # Key Concerns
 ##	Bootstrap
-*	[WIP] How do we make sure system is able to boot properly by loading table segment.
+1. During Segment Store startup container metadata and storage metadata table segments are added as pinned segments
+2. During startup of the secondary services. Chunks for metadata and storage table segments are discovered and metadata about them is populated in storage metadata segment. (This is done in order to avoid circular dependency.)
 
 ## Backup and Restore of the segments.
 #### Backup
