@@ -1,5 +1,12 @@
 If you are releasing a version of Pravega, then you must read and follow the instructions. The steps here are based on the experience we are building across releases, so if you see any point that requires changes or more detail, feel free to raise it or modify the document.
 
+To perform a release of pravega, you will need the following:
+
+* pravega GPG signing key
+* pravega GPG signing key password
+* dockerhub username/password with access to the pravega repository
+* sonatype username/password with access to the io.pravega group
+
 # Preparing the branch
 
 Preparing the branch consists of making any necessary changes to the branch you will be working on as part of releasing. There are two possible situations:
