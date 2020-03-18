@@ -67,6 +67,13 @@ Here is the proposal on how they may be implemented:
 - We create a `KeyValueTableManager` in the Client (similar to the `StreamManager`) that can be employed by a user to manage KVTs.
 - The `KeyValueTableManager` will invoke Controller APIs (via GRPC), and the Controller will update its internal metadata to record the Creation or Deletion of a KVT.
 - The Controller will also instruct the Segment Store(s) to create/delete the Table Segment(s) that are part of the KVT.
+- We extend the `Controller` interface in the Client with the following APIs. These are copycats of some of the ones already used for Streams:
+    - `CompletableFuture<Boolean> createKeyValueTable(final String scope, final String kvtName, final KeyValueTableConfiguration kvtConfig)`
+    - `AsyncIterator<Stream> listKeyValueTables(final String scopeName)`
+    - `CompletableFuture<Boolean> updateKeyValueTable(final String scope, final String kvtName, final KeyValueTableConfiguration kvtConfig)`
+    - `CompletableFuture<Boolean> deleteKeyValueTable(final String scope, final String kvtName)`
+    - `CompletableFuture<KeyValueTableSegments> getCurrentSegmentsForKeyValueTable(final String scope, final String kvtName)`
+
 
 ### Data Path
 User-visible API:
