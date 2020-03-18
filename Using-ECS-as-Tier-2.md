@@ -51,26 +51,26 @@ spec:
 
 Additional configuration values can be specified in config file for segment store.
 
-| Value | Optional?  | Valid values | Recommended Value| Default Value  | Description  |
-| ------------- |:---:| ---:|---:|---:|:-----|
-|**smallObjectSizeLimitForConcat** | Yes | Positive Integer |1 MB |1048576 (1MB).|Size of ECS objects in bytes above which it is no longer considered a small object.This value is used to optimize transactions performance when size of transaction segments is small.For small transaction segments, to implement concat ExtendedS3Storage reads complete source segment and appends it to target instead of using multipart upload.|
+| Config| Optional?  | Value  | Description  |
+| ------------- |:---:|:---:|:-----|
+|**smallObjectSizeLimitForConcat** | Yes | Positive Integer. **Default:** 1 MB . **recommended:** 1048576 (1MB).|Size of ECS objects in bytes above which it is no longer considered a small object.This value is used to optimize transactions performance when size of transaction segments is small.For small transaction segments, to implement concat ExtendedS3Storage reads complete source segment and appends it to target instead of using multipart upload.|
 
 # Metrics published
 During the course of operation Pravega publishes following metrics.
-Metric | Name |Type | Description
-| ------------- |:-------------:|:-----:|:-----|
-STORAGE_READ_LATENCY | segmentstore.storage.read_latency_ms|Histogram  | Read latency
-STORAGE_WRITE_LATENCY | segmentstore.storage.write_latency_ms|Histogram | Write latency
-STORAGE_CREATE_LATENCY | segmentstore.storage.create_latency_ms|Histogram | Create latency
-STORAGE_DELETE_LATENCY | segmentstore.storage.delete_latency_ms|Histogram | Delete latency
-STORAGE_CONCAT_LATENCY | segmentstore.storage.concat_latency_ms|Histogram | Concat latency
-STORAGE_READ_BYTES | segmentstore.storage.read_bytes|Counter |  Number of bytes read
-STORAGE_WRITE_BYTES | segmentstore.storage.write_bytes|Counter |  Number of bytes written
-STORAGE_CONCAT_BYTES | segmentstore.storage.concat_bytes|Counter |  Number of bytes concatenated
-STORAGE_CREATE_COUNT | segmentstore.storage.create_count|Counter | Number of create operations 
-STORAGE_DELETE_COUNT | segmentstore.storage.delete_count| Counter | Number of delete operations
-STORAGE_CONCAT_COUNT | segmentstore.storage.concat_count| Counter | Number of concat operations
-STORAGE_LARGE_CONCAT_COUNT | segmentstore.storage.large_concat_count|Counter | Number of concat operations performed without using optimization
+Metric Name |Type | Description
+|:-------------:|:-----:|:-----|
+segmentstore.storage.read_latency_ms|Histogram  | Read latency
+segmentstore.storage.write_latency_ms|Histogram | Write latency
+segmentstore.storage.create_latency_ms|Histogram | Create latency
+segmentstore.storage.delete_latency_ms|Histogram | Delete latency
+segmentstore.storage.concat_latency_ms|Histogram | Concat latency
+segmentstore.storage.read_bytes|Counter |  Number of bytes read
+segmentstore.storage.write_bytes|Counter |  Number of bytes written
+segmentstore.storage.concat_bytes|Counter |  Number of bytes concatenated
+segmentstore.storage.create_count|Counter | Number of create operations 
+segmentstore.storage.delete_count| Counter | Number of delete operations
+segmentstore.storage.concat_count| Counter | Number of concat operations
+segmentstore.storage.large_concat_count|Counter | Number of concat operations performed without using optimization
 
 # Advanced deployment options
 ## Load balancing with S3 client
