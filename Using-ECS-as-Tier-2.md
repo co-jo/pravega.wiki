@@ -4,7 +4,7 @@ Since 0.7 version, Pravega now fully supports DellEMC ECS object storage (ECS fo
 # Prerequisites
 In addition to usual prerequisites for Pravega, following requisites must be satisfied.
 * ECS should be properly provisioned and set up before it can be used by Pravega. 
-* It is recommended that be fronted by a load balancer (either hardware or software) and the end point must be accessible to Kubernetes. (See section on load balancer below for working without pre-configured load balancer.)
+* It is recommended that ECS be fronted by a load balancer (either hardware or software) and the end point must be accessible to Kubernetes. (See section on load balancer below for working without pre-configured load balancer.)
 * Access key and secret should be created. 
 * A bucket should be created. 
   * Pravega should have full read write access to this bucket.
