@@ -164,7 +164,7 @@ No changes are anticipated as part of this PDP. All existing Table Segment APIs 
 - Has generic types for Key and Value (we'll require a `Serializer<>` for each)
 - APIs take either an optional or mandatory `keyFamily`. If optional, and not provided, this will indicate the sought key does not belong to a key family.
 
-** OPTION 1: Tailored API**
+**OPTION 1: Tailored API**
 - Inserts/Updates:
     - `CompletableFuture<KeyVersion> put(@Nullable String keyFamily, @NonNull TableEntry entry);`
         - Inserts/updates a single KVP.
@@ -187,7 +187,7 @@ No changes are anticipated as part of this PDP. All existing Table Segment APIs 
         - Iterates through all KVPs that belong to a Key Family. 
         - Continuation Token is used to resume an interrupted iteration.
 
-** Option 2: HashMap-like API**
+**Option 2: HashMap-like API**
 - Inserts/Updates:
     - `CompletableFuture<KeyVersion> put(@Nullable String keyFamily, @NonNull KeyT key, @NonNull ValueT value)`
         - Unconditional, single-key insert/update.
@@ -215,7 +215,6 @@ No changes are anticipated as part of this PDP. All existing Table Segment APIs 
 	    - Key Iterator within a Key Family.
 	- `AsyncIterator<IteratorItem<TableEntry<KeyT, ValueT>>> entryIterator(@NonNull String keyFamily, int maxEntriesAtOnce, @Nullable IteratorState state)`
 	    - Entry Iterator within a Key Family.
-
 
 #### `i.p.client.tables.impl.*`
 - Internal implementation for KeyValueTable; not public.
