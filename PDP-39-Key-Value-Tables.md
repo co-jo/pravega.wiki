@@ -187,7 +187,7 @@ No changes are anticipated as part of this PDP. All existing Table Segment APIs 
         - Iterates through all KVPs that belong to a Key Family. 
         - Continuation Token is used to resume an interrupted iteration.
 
-**Option 2: HashMap-like API**
+**OPTION 2: HashMap-like API**
 - Inserts/Updates:
     - `CompletableFuture<KeyVersion> put(@Nullable String keyFamily, @NonNull KeyT key, @NonNull ValueT value)`
         - Unconditional, single-key insert/update.
