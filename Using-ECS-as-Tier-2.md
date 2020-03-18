@@ -52,7 +52,7 @@ spec:
 Additional configuration values can be specified in config file for segment store.
 
 | Value | Optional?  | Valid values | Recommended Value| Default Value  | Description  |
-| ------------- |:-------------:| -----:|-----:|-----:|:-----|
+| ------------- |:---:| ---:|---:|---:|:-----|
 |**smallObjectSizeLimitForConcat** | Yes | Positive Integer |1 MB |1048576 (1MB).|Size of ECS objects in bytes above which it is no longer considered a small object.This value is used to optimize transactions performance when size of transaction segments is small.For small transaction segments, to implement concat ExtendedS3Storage reads complete source segment and appends it to target instead of using multipart upload.|
 
 # Metrics published
