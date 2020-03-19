@@ -74,7 +74,6 @@ Here is the proposal on how they may be implemented:
     - `CompletableFuture<Boolean> deleteKeyValueTable(final String scope, final String kvtName)`
     - `CompletableFuture<KeyValueTableSegments> getCurrentSegmentsForKeyValueTable(final String scope, final String kvtName)`
 
-
 ### Data Path
 User-visible API:
 - We create a `KeyValueTable` in the Client. This will expose the data-path APIs that are exposed to the user. See [Data Plane API](https://github.com/pravega/pravega/wiki/PDP-39-Key-Value-Tables#data-plane) below.
@@ -137,6 +136,12 @@ No changes are anticipated as part of this PDP. All existing Table Segment APIs 
     4. Create-Table workflow that will orchestrate creating different metadata and Table Segments
     5. Delete-Table workflow that will orchestrate deleting different metadata and Table Segments.
 - The distribution and mapping to segment container require no change
+- Support the [Control Path APIs listed above](#control-path-create-delete)
+    - The client-side can only perform basic validation (i.e., Scope or KVT name doesn't contain illegal characters).
+    - The Controller will need to perform server-side validation, such as:
+        - Attempts to create KVTs that already exist
+        - Attempts to delete or update inexistent KVTs
+        - Attempts to update a KVT config with a different partition count. In the future we may allow other configuration items so we want to keep this API; but since we only allow a fixed partition count, we should disallow changing the partition count after the KVT is created.
 
 # Client API 
 ### Control plane
