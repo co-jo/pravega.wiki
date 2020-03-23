@@ -255,19 +255,23 @@ We wish to be backwards compatible with RollingStorage based Tier 2 layouts.
 *  In addition, `ChunkStorageManager` will implement a mechanism to export existing  Segment Metadata Store records in RollingStorage 
  header files on demand. 
 ####	Migration
-The recommended approach is that we start writing in newer layout format only after post migration when the user explicitly/manually changes config value to enable it. 
 
-* Outline of approach 
+
+In case of **existing systems**, the recommended approach is that Pravega starts writing in newer layout format only after post migration that too only when the user explicitly/manually changes config value to enable it. Pravega does not automatically upgrade to the new format and it will continue to write in old layout format.
+
+For a brand new install, the recommended approach is that user choose to use newer layout directly (without need to first use old format)
+
+*** Outline of approach **
 
   *  There is configuration option to select layout format from following  
 
-     *   Write exclusively in old layout format,  
+     *   Write exclusively in old layout format, (selected by default)
 
      *   Write exclusively write in new format. 
 
-  *  By default, this option is set to write exclusively in old format. During and after upgrade the new code always writes in old format. Thus, during upgrade itself there is no possibility of layout version mismatch.  
+  *  By default, this option is set to write exclusively in old format. During and after upgrade the new code **always **writes in old format. Thus, during upgrade itself there is no possibility of layout version mismatch.  
 
-     *  Post upgrade user has to manually change option for layout. 
+     *  Post upgrade the user has to manually change option for layout. 
 
      *  Once new layout is enabled, old data is converted either on the fly or in a background job.  
 
