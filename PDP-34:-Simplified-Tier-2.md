@@ -261,7 +261,7 @@ In case of **existing systems**, the recommended approach is that Pravega starts
 
 For a brand new install, the recommended approach is that user choose to use newer layout directly (without need to first use old format)
 
-** Outline of approach **
+* **Outline of approach**
 
   *  There is configuration option to select layout format from following  
 
