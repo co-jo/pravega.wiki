@@ -1,7 +1,27 @@
 # DellEMC ECS Support
 Since 0.7 version, Pravega now fully supports DellEMC ECS object storage (ECS for short) as Tier 2 using the open-source Extended S3 Client. This is in addition to other Tier 2 options Pravega supports today (HDFS and Filesystem (NFS)).
 
-# Prerequisites
+## Background
+### What is Object Storage? 
+Unlike file systems which manages data in a hierarchy of files and directories or unlike block oriented block storage, Object storage organizes data as independent objects with globally unique identifiers. Object includes the data itself along with variable amount of metadata. The Objects are organized into buckets. 
+* The Data and management API are often provided using REST paradigm over http protocol. This allows objects to be accessed using standard web based tools and techniques.
+* The benefits include technical aspects like scaleble architecture, high availability and superior cost effectiveness.
+* Given the distributed architecture, most Object Storage systems provide higher throughput and availability at the cost of strong consistency guarantees and low latencies.  Therefore Object storage are suitable when large objects can be stored.
+* Amazon S3, Swift , DellEMC ECS, Azure blob storage are some of the examples of popular Object Storage. 
+
+### Difference between ECS and S3
+Dell EMC Object Storage is a enterprise grade converged infrastructure appliance that can be deployed in many configurations on premises. ECS provides enhanced access control suitable for enterprise environments. The data can be accessed using multiple protocols including Extended S3, Swift, HDFS and NFS. Although Extended S3 is a preferred and recommended protocol. 
+Amazon S3 being a cloud storage, with it the data resides in the public cloud.
+Please find more details about ECS Overview and Architecture [here](https://www.dellemc.com/en-be/collaterals/unauth/white-papers/products/storage-1/h14071-ecs-architectural-guide-wp.pdf).
+
+### What is Extended S3 API ? How does it differ from S3 API?
+
+### How does Pravega access ECS using Extended S3 API?
+Pravega uses opensource ECS client to access data. More details can be found here. [Java SDK for storing objects in ECS](https://github.com/EMCECS/ecs-object-client-java)
+
+# How to configure 
+
+## Prerequisites
 In addition to usual prerequisites for Pravega, following requisites must be satisfied.
 * ECS should be properly provisioned and set up before it can be used by Pravega. 
 * It is recommended that ECS be fronted by a load balancer (either hardware or software) and the end point must be accessible to Kubernetes. (See section on load balancer below for working without pre-configured load balancer.)
@@ -11,7 +31,7 @@ In addition to usual prerequisites for Pravega, following requisites must be sat
   * Retention policy?.
 * Each deployment **must** use unique prefix.
 
-# How to configure 
+## Configuration steps.
 ### Step 1. Configure bucket.
 
 ### Step 2. Create secret
@@ -47,7 +67,7 @@ spec:
       prefix: "example"
       credentials: ecs-credentials
 ```
-# Additional configuration values
+## Additional configuration values
 
 Additional configuration values can be specified in config file for segment store.
 
@@ -72,9 +92,9 @@ segmentstore.storage.delete_count| Counter | Number of delete operations
 segmentstore.storage.concat_count| Counter | Number of concat operations
 segmentstore.storage.large_concat_count|Counter | Number of concat operations performed without using optimization
 
-# Advanced deployment options
-## Load balancing with S3 client
-## Multi site support.
+## Advanced deployment options
+### Load balancing with S3 client
+### Multi site support.
 
 # Troubleshooting
 
