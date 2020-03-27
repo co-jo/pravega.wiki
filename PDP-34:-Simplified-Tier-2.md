@@ -254,9 +254,57 @@ We wish to be backwards compatible with RollingStorage based Tier 2 layouts.
 * `ChunkStorageManager` will implement a mechanism to import existing `RollingStorage` header files into Segment Metadata Store. When `ChunkStorageManager` can not find any record it will attempt to import the `RollingStorage` header files.
 *  In addition, `ChunkStorageManager` will implement a mechanism to export existing  Segment Metadata Store records in RollingStorage 
  header files on demand. 
-####	Migration
+##	Migration and Upgrade
+### Breaking changes 
 
+ The simplified tier-2 has several breaking changes. 
 
+### Tier-2 Layout Changes  
+#### Data stored in header file with old version 
+Data is serialized using custom serializer that uses string key value pairs. https://github.com/pravega/pravega/blob/c7ac009970787df2633163644691aa3d72fc1a4e/segmentstore/storage/src/main/java/io/pravega/segmentstore/storage/rolling/HandleSerializer.java 
+
+Following data is serialized. 
+
+* Rolling Policy Max Size 
+
+* List of chunks where each chunk 
+
+   * StartOffset 
+
+   * ChunkName 
+#### Data stored in new version 
+### Naming convention changes 
+We intend to keep same naming convention as today.  
+Caveat -  
+* Currently we implement concat by copying source data to the target, in process deleting old chunks and creating new chunks as required. However with newer version there is an option of “metadata only concat” in which the chunks or data don’t change but only the segment metadata about the layout changes.  In this specific case the naming convention breaks as list of metadata for each chunks of source segments is appended into such list for target without actually renaming chunks or making any data changes. 
+
+* Naming convention breaks for HDFS as we may no longer use epoch in name. 
+
+#### Behavior changes 
+
+Fencing is not required any more as such the fencing is no more file name based. 
+
+### How data is imported/exported. 
+
+The conversion to and from metadata can be triggered in various ways (either on the fly internally, by the tool or as part of the background job). The storage system provides API that can be called to do conversion.  
+
+#### Import 
+
+1. Find header file for given segment.  
+
+2. Parse the content.  
+
+3. Insert chunk information into the metadata table. 
+
+#### Export  
+
+1. Gather all the metadata for the given segment from metadata store. 
+
+2. Serialize this data to the old header format. 
+
+3. Write header file for given segment. 
+
+### Recommended Approach  
 In case of **existing systems**, the recommended approach is that Pravega starts writing in newer layout format only after post migration that too only when the user explicitly/manually changes config value to enable it. Pravega does not automatically upgrade to the new format and it will continue to write in old layout format.
 
 For a brand new install, the recommended approach is that user choose to use newer layout directly (without need to first use old format)
