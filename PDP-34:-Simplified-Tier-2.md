@@ -260,6 +260,14 @@ We wish to be backwards compatible with RollingStorage based Tier 2 layouts.
  The simplified tier-2 has several breaking changes. 
 
 ### Tier-2 Layout Changes  
+#### File changes  
+File | What it is used for | Before | Format Change 
+---|---|---|---
+Segment header |Individual files per segment. Stores layout of chunks |Append only list of chunks. |Deleted 
+Segment chunk file |Stores actual user data |No change |No change 
+Segment attributes |Serialized change log to attributes key value pairs |No change| No change 
+Storage Metadata (for each container) |Shared for all segments. Data is stored in a table segment. |Does not exist|Added two types of records viz.SegmentMetadata, ChunkMetadata 
+
 #### Data stored in header file with old version 
 Data is serialized using custom serializer that uses string key value pairs. https://github.com/pravega/pravega/blob/c7ac009970787df2633163644691aa3d72fc1a4e/segmentstore/storage/src/main/java/io/pravega/segmentstore/storage/rolling/HandleSerializer.java 
 
@@ -273,6 +281,10 @@ Following data is serialized.
 
    * ChunkName 
 #### Data stored in new version 
+The data is serialized/deserialized using VersionedSerializer that supports backward and forward compatibility. 
+
+Please refer to data structure section for new metadata records.
+
 ### Naming convention changes 
 We intend to keep same naming convention as today.  
 Caveat -  
@@ -308,6 +320,13 @@ The conversion to and from metadata can be triggered in various ways (either on 
 In case of **existing systems**, the recommended approach is that Pravega starts writing in newer layout format only after post migration that too only when the user explicitly/manually changes config value to enable it. Pravega does not automatically upgrade to the new format and it will continue to write in old layout format.
 
 For a brand new install, the recommended approach is that user choose to use newer layout directly (without need to first use old format)
+### Supported Options
+Option for upgrade| Code Version | Layout Version | Notes 
+---|---|---|---
+NO_UPGRADE |Old |Old. |ChunkManager is not used. New code is deployed but not activated.
+CODE_ONLY_UPGRADE |New |Old |ChunkManager is used but it writes in old format. Default option. 
+LAYOUT_UPGRADE |New |New|ChunkManager is used it does not write in old format. This option assumes new code is already deployed. This upgrade is non reversible. 
+INSTALL_NEW |New |New| ChunkManager is used. As it is a new install Pravega write all the metadata in new format.
 
 * **Outline of approach**
 
@@ -342,6 +361,7 @@ If necessary, an admin tool can be provided to export metadata in old format for
 * Cons 
 
      *  Once the user selects writing exclusively in new format, the system will be incompatible with the way old code works. So there is no downgrade path available. 
+
 # Key Questions Answered
 1.	**How do we guarantee zombie segment store cannot write to tier-2?**
 Write operation is not considered complete until metadata about that write is committed. When tier-1 ledger is closed, the zombie segment store is fenced out and cannot write to tier-1. This means it cannot metadata in the table segment neither can it truncate the ledger. Whatever data written to tier-2 by zombie after its last successful metadata update will be simply ignored. This guarantees consistency for tier-2. 
