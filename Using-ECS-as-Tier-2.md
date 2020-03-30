@@ -39,7 +39,7 @@ In addition to usual prerequisites for Pravega, following requisites must be sat
 ## Configuration steps.
 ### Step 1. Configure bucket.
 
-### Step 2. Create secret
+### Step 2. Create secret.
 
 First create access key and secret keys in ECS to use with Pravega.
 
@@ -99,9 +99,9 @@ segmentstore.storage.large_concat_count|Counter | Number of concat operations pe
 
 ## Advanced deployment options
 ### Load balancing with S3 client
-#### Using External Load balancer
 
 #### Using Smart Client
+
 Example `http://10.1.83.51:9020?identity=<access-key>&secretKey=<secret-key>`
 Config URI options
 * smartClient - true or false, defaults to true.
@@ -112,6 +112,9 @@ Config URI options
 * vdcs - each instance is a single vdc, represented as a comma-separated list of hosts, with the first used as the name. Multiple instances are allowed. NOTE: You can also specify a single host in the URI, before the query, and that will be used as a single one-node VDC if no vdcs are specified in the query.
 
 Example `https://10.1.100.11:9021?vdcs=10.1.100.11,10.1.100.12&vdcs=10.2.100.11,10.2.100.12&vdcs=10.3.100.11,10.3.100.12&geoPinningEnabled=true&geoReadRetryFailover=true&identity=<access-key>&secretKey=<secret-key>`
+
+#### Using External Load Balancer
+If ECS is configured to use external load balancer then there is no need to use VDC or smart client.
 
 ### Multi site support.
 Pravega currently does not support multi site deployments.
