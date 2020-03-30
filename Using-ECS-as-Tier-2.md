@@ -15,9 +15,14 @@ Amazon S3 being a cloud storage, with it the data resides in the public cloud.
 Please find more details about ECS Overview and Architecture [here](https://www.dellemc.com/en-be/collaterals/unauth/white-papers/products/storage-1/h14071-ecs-architectural-guide-wp.pdf).
 
 ### What is Extended S3 API ? How does it differ from S3 API?
+Most Object Storages treat objcets as immutable - which means that object can not be modified partially and can not be appended to once created. In this case it has to be overwritten completely which is highly inefficient. 
+ECS offers ability to modify a range bytes of existing objects through Extended S3 API.
+
 
 ### How does Pravega access ECS using Extended S3 API?
-Pravega uses opensource ECS client to access data. More details can be found here. [Java SDK for storing objects in ECS](https://github.com/EMCECS/ecs-object-client-java)
+* Pravega segments are append only meaning each write is appended to the existing segment. This is accomplished by using PUT requests with Range headers. Please find more details about API here http://relweb-asd.lss.emc.com/ecs/release/docs/3.4/API/S3ObjectOperations_createOrUpdateObject_7916bd6f789d0ae0ff39961c0e660d00_ba672412ac371bb6cf4e69291344510e_detail.html
+
+* Pravega uses opensource ECS client to access data. More details can be found here. [Java SDK for storing objects in ECS](https://github.com/EMCECS/ecs-object-client-java)
 
 # How to configure 
 
