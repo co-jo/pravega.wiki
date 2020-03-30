@@ -340,11 +340,11 @@ INSTALL_NEW |New |New| ChunkManager is used. As it is a new install Pravega writ
 
      *  Post upgrade the user has to manually change option for layout. 
 
-     *  Once new layout is enabled, old data is converted either on the fly or in a background job.  
+     *  Once new layout is enabled, old data is converted either on the fly.  
 
          *  For on the fly conversion, the trigger is when segment metadata is not found in the metadata store. In this case, the header file is read and converted into metadata records. 
 
-         *   A new background thread is launched after the user changes the option. This thread finds all segments and converts them. 
+        
 
      *  Once Pravega starts exclusively write in new format, it cannot go back to older format. (Even if user changes config option) 
 
