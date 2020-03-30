@@ -99,11 +99,22 @@ segmentstore.storage.large_concat_count|Counter | Number of concat operations pe
 
 ## Advanced deployment options
 ### Load balancing with S3 client
+#### Using External Load balancer
+
+#### Using Smart Client
+Example `http://10.1.83.51:9020?identity=<access-key>&secretKey=<secret-key>`
+Config URI options
+* smartClient - true or false, defaults to true.
+#### Using VDCs
+
+Config URI options
+* useVHost - true or false (default false).
+* vdcs - each instance is a single vdc, represented as a comma-separated list of hosts, with the first used as the name. Multiple instances are allowed. NOTE: You can also specify a single host in the URI, before the query, and that will be used as a single one-node VDC if no vdcs are specified in the query.
+
+Example `https://10.1.100.11:9021?vdcs=10.1.100.11,10.1.100.12&vdcs=10.2.100.11,10.2.100.12&vdcs=10.3.100.11,10.3.100.12&geoPinningEnabled=true&geoReadRetryFailover=true&identity=<access-key>&secretKey=<secret-key>`
+
 ### Multi site support.
-
-# Troubleshooting
-
-# FAQ
+Pravega currently does not support multi site deployments.
 
 # References
 * [Dell EMC ECS 3.4.x Product Documentation Index](https://www.dell.com/support/article/en-us/sln319451/dell-emc-ecs-3-4-x-product-documentation-index?lang=en)
