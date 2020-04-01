@@ -65,7 +65,7 @@ The steps in detail were as follows:
         -genkey -keyalg RSA -keysize 2048 -keypass 1111_aaaa \
         -alias server -validity 730 \
         -dname "CN=server.pravegastack.io" \
-        -ext SAN=dns:server.pravegastack.io,dns:localhost \
+        -ext SAN=dns:server.pravegastack.io,dns:localhost,ip:192.168.222.221 \
         -storepass 1111_aaaa
    ```
 
@@ -74,7 +74,7 @@ The steps in detail were as follows:
    ```bash
    $ keytool -keystore server.keystore.jks -alias server -certreq -file server.csr \
              -storepass 1111_aaaa \
-             -ext SAN=dns:server.pravegastack.io,dns:localhost
+             -ext SAN=dns:server.pravegastack.io,dns:localhost,ip:192.168.222.221
    ```
 
 3. Submit the CSR to a CA and obtain a signed certificate for each service.
