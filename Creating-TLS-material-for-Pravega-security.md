@@ -92,6 +92,7 @@ The steps in detail were as follows:
    [alt_names]
    DNS.1 = server.pravegastack.io
    DNS.2 = localhost
+   IP.1 = 192.168.222.221
    ```
 
    To use the custom CA generated earlier, use the following command to generate a CA-signed server certificate in `PEM` format:
