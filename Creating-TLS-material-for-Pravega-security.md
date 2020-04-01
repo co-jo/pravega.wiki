@@ -21,6 +21,8 @@ In the following steps we use `CN=Pravega-Stack-CA` and the following in the sub
 
 Be sure to update the DNS names/IP addresses you intend to use. IP addresses are shown for illustration only. For Pravega standalone, the DNS name `localhost` should be sufficient, since the clients access the standalone server over the `localhost` interface. 
 
+Also, note that you cannot assign an IP address as the `CN`, but you can assign IP addresses to SAN. 
+
 ##  Stage 1: Creating a Certificate Authority (CA)
 
 In stage 1, we generate a CA in the form of a public/private key pair and a self-signed certificate. Later, we use the CA certificate/key bundle to sign the server certificate.
