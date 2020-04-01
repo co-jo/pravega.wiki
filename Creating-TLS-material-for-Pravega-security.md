@@ -13,6 +13,14 @@ The overall process comprises of two stages:
 
 The output artifacts of these stages can be found under `/path/to/pravega/config` directory in the Pravega source code.
 
+**Note**: 
+
+In the following steps we use `CN=Pravega-Stack-CA` and the following in the subject alternative names (SAN): 
+* DNS names: `server.pravegastack.io`, `localhost`
+* IP addresses: `192.168.222.221`
+
+Be sure to update the DNS names/IP addresses you intend to use. IP addresses are shown for illustration only. For Pravega standalone, the DNS name `localhost` should be sufficient, since the clients access the standalone server over the `localhost` interface. 
+
 ##  Stage 1: Creating a Certificate Authority (CA)
 
 In stage 1, we generate a CA in the form of a public/private key pair and a self-signed certificate. Later, we use the CA certificate/key bundle to sign the server certificate.
