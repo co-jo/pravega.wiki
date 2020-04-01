@@ -2,7 +2,7 @@
 
 [Pull request (PR) 3693](https://github.com/pravega/pravega/pull/3693) updated the default TLS material (certificates, keys, keystore, and truststore) supplied with Pravega packages. This material is primarily intended for use in Standalone mode cluster for development/testing purposes, but may also be used in distributed mode cluster for the same purposes. 
 
-Here, we document the steps taken to create the new TLS material, primarily for the benefit of Pravega developers. Users may also use these steps to create their own custom material. 
+Here, we document the steps taken to create the new TLS material, primarily for the benefit of Pravega developers. Users may also use similar steps to create their own custom material. 
 
 # The recipe
 
