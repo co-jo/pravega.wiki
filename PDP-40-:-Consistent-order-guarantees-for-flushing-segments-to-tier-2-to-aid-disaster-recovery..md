@@ -55,20 +55,84 @@ Below are proposed rules.
 * Mark segment deleted or truncated in metadata in first iteration 
 * Actually delete/truncate in second iteration 
 
+## Key Concepts
+
+### Terminology
+#### Flush iteration
+A single iteration of storage writer to flush contents of segments from Write Ahead Log (tier-1) to Long Term Storage (tier-2).
+
+#### Flush Eligible segment
+A segment is called _eligible segment_ when it meets the criteria for flushing its writes to long term storage. Eg when size or time threshold is met.
+
+#### Flush Priority
+A priority number assigned for an eligible segment during a single flush iteration. 
+
+#### Flush Priority Bucket
+A logical grouping of all _eligible segments_ by their _flush priority_ . All segments in a higher priority bucket are flushed _before_ any segments from lower priority buckets are flushed.
+
+#### Flush Order
+Order in which segment must be flushed within a priority bucket.
+
+#### System segments
+All segments that are created under _system scope.
+
+#### Critical segments
+Any internal segments that store container metadata and other information that is critical to correct working of a container.
+
+#### User segments
+All segments that are neither system segments not critical segments.
+
+#### Segment Recorded tier-2 length
+Offset of a segment as recorded in container metadata below which all data is assumed to be already flushed to tier-2.  
+
+#### Segment Actual tier-2 length
+Maximum offset of a segment as found in tier-2 above which no data is found to be flushed to tier-2.  
+
+#### Consistent tier-2 Segment length
+A Recorded segment tier-2 length is said to be consistent when all data below this offset is guaranteed to be flushed to tier-2.
+
 ## Requirements
+1. All system segments are eligible in every flush iteration. 
+2. All critical segments are eligible in every flush iteration. 
+3. Segment and its attribute segment both become eligible when either of them is eligible.
+3. All eligible segments are grouped in priority buckets during each flush iteration.
+4. All eligible segments in a higher priority bucket are flushed _before_ any segments from lower priority buckets are flushed.
+5. Any User segments have higher priority than system segments.
+6. Any system segments have higher priority than Critical segments 
+7. Any critical segments mush have the lowest priority and must be flushed last in every iteration.
+8. Within any priority buckets, any data segment mush be flushed before its corresponding index or attribute segment. 
 
+## Analysis of Order Guarantees
+### Consistency Guarantees
+* Because critical segments (eg container metadata) are always flushed last, their contents always reflect all changes that result from all earlier flush operations upto the point when critical segments were flushed.
+* All lengths recorded in critical segments are always consistent
+* All lengths recorded in system segments are always consistent
+* All lengths recorded in index segments are always consistent
+### Liveness Guarantees
+* All data is flushed eventually.
 ## API Changes
+None
 ## Internal Changes
-# Key Concepts
+### Flush algorithms
 
-# Key Concerns
-## Compatibility and Migration
-## Performance
+> for each iteration {
+>    calculate the set of eligible segments.
+>    put eligible segments put them in appropriate priority bucket
+>    for each priority bucket {
+>         for each eligible segment flush in following order {
+>             flush segment`
+>             flush index segments associated with it`
+>             flush attribute segment associated with it`
+>         }
+>    }
+> }
 
-# Design Details
+## Key Concerns
+### Compatibility and Migration
+### Performance
 # Appendix
 ## Discarded Approaches
 ## Assumptions
-## Priorities and Tradeoffs
+## Priorities and Trade offs
 ## Pros and Cons
 ## References
