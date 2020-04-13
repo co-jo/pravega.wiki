@@ -113,19 +113,22 @@ A Recorded segment tier-2 length is said to be consistent when all data below th
 ## API Changes
 None
 ## Internal Changes
-### Flush algorithms
+The flush algorithm must be changed to reflect this design.
+### Flush algorithm
 
-> for each iteration {
->    calculate the set of eligible segments.
->    put eligible segments put them in appropriate priority bucket
->    for each priority bucket {
->         for each eligible segment flush in following order {
->             flush segment`
->             flush index segments associated with it`
->             flush attribute segment associated with it`
->         }
->    }
-> }
+>     for each iteration {
+>       calculate the set of eligible segments.
+>         put eligible segments put them in appropriate priority bucket
+>         for each priority bucket {
+>             for each eligible segment flush in following order {
+>                 flush segment
+>                 flush index segments associated with it
+>                 flush attribute segment associated with it
+>            }
+>        }
+>     }
+
+
 
 ## Key Concerns
 ### Compatibility and Migration
