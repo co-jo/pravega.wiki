@@ -4,17 +4,17 @@
 
 # Summary
 ## Motivation
-During disaster recovery it is often required that we recreate consistent system state from the data on tier-2 and tier-1. 
-At the time of disaster, segments are flushed to tier-2 at varying offset and speeds which means there is no consistency guarantees for related segments. This results in huge use case/test case matrix to consider while designing recovery protocols (either manual or automated).
+During disaster recovery it is often required that we recreate consistent system state from the data found in long term storage (tier-2) and write ahead logs (tier-1). 
+At the time of disaster, segments are flushed to long term storage at varying offsets and speeds which means there is no consistency guarantees for related segments. This results in huge use case/test case matrix to consider while designing recovery protocols (either manual or automated).
 
-This PDP outlines an approach to ensure **consistent order guarantees** for flushing segments to tier 2 to aid disaster recovery.The focus of this PDP is consistent order for the segments _within one single container during a single flush cycle._
+This PDP outlines an approach to ensure **consistent order guarantees** for flushing segments to tier 2 to aid disaster recovery.
 
-This PDP does not cover any global (i.e cross container) order.
+The focus of this PDP is consistent order for the segments _within one single container during a single flush cycle._ This PDP does not cover any global (i.e cross container) order.
 
 ## Shortcomings of the current implementation
-Currently all the segments are flushed to tier 2 based on either size based or time-based thresholds. In addition, all segments are flushed independently and there are no order guarantees.   
+Currently all the segments are flushed to long term storage based on either the size based or the time-based thresholds. In addition, all segments are flushed independently and there are no dependencies between them and hence no order guarantees.   
 
-This causes problem especially for Disaster Recovery, because there are number of scenarios where the tier-1 is lost fully or partially. In all these scenarios the goal is to create a consistent state of system by using data stored on tier-2. However, each segment on tier-2 may not be flushed or flushed at different points in time creating large use case matrix to deal with. 
+This causes problem especially for Disaster Recovery, because there are number of scenarios where the write ahead log may be lost (either fully or partially). In all these scenarios the goal is to create a consistent state of system by using data stored on long term storage and reconciling it with minimal data loss. However, segments on long term storage may not be flushed or flushed at different points in time creating large use case matrix to deal with. 
 
 * There are number of cases where there are auxiliary segments that are associated with main segments and any discrepancy between them needs to be resolved. (Eg. segment and its attributes) 
 
