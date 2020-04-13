@@ -69,7 +69,7 @@ A segment is called _eligible segment_ when it meets the criteria for flushing i
 * **Flush Priority** : A priority number assigned for an eligible segment during a single flush iteration. 
 * **Flush Priority Bucket** : A logical grouping of all _eligible segments_ by their _flush priority_ . All segments in a higher priority bucket are flushed _before_ any segments from lower priority buckets are flushed.
 * **Flush Order** : Order in which segment must be flushed within a priority bucket.
-* ** System segments** : All segments that are created under _system scope.
+* **System segments** : All segments that are created under _system scope.
 * **Critical segments** : Any internal segments that store container metadata and other information that is critical to correct working of a container.
 * **User segments** : All segments that are neither system segments not critical segments.
 * **Segment Recorded tier-2 length** : Offset of a segment as recorded in container metadata below which all data is assumed to be already flushed to tier-2.  
@@ -77,8 +77,8 @@ A segment is called _eligible segment_ when it meets the criteria for flushing i
 * **Consistent tier-2 Segment length** : A Recorded segment tier-2 length is said to be consistent when all data below this offset is guaranteed to be flushed to tier-2.
 
 ## Requirements
-1. All system segments are eligible in every flush iteration. 
-2. All critical segments are eligible in every flush iteration. 
+1. All modified system segments are eligible in every flush iteration  irrespective of size of accumulated data or time since it was last flushed. 
+2. All modified critical segments are eligible in every flush iteration irrespective of size of accumulated data or time since it was last flushed. 
 3. Segment and its attribute segment both become eligible when either of them is eligible.
 3. All eligible segments are grouped in priority buckets during each flush iteration.
 4. All eligible segments in a higher priority bucket are flushed _before_ any segments from lower priority buckets are flushed.
