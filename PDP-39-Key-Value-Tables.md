@@ -1,4 +1,4 @@
-**Status: IN REVIEW.**
+**Status: IN DEVELOPMENT.**
 Discussion and comments in [Issue 4562](https://github.com/pravega/pravega/issues/4562).
 
 Table of Contents:
@@ -168,31 +168,6 @@ No changes are anticipated as part of this PDP. All existing Table Segment APIs 
 - API for a single KeyValueTable
 - Has generic types for Key and Value (we'll require a `Serializer<>` for each)
 - APIs take either an optional or mandatory `keyFamily`. If optional, and not provided, this will indicate the sought key does not belong to a key family.
-
-**OPTION 1: Tailored API**
-- Inserts/Updates:
-    - `CompletableFuture<KeyVersion> put(@Nullable String keyFamily, @NonNull TableEntry entry);`
-        - Inserts/updates a single KVP.
-    - `CompletableFuture<List<KeyVersion>> put(@NonNull String keyFamily, @NonNull Iterable<TableEntry> entries)`
-        - Atomically inserts/updates a list of KVPs that belong to a single Key Family. 
-- Removals:
-    - `CompletableFuture<Void> remove(@Nullable String keyFamily, @NonNull TableKey key)`
-        - Removes a KVP.
-    - `CompletableFuture<Void> remove(@NonNull String keyFamily, @NonNull Iterable<TableKey> keys)`
-        - Atomically removes a set of KVPs that belong to a single Key Family.
-- Retrieval:
-    - `CompletableFuture<TableEntry<KeyT, ValueT>> get(@Nullable String keyFamily, @NonNull KeyT key)`
-	    - Gets a single Key.
-	- `CompletableFuture<List<TableEntry<KeyT, ValueT>>> get(@Nullable String keyFamily, @NonNull Iterable<KeyT> keys)`
-	    - Gets multiple Keys.
-	- `AsyncIterator<IteratorItem<TableKey<KeyT>>> keyIterator(@NonNull String keyFamily, int maxKeysAtOnce, @Nullable IteratorState state)`
-        - Iterates through all Keys that belong to a Key Family. 
-        - Continuation Token is used to resume an interrupted iteration.
-	- `AsyncIterator<IteratorItem<TableEntry<KeyT, ValueT>>> entryIterator(@NonNull String keyFamily, int maxEntriesAtOnce, @Nullable IteratorState state)`
-        - Iterates through all KVPs that belong to a Key Family. 
-        - Continuation Token is used to resume an interrupted iteration.
-
-**OPTION 2: HashMap-like API**
 - Inserts/Updates:
     - `CompletableFuture<KeyVersion> put(@Nullable String keyFamily, @NonNull KeyT key, @NonNull ValueT value)`
         - Unconditional, single-key insert/update.
