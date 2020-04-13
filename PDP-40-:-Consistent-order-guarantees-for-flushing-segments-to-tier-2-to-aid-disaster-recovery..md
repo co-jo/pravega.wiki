@@ -22,6 +22,10 @@ This causes problem especially for Disaster Recovery, because there are number o
   * Any missing data from them means the recovery tool has no data to guide the reconciliation.  
   * If segments are deleted or truncated before metadata is updated and flushed to the tier-2 then tool will find data in metadata about the segments but segments themselves might be missing. 
 
+## What is needed ?
+* What is needed is a mechanism to create a consistent snapshot of status of all segments (for some definition of consistency). Any such snapshot can serve as a point at which system can be restored and still have a consistent view.
+* A natural unit of work in case storage writer is a single flush iteration. By providing consistent order guarantees within a single flush cycle allows us to restore the system to to a consistent state. 
+
 # Key Design Changes
 ## Proposal
 The solution is to introduce consistent order for the segments within one single container during each flush cycle.  
@@ -58,38 +62,19 @@ Below are proposed rules.
 ## Key Concepts
 
 ### Terminology
-#### Flush iteration
-A single iteration of storage writer to flush contents of segments from Write Ahead Log (tier-1) to Long Term Storage (tier-2).
+* **Flush iteration** : A single iteration of storage writer to flush contents of segments from Write Ahead Log (tier-1) to Long Term Storage (tier-2).
 
-#### Flush Eligible segment
+* **Flush Eligible segment**
 A segment is called _eligible segment_ when it meets the criteria for flushing its writes to long term storage. Eg when size or time threshold is met.
-
-#### Flush Priority
-A priority number assigned for an eligible segment during a single flush iteration. 
-
-#### Flush Priority Bucket
-A logical grouping of all _eligible segments_ by their _flush priority_ . All segments in a higher priority bucket are flushed _before_ any segments from lower priority buckets are flushed.
-
-#### Flush Order
-Order in which segment must be flushed within a priority bucket.
-
-#### System segments
-All segments that are created under _system scope.
-
-#### Critical segments
-Any internal segments that store container metadata and other information that is critical to correct working of a container.
-
-#### User segments
-All segments that are neither system segments not critical segments.
-
-#### Segment Recorded tier-2 length
-Offset of a segment as recorded in container metadata below which all data is assumed to be already flushed to tier-2.  
-
-#### Segment Actual tier-2 length
-Maximum offset of a segment as found in tier-2 above which no data is found to be flushed to tier-2.  
-
-#### Consistent tier-2 Segment length
-A Recorded segment tier-2 length is said to be consistent when all data below this offset is guaranteed to be flushed to tier-2.
+* **Flush Priority** : A priority number assigned for an eligible segment during a single flush iteration. 
+* **Flush Priority Bucket** : A logical grouping of all _eligible segments_ by their _flush priority_ . All segments in a higher priority bucket are flushed _before_ any segments from lower priority buckets are flushed.
+* **Flush Order** : Order in which segment must be flushed within a priority bucket.
+* ** System segments** : All segments that are created under _system scope.
+* **Critical segments** : Any internal segments that store container metadata and other information that is critical to correct working of a container.
+* **User segments** : All segments that are neither system segments not critical segments.
+* **Segment Recorded tier-2 length** : Offset of a segment as recorded in container metadata below which all data is assumed to be already flushed to tier-2.  
+* **Segment Actual tier-2 length** : Maximum offset of a segment as found in tier-2 above which no data is found to be flushed to tier-2.  
+* **Consistent tier-2 Segment length** : A Recorded segment tier-2 length is said to be consistent when all data below this offset is guaranteed to be flushed to tier-2.
 
 ## Requirements
 1. All system segments are eligible in every flush iteration. 
@@ -132,10 +117,10 @@ The flush algorithm must be changed to reflect this design.
 
 ## Key Concerns
 ### Compatibility and Migration
+Not applicable
 ### Performance
+This design will result in frequent and smaller writes to tier-2 for system and critical segments.
+
 # Appendix
 ## Discarded Approaches
-## Assumptions
-## Priorities and Trade offs
-## Pros and Cons
 ## References
