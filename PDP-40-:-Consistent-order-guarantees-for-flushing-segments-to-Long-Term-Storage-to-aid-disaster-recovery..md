@@ -123,7 +123,4 @@ This design will result in frequent and smaller writes to tier-2 for system and 
 
 # Appendix
 ## Discarded Approaches
-## Assumptions
-## Tradeoffs 
-## Pros and cons 
 ## References
