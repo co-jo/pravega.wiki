@@ -25,3 +25,4 @@
     * [PDP-37: Server-side compression](https://github.com/pravega/pravega/wiki/PDP-37:-Server-side-compression)
     * [PDP-38: Schema Registry](https://github.com/pravega/pravega/wiki/PDP-38:-Schema-Registry-(Under-Review))
     * [PDP-39: Key-Value Tables](https://github.com/pravega/pravega/wiki/PDP-39-Key-Value-Tables)
+    * [PDP-40: Consistent order guarantees for flushing segments to Long Term Storage to aid disaster recovery](https://github.com/pravega/pravega/wiki/PDP-40:-Consistent-order-guarantees-for-flushing-segments-to-Long-Term-Storage-to-aid-disaster-recovery)
