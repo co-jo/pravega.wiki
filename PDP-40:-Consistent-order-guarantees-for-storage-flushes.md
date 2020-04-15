@@ -36,13 +36,13 @@ Below are proposed rules.
 
 #### 1. Always flush container metadata segment on every iteration and always flush it last. 
 * Irrespective of thresholds container metadata segments are always flushed every flush cycle.  
-* Contents of metadata table segments are critical to functioning of container as they are used to access rest of the segments, any missing metadata or inconsistencies with actual data on tier-2 will cause critical failures of the system.  
-* The container metadata segments are flushed last so that all changes made to tier-2 during flush cycle are always reflected in segment metadata. When a record is found in metadata then we are guaranteed that reality on tier-2 is consistent with snapshot of data found in metadata segments. 
+* Contents of metadata table segments are critical to functioning of container as they are used to access rest of the segments, any missing metadata or inconsistencies with actual data on long term storage will cause critical failures of the system.  
+* The container metadata segments are flushed last so that all changes made to tier-2 during flush cycle are always reflected in segment metadata. When a record is found in metadata then we are guaranteed that reality on long term storage is consistent with snapshot of data found in metadata segments. 
 * In terms of performance, the assumption is that the cost of frequent flushes is amortized by large number of segments and/or big writes with the actual user data. 
 
 #### 2. Always flush all system segments (all segments under _system scope). 
 * Irrespective of thresholds container metadata segments are always flushed every flush cycle.  
-* Contents of metadata table segments are critical to functioning of container as they are used to access rest of the segments, any missing metadata or inconsistencies with actual data on tier-2 will cause critical failures of the system. 
+* Contents of metadata table segments are critical to functioning of container as they are used to access rest of the segments, any missing metadata or inconsistencies with actual data on long term storage will cause critical failures of the system. 
 * There may be additional sequence enforced on system segments. 
 * In terms of performance, the assumption is that the cost of frequent flushes is amortized by large number of segments and/or big writes with the actual user data. 
 
@@ -51,11 +51,11 @@ Below are proposed rules.
 * This may mean data segment is flushed even if threshold is not met. 
 
 #### 4. For all segments always flush data whenever attribute segment is flushed. 
-* This avoids situation where attribute points to data that is not yet written to tier-2. 
+* This avoids situation where attribute points to data that is not yet written to long term storage. 
 * This may mean data is flushed even if threshold is not met. 
 
 #### 5. Delayed delete and truncate. 
-* The operations for delete and truncate we split them into two distinct phases executed on two successive flush cycles. This avoids situations where segment is deleted or truncated but updated metadata is not yet flushed to the .
+* The operations for delete and truncate we split them into two distinct phases executed on two successive flush cycles. This avoids situations where segment is deleted or truncated but updated metadata is not yet flushed to the long term storage.
 * Mark segment deleted or truncated in metadata in first iteration 
 * Actually delete/truncate in second iteration 
 
