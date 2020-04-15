@@ -103,7 +103,7 @@ The flush algorithm must be changed to reflect this design.
 
 >     for each iteration {
 >       calculate the set of eligible segments.
->         put eligible segments put them in appropriate priority bucket
+>         put eligible segments in appropriate priority bucket
 >         for each priority bucket {
 >             for each eligible segment flush in following order {
 >                 flush segment
