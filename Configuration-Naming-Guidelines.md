@@ -26,11 +26,9 @@ Here are a few examples:
 | `controller.container.count` = `4`| `controller` | `container` | `count` | |
 | `pravegaservice.dataLog.impl.name` = `...` | `pravegaservice.dataLog` | `impl` | | `name` | 
 | `controller.request.tracing.enable` = `true` | `controller.request` | `tracing` |  | `enable` | 
-| `controller.security.tls.server.certificate.location` = `../server-cert.crt` | `controller.security.tls.server` | `certificate` | | `location` | 
+| `...server.certificate.location` = `../server-cert.crt` | `...server` | `certificate` | | `location` | 
 | `writer.flush.timeout.milliseconds` = `60000` | `writer.flush` | `timeout` | `milliseconds` | | 
 | `controller.transaction.lease.count.max` = `30000` | `controller.transaction` | `lease` | `count` | `max` |
-
-
 
 
 ## Guidelines
