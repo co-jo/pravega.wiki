@@ -130,11 +130,11 @@ In this section, we focus on SSL/TLS for containerized deployments of Pravega.
 
 ### Additional Considerations
 
-Here are some considerations that are specific to containerized deployments:
+Here are some considerations that apply exclusively to containerized deployments:
 
-1. We'll assume that the scope is limited to deploying Pravega in Kubernetes. We'll not discuss about standalone Pravega containers deployed using `docker run` command or deployments scheduled using Docker Swarm or other Cluster Orchestrators/Schedulers.
+1. We'll assume that the scope is limited to deploying Pravega in Kubernetes. The scope does not include standalone Pravega deployment using `docker run`, as well as Compose and Swarm based deployments. 
 
-2. Containers (or rather Pods) are ephemeral. They can go down without a fuss, be migrated to another container cluster host or spin up automatically in response to scaling and other events.
+2. Containers (or rather Pods) are ephemeral. They can go down without a fuss, be migrated to another container cluster host, or spin up automatically in response to scaling and other events.
 
 2. [Pravega Operator](https://github.com/pravega/pravega-operator) can be used to deploy a Pravega cluster in Kubernetes. As of writing of this document, when deploying containerized Pravega clusters using the Pravega Operator:
    * Segment Store service pods are part of a Kubernetes "[StatefulSet](https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/)". So, their identities (including network identities IP addresses/DNS names) are stable and long-lived. 
@@ -151,19 +151,16 @@ Here are some considerations that are specific to containerized deployments:
    * *Kubernetes Cluster Root CA*: According to a [Kubernetes documentation](https://kubernetes.io/docs/tasks/tls/managing-tls-in-a-cluster/), every Kubernetes cluster has a cluster root CA, which is used by the cluster components to validate API server's certificate. This CA also has an API that can be used for generating certificates for the pods, which will be trusted by rest of the pods and other resources in the cluster. 
    * *JetStack cert-manager*: It is another widely used tool for generating certificates for resources in a Kubernetes cluster. According to its [readme](https://github.com/jetstack/cert-manager) file, it is a Kubernetes add-on to automate the issuance and management of TLS certificates. Read more about it [here](https://github.com/jetstack/cert-manager). 
    
-5. An alternative to automatically generating and distributing certificates is to do those tasks manually. This is a three step process for generating, signing and distributing certificates to Pods, very much like the manual process we discussed earlier in the context of self-hosted deployments. Here are the steps:
+5. An alternative to automatically generating and distributing certificates is to do those tasks manually. This is a three-step process for generating, signing, and distributing certificates to Pods, very much like the manual process we discussed earlier in the context of self-hosted deployments. Here are the steps:
    a) First we need a CA that will sign the certficates used for the services. Let's assume we have a CA certificate and its private key. 
-   b) Generate a certificate and key for each of the services. In this case we can set the subject's common name as the Kubernetes service name. 
+   b) Generate a certificate and key for each of the services. In this case, we can set the subject's common name as the Kubernetes service name. 
    c) Now, have the certificate signed by the CA. 
-   d) After we have the certificates and keys, we need to distribute them the the appropriate pods. This can be done using Kubernetes [Secrets](http://kubernetes.io/v1.1/docs/user-guide/secrets.html). 
+   d) After we have the certificates and keys, we need to distribute them the appropriate pods. This can be done using Kubernetes [Secrets](http://kubernetes.io/v1.1/docs/user-guide/secrets.html). 
    
    See [this](https://blog.linkerd.io/2016/03/24/transparent-tls-with-linkerd/) document from Linkerd for a detailed example. 
    
-6. In general, Kubernetes services do not support TLS (AFAIK). TLS is supported by another Kubernetes resource - the [Ingress](https://kubernetes.io/docs/concepts/services-networking/ingress/). 
-
-   Most Ingress controllers support TLS. There are some differences among TLS features supported by various Ingress controllers. A popular Ingress controller that supports TLS (as well as gRPC load balancing) is [ingress-nginx](https://github.com/kubernetes/ingress-nginx).
+6. Both Kubernetes Load Balancer service and Ingress controllers support TLS termination. The former typically operates at OSI layer 4 (network-level), while the latter operates at layer 7 (application-level such as HTTP). 
    
-
 ### Alternatives & Selected Approach
 
 Here are some of the alternatives for setting up SSL/TLS for Kubernetes based Pravega deployments:
@@ -185,20 +182,15 @@ This approach has the following major ingredients:
 * Direct trust for clients-to-segment stores (C-to-SS)
 
 Here are some of the specifics w.r.t. to Pravega Controllers in this approach:
-* *SSL/TLS termination point*: Controller services are proxied by an HTTP(S) Load Balancer (an application load balancer) using an Ingress resource. SSL/TLS is terminated at the Ingress. 
-  
-  Note: The asumption here is that Kubernetes Service resource of type load balancer which spins up a network/L4 load balancer does not support SSL/TLS termination. If services start supporting TLS, they may become a good choice too. 
-  
-* *X.509 certificate provisioning*: TODO
+* *SSL/TLS termination point*: Controller services are proxied by an HTTP(S) Load Balancer (an application load balancer) using an Ingress resource. SSL/TLS is terminated at the Ingress.   
 * *Hostname verification and trust model*: As Ingress objects provide stable endpoints, we can assign them certificates with stable network identities (DNS names/IP addresses). If we assign them certificates signed by a CA that clients trust, we can have chain-of-trust based trust in the controller services by clients. 
 * *Service discovery*: The clients shall have the address of the Kubernetes Ingress object pre-configured in them. 
 
 As for the segment store services, things work in a different way: 
 * *SSL/TLS termination point*: SSL/TLS terminates in the container itself. 
-* *X.509 certificate provisioning*: TODO
 * *Hostname verification and trust model*: Certificates assigned to segment store pods do not have the respective pod's network identities set in them (via the SAN extension), the assumption being that it is difficult to know the network identities of the segment store pod upfront. 
 
-  As the network identity of the segment store pod is missing from the certificate, if the client were to use chain-of-trust, hostname vertification would fail. One solution would then be to disable hostname verification altogether: that solution is really not an option as mentioned earlier in one of the considerations.
+  As the network identity of the segment store pod is missing from the certificate, if the client were to use chain-of-trust, hostname verification would fail. One solution would then be to disable hostname verification altogether. However, that solution is really not an option as mentioned earlier in one of the considerations.
   
   The solution proposed in the issue was to have the controller instead generate a truststore for the clients that contains the segment store pods' certificates. The clients then use the truststore to establish direct trust on the segment store services. 
   
@@ -227,7 +219,7 @@ Certificates assigned to the ingresses have their DNS names and/ ip addresses as
 
 W.r.t. service discovery:
 
-* Endpoint address of the Ingress frontending the Controllers is pre-configured in the client. 
+* Endpoint address of the Ingress front-ending the Controllers is pre-configured in the client. 
 * Each of the segment Store pods publishes the endpoint address of its ingress to Zookeeper upon startup. The endpoint address of the Ingress is obtained through a Kubernetes API call. This can ride on the same mechanism that is used today to obtain the endpoint addresses of the Load Balancer and Node Port services for Segment Store pods. 
 * Controller locates the endpoint addresses of the ingresses frontending the segment stores from Zookeeper. 
 
@@ -244,32 +236,11 @@ Here are the pros and cons of this approach:
 
 In this approach, we use an add-on sidecar (such as an Nginx container) inside the pods containing "application" containers (Controller and Segment Store containers). The sidecar proxies all traffic to the application containers and terminates TLS traffic. 
 
-Note that ehe sidecar is just another container sitting alongside the application container on the same pod. It is coscheduled on the same K8s host, as containers in a pod form an "atomic container group". The containers also share resources such as host-name, IP address, parts of a filesystem, etc. 
+Note that the sidecar is just another container sitting alongside the application container on the same pod. It is co-scheduled on the same K8s host, as containers in a pod form an "atomic container group". The containers also share resources such as host-name, IP address, parts of a filesystem, etc. 
 
 ![image](https://user-images.githubusercontent.com/16592107/54880312-7dc36200-4e69-11e9-85aa-1ef7b1eaa64c.png)
 
 In this scheme, the application container serves exclusively on loopback address (127.0.0.1), which prevents it from being accessed directly from outside the pod. How the pods are exposed for exernal and internal access, how clients discover controllers, how controllers discover segment stores, and the what K8s resources are, can remain as they are today; That's a major advantage of this approach. 
-
-The high-level steps for deploying an Nginx sidecar for TLS termination are as follows:
-1. Obtain a certificate (one per node). We'll need the private key and a signed certificate in the next step.
-2. Upload the certificate (the certificate as well as the private key) as a secret to K8s. 
-   ```
-   kubectl create secret tls ssl --cert=server.crt --key=server.key
-   ```
-3. Configure nginx to use the TLS certificate and private key. 
-   ```
-   ...
-   http {
-      server {
-         ...
-         ssl on;
-         ssl_certificate /etc/certs/tls.crt;
-         ssl_certificate_key /etc/certs/tls.key;
-         ...
-      }
-   }
-   ```
-4. ...   
 
 Here are the pros and cons of this approach:
 * Pros
@@ -280,7 +251,6 @@ Here are the pros and cons of this approach:
 * Cons
   * Using this approach makes it necessary to use an additional component (the sidecar), making things a bit more complex. 
 
-
 #### Approach 4: Manual Certificate Management and Deployment Supporting Chain-of-Trust
 
 This approach is similar to [approach 1](#approach-1-manual-ssltls-setup) for [self-hosted deployments](#tls-for-client-communications-in-self-hosted-deployments). Admins obtain certificates like earlier.  
@@ -289,11 +259,9 @@ There are a few variations in how this approach can be applied:
 * TLS terminates inside the controller and segment store containers. This approach requires some changes in how pods (especially segment store pods) come up. There needs to be a way for admins/operators to supply and install certificates before the pod starts servicing requests. 
 * TLS terminates in the ingress for the controllers, but in the containers for the segment stores. 
 
-More on this later. TODO.
-
+More on this later. 
 
 
 ## Conclusion
 
-
-
+TBD
