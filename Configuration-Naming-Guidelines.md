@@ -22,12 +22,12 @@ Here are a few examples:
 
 |Sample Configuration Name & value| Namespace| Configuration | Unit | Qualifier |
 |:----------------------------|:-------------|:-----|:---------------:|:---------------:|
-|`pravegaservice.service.listener.port` = `12345` | `pravegaservice.service.listener` | `port` | NA | NA | 
-| `controller.container.count` = `4`| `controller` | `container` | `count` | NA |
-| `pravegaservice.dataLog.impl.name` = `...` | `pravegaservice.dataLog` | `impl` | NA | `name` | 
-| `controller.request.tracing.enable` = `true` | `controller.request` | `tracing` | NA | `enable` | 
-| `...server.certificate.location` = `../server-cert.crt` | `...server` | `certificate` | NA | `location` | 
-| `writer.flush.timeout.milliseconds` = `60000` | `writer.flush` | `timeout` | `milliseconds` | NA | 
+|`pravegaservice.service.listener.port` = `12345` | `pravegaservice.service.listener` | `port` | `-` | `-`| 
+| `controller.container.count` = `4`| `controller` | `container` | `count` | `-`|
+| `pravegaservice.dataLog.impl.name` = `...` | `pravegaservice.dataLog` | `impl` | `-`| `name` | 
+| `controller.request.tracing.enable` = `true` | `controller.request` | `tracing` | `-`  | `enable` | 
+| `...server.certificate.location` = `../server-cert.crt` | `...server` | `certificate` | `-` | `location` | 
+| `writer.flush.timeout.milliseconds` = `60000` | `writer.flush` | `timeout` | `milliseconds` | `-` | 
 | `controller.transaction.lease.count.max` = `30000` | `controller.transaction` | `lease` | `count` | `max` |
 
 ## Guidelines
