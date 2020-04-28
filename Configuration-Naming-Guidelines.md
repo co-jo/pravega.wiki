@@ -2,7 +2,11 @@
 
 **Related Issues:** [Issue 4712](https://github.com/pravega/pravega/issues/4712)
 
-## Configuration Naming Scheme
+**Table of Contents:**
+* [Configuration Naming Scheme](#naming-scheme)
+* [Configuration Naming Guidelines](#naming-guidelines)
+
+## Naming Scheme
 
 The new naming scheme has a hierarchical structure of the following form: 
 
@@ -19,7 +23,7 @@ The table below describes the parts.
 | 3. | _Measurement/Unit_ | No | Represents one of these: <ul><li>Unit: `seconds`, `milliseconds`, `bytes`, etc.</li><li>Counter: `count`</li><li>size`</li></ul>| controller.transaction.lease.**count**.max | 
 | 4. | _Qualifier_ | No | Qualifies the configuration, like the following: <ul><li>Aggregate: `max`, `min`, `avg`, etc.</li><li>Name qualifier: `ip`, `name`, `nameOrIp`, `location`, etc. </li><li>Boolean qualifier: `enable`, `disable`</li></ul>|  controller.transaction.lease.count.**max**
 
-## Configuration Naming Guidelines
+## Naming Guidelines
 
 1. Structure your **namespaces** hierarchically from left to right, from a highest-level concept to the lowest-level. 
    
