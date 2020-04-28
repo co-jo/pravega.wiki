@@ -1,4 +1,4 @@
-**Status:** Under discussion
+**Status:** Draft
 
 **Related Issues:**
 
@@ -74,7 +74,7 @@ Specifically, we need to decide on the approach(es) that address the questions b
    * *Chain-of-Trust*: In this trust model, the client trusts the CA (the CA's certificate is in its truststore), and not the server directly. If the server presents a valid certificate issued to them (the subject) by the trusted CA, the client trusts the server for the purpose mentioned in the certificate. This is the standard trust model in PKI. 
    * *Direct Trust*: In this model of trust, the client has a set of one or more certificates it trusts, i.e. those certificates are in its truststore. If the server's certificate is not in that set, the client doesn't trust it. There is no 3rd party arbitrator of trust, unlike the chain-of-trust model. It is a non-standard way of establishing trust, but especially useful when using self-signed server certificates or using certificates that aren't issued to the subject using the certificate (either via subject name field or subject alternate name extension field). 
       
-  Among the two trust models, chain-of-trust is the preferred model. The direct trust model is often considered inferior to chain-of-trust, but it is still preferred over having to forego hostname verification on the client side under scenarios where chain-of-trust is not an option.
+   Among the two trust models, chain-of-trust is the preferred model. The direct trust model is often considered inferior to chain-of-trust, but it is still preferred over having to forego hostname verification on the client side under scenarios where chain-of-trust is not an option.
 
 ## TLS for Client Communications in Self-hosted Deployments
 
@@ -85,7 +85,7 @@ By "self-hosting", we mean hosting Pravega in physical or virtual machines that 
 1. We'll assume that the traditional self-hosted deployments are "static" in nature, unlike containerized deployments which are much more "dynamic"/elastic. 
    In such static environments, production applications are often deployed (i.e., installed, configured and orchestrated) manually. 
 
-2. Controller and Segment Store services may (or may not) be frontended by reverse proxies. 
+2. Controller and Segment Store services may (or may not) be front-ended by reverse proxies. 
    When they are forwarded traffic via reverse proxies, all the controller services are likely to be serviced by one reverse proxy rule. Segment Store services, on the other hand, are proxied on a rule-per-segment store basis. 
    
 ### Alternatives & Selected Approach
@@ -98,36 +98,30 @@ In static environments, where production systems may be deployed using a series 
 
 A second approach is to use/run a custom certificate management component inside the Pravega cluster, and use it to automatically issue certificates to various services. Since client-facing services need to be able to use their existing corporate CAs (or even public CA), there needs to be a way for the built-in certificate management to work with other CA's deployed in the environment. 
 
-The primary advantage of using this approach is that the it's implementation'd work uniformly in both containerized and non-containerized deployments. The primary disadvantage of this approach is that it brings infrastructure-level concerns into Pravega. Also, managing certificates, encryption keys, CAs, passwords, keystores, etc. requires addressing a number of security and compliance concerns, which can quickly become complicated. There are specialized products that do these tasks. 
+The primary advantage of using this approach is that it's implementation shall work uniformly in both containerized and non-containerized deployments. The primary disadvantage of this approach is that it brings infrastructure-level concerns into Pravega. Also, managing certificates, encryption keys, CAs, passwords, keystrokes, etc. requires addressing a number of security and compliance concerns, which can quickly become complicated. There are specialized products that do these tasks. 
 
 ### TLS Termination Options When Using Reverse Proxies
 
-As mentioned earlier, Controller and Segment Store services may be set up with reverse proxies frontending them. 
+As mentioned earlier, Controller and Segment Store services may be set up with reverse proxies front-ending them. 
 
-In this case there are two ways of handling TLS:
+There are two ways of handling TLS, when using reverse proxies:
 
-1. Terminate TLS at the proxies - At a high-level, here's how it works: 
+1. **Terminate TLS at the proxies**: At a high-level, here's how it works: 
    * A single proxy rule receives and forwards client requests directed for the Controllers. The client is preconfigured with a network address (domain name/IP address and port) that is used in the proxy rule for directing traffic to one of the backend Controller services. 
-   * Each Segment Store service is proxied via a proxy rule on a rule-per-segment store basis. The address specified in the proxy rule is configured by the admin/operator as the published address and port in the respectice Segment Store service. That ensures that the Segment Store service registers the published address and port in Zookeeper. Controller services discover those Segment Store addresses from Zookeeper. 
-   * TLS terminates at the Reverse Proxy for both Controller and Segment Store services. TLS certificates are configured for the rules. The TLS certificates have the domain name/IP address used in the proxy rules. Administrators may use either a single certificate with all of the domain names/IP addresses specified in the certificate's Subject Alternative Name extension field, or separate certificates with the individual domain name/IP address. 
-   * All traffic between the client and the proxy is encrypted (HTTPS/2 for gRPC and HTTPS/1.1 for REST), but the traffic between the proxy and the edge service is over plaintext channels. 
+   * Each Segment Store service is proxied via a proxy rule on a rule-per-segment store basis. The address specified in the proxy rule is configured by the admin/operator as the published address and port in the respective Segment Store service. That ensures that the Segment Store service registers the published address and port in Zookeeper. Controller services discover those Segment Store addresses from Zookeeper. 
+   * TLS terminates at the Reverse Proxy for both Controller and Segment Store services. TLS certificates are configured for the rules. The TLS certificates have the domain name/IP address used in the proxy rules. Administrators may use either a single certificate with all of the domain names/IP addresses specified in the certificate's Subject Alternative Name extension field or separate certificates with the individual domain name/IP address. 
+   * All traffic between the client and the proxy is encrypted, but the traffic between the proxy and the edge services is over plaintext channels. 
       
-     Controller to Segment Store Service communication occurs over encrypted channel (HTTPS/2) uptill the Reverse Proxy and over plaintext (HTTP/2) from there to Segment Store service. Currently Pravega supports registering a single address for the Segment Store Service that is used both by external clients and Controller services internally. So, as far as the configuration within the Pravega cluster goes, TLS is disabled. 
-
-2. Terminate TLS at the services: Alternatively, we can terminate TLS directly at the Service. This is very much like #1, except that:
+2. **Terminate TLS at the services**: Alternatively, we can terminate TLS directly at the Service. The consequences are:
    * End-to-end traffic is encrypted. 
-   * The proxy lets the TLS traffic to passthrough unchanged. 
+   * The proxy lets the TLS traffic to pass through unchanged. 
    * TLS configuration is done entirely using Pravega configuration files.  
    
-   Setting up TLS inside Pravega for this case is the same as we discussed earlier when discussing manual setup of TLS in Pravega cluster. 
-
-
-
 #### Selected Approach
 
-TODO
+The approach selected was approach 1, i.e., manual TLS setup. 
 
-## TLS for Client Communications in Containerized Deployments
+## TLS for Client/Server Communications in Containerized Deployments
 
 In this section, we focus on SSL/TLS for containerized deployments of Pravega.
 
