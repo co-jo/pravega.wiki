@@ -50,6 +50,10 @@ Here are a few more examples:
 
 5. There is no need for using the term `value` in the names, as it is implicit in the absence of any unit or qualifier. For example `controller.service.rpc.listener.port`, which does not contain any unit or qualifier, configures a port value implicitly. 
 
+6. Use `location` as qualifier for configurations specifying file paths. An example which does that is: `controller.security.tls.server.certificate.location`, which represents the TLS Server certificate file path for Controller. Similarly, one'd use `...trustStore.pwd.location` if the password is specified by a file, but `...truststore.pwd` is the password is directly specified as a configuration value. 
+
+
+
 
 
 
