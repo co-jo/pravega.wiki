@@ -58,7 +58,7 @@ Specifically, we need to decide on the approach(es) that address the questions b
 
 1. Pravega clients talk to two types of edge components: controller and segment store services. (*Terminology note:* We'll use the terms edge components, edge services, and server interchangeably in this document.)
    
-   Discovery of controller by the client is through configuration: the client application developer registers the endpoint addresses of one or more Controller services in the client application code. As for the Segment Store services, clients discover them with the help of the Controller service(s) they are connected to. The controller services(s) find out about the segment store service(s) from the information that each segment store service registers in Zookeeper. 
+   Clients discover controller instances either by static specification of their endpoint addresses by the application, or thorough auto-discovery using one or more specified instances. As for the Segment Store services, clients discover them with the help of the Controller service(s) they are connected to. 
    
 2. Many companies have a strict requirement of using certificates signed by a trusted CA for production applications. Admins must have a way to supply trusted CA-signed certificates to be used for the edge nodes. This is especially true for "static" environments such as self-hosted deployments in hardware/virtual machines. 
 
@@ -70,7 +70,7 @@ Specifically, we need to decide on the approach(es) that address the questions b
    * The CA is created for the sole purpose of the deployment, and that CA has a self-signed certificate. 
    * The certificate created for the individual nodes may themselves be self-signed. 
 
-3. The certificates used by the edge services can be trusted on the clients side, either via chain-of-trust or direct trust. 
+3. The certificates used by the edge services can be trusted by the clients, either via chain-of-trust or direct trust. 
    * *Chain-of-Trust*: In this trust model, the client trusts the CA (the CA's certificate is in its truststore), and not the server directly. If the server presents a valid certificate issued to them (the subject) by the trusted CA, the client trusts the server for the purpose mentioned in the certificate. This is the standard trust model in PKI. 
    * *Direct Trust*: In this model of trust, the client has a set of one or more certificates it trusts, i.e. those certificates are in its truststore. If the server's certificate is not in that set, the client doesn't trust it. There is no 3rd party arbitrator of trust, unlike the chain-of-trust model. It is a non-standard way of establishing trust, but especially useful when using self-signed server certificates or using certificates that aren't issued to the subject using the certificate (either via subject name field or subject alternate name extension field). 
       
@@ -92,79 +92,17 @@ By "self-hosting", we mean hosting Pravega in physical or virtual machines that 
 
 #### Approach 1: Manual TLS Setup 
 
-In static environments, quite often production applications are deployed (i.e., installed, configured and orchestrated) manually using a well-defined series of steps - some of which may be automated through scripts. Before a service is brought up, operators can obtain CA-signed certificates and keys for the service and configure them on the service. 
-
-To give a bit more intuition about how things work in this kind of approach, lets look at the high-level steps for using this method:
-
-1. Obtain X.509 certificates for each of the nodes. 
-2. Deploy the certificate on the respective nodes. 
-3. Start the nodes. 
-
-**Obtaining X.509 Certificates for Nodes:**
-
-First, certificates must be obtained for each of the controller and segment store services. The high-level steps for doing that are as follows:
-
-1. Generate a private key and a certificate for each of the services. Java keytool can be used to perform this task. 
-
-   ```
-   keytool -keystore node01.jks\
-           -genkey -keyalg RSA -keysize 2048 -keypass 1111_aaaa\
-           -alias node01 -validity 365\
-           -ext san=dns:node01.mycompany.com,ip:192.168.1.11
-           -storepass 1111_aaaa
-   ```
-   
-   The command creates an RSA private key of size `2048` bits, and an X.509 certificate valid for `365` days. The key and the certificate are stored inn `node1.jks` keystore, which is protected by password `1111_aaaa`. 
-   
-   The `san` specifies the subject alternative names (an extension available in X.509 v3 format) for the service, which in this case contains the DNS name and IP address. Multiple DNS names and IP addresses can be specified by separating them by comma. Alternatively, one can use the subject name for specifying the name of the subject X.500 distinguished name format.
-   
-2. Now, creating a certificate signing request (CSR) for each of the edge components. We need to get the certificates signed by a CA, and a CA must be sent a CSR for obtaining a signed certificate. Java keytool can be used to perform this task too:
-
-  ```
-  keytool -certreq \
-          -alias node01 \
-          -keystore node01.jks -storepass 1111_aaaa \
-          -file node01.csr \
-          -keyalg rsa \
-          -ext san=dns:node01.mycompany.com,ip:192.168.1.11
-  ```
- The above command generates and stores a CSR in node01.csr file. 
- 
-3. The next step is to send the CSR to the CA. The CA signs the certificate and returns the signed version. If you are using a dedicated CA in the form of CA certificae ca-cert and private key ca-key, you might sign the certificate using the following OpenSSL command:
-
-  ```
-  openssl x509 -req -CA ca-cert -CAkey ca-key -in signing-request.csr -out server-cert-signed.pem \
-     -days 365 -CAcreateserial -passin pass:1111_aaaa
-  ```
-  
-Alternatively, admins can generate and use self-signed certificate for each of the nodes. For example, to generate a certificate for `node01.mycompany.com`, run the following command:
-
-```bash
-openssl req \
-  -new \
-  -newkey rsa:4096 \
-  -days 3650 \
-  -nodes \
-  -x509 \
-  -subj "/C=US/ST=WA/L=Seattle/O=Pravega/CN=node01.mycompany.com" \
-  -keyout node01.mycompany.com.key \
-  -out node01.mycompany.com.cert
-```
-
-**Deploying the Certificate:**  
-
-Once we have the signed certificate for the service, we can deploy it using the preexisiting mechanisms supported by Pravega. Deploying it involves setting the respective security configuration items. Pravega documentation describes relevant TLS parameters for controllers and segment store [here](http://pravega.io/docs/latest/security/pravega-security-configurations/).
-
+In static environments, where production systems may be deployed using a series of manual/semi-automated steps, it may be feasible for the operators to obtain CA-signed certificates (and other TLS material like private keys) and configure the individual service instances with that material during deployment. 
 
 ### Approach 2: TLS Management at the Application-Layer
 
-A third approach is to use use/run a custom CA inside the Pravega cluster, and use it to issue certificates to various services. Since client-facing services do need to be able to use their existing corporate CAs (or even public CA), there needs to be a way for the included CA to work with other CA's deployed in the environment. 
+A second approach is to use/run a custom certificate management component inside the Pravega cluster, and use it to automatically issue certificates to various services. Since client-facing services need to be able to use their existing corporate CAs (or even public CA), there needs to be a way for the built-in certificate management to work with other CA's deployed in the environment. 
 
-The major advantage of using this approach would be that the same implementation'll work in all kinds of deployments. The major disadvantage of this approach is that it brings infrastructure-level concerns into Pravega. Also, managing certificates, encryption keys, CAs, passwords, keystores, etc. requires addressing a number of security and compliance concerns, which can quickly become quite complicated; There are dedicated products that specialize in those areas. 
+The primary advantage of using this approach is that the it's implementation'd work uniformly in both containerized and non-containerized deployments. The primary disadvantage of this approach is that it brings infrastructure-level concerns into Pravega. Also, managing certificates, encryption keys, CAs, passwords, keystores, etc. requires addressing a number of security and compliance concerns, which can quickly become complicated. There are specialized products that do these tasks. 
 
 ### TLS Termination Options When Using Reverse Proxies
 
-As mentioned earlier, Controller and Segment Store services may be setup with reverse proxies frontending them. 
+As mentioned earlier, Controller and Segment Store services may be set up with reverse proxies frontending them. 
 
 In this case there are two ways of handling TLS:
 
