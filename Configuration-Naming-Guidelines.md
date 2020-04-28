@@ -31,7 +31,11 @@ Here are a few examples:
 | `controller.transaction.lease.count.max` = `30000` | `controller.transaction` | `lease` | `count` | `max` |
 
 ## Guidelines
-1. Structure configuration names hierarchically from left to right. Example: 
+1. Structure your namespaces hierarchically from left to right, from a highest-level concept to the lowest-level. 
+   * The first word of the namespace typically represents the high-level component like `controller`, `pravegaservice` (for Segment Store), `autoscale` (for `Auto Scaler`), HDFS, and so on. Each of these have corresponding config files that add this prefix to every configuration, so you don't need to explicitly state in the configuration names. For example, all configurations starting with `pravegaservice` are defined in `ServiceConfig.java`. 
+   * The subsequent terms in the namespace should represent areas and sub-areas. For instance, `transaction.lease` part of the namespace in ``controller.transaction.lease.count.max` represents `lease` applies to transactions. 
+
+2. 
 
 
 
