@@ -11,14 +11,16 @@ The new naming scheme has a hierarchical structure of the following form:
 
 * represents "optional"
 ```
-It contains these parts: 
+It contains the following parts. We'll highlight the respective parts from a sample fully qualified configuration `controller.transaction.lease.count.max`. 
 
-* A **_namespace_** value that answers the question "in what context?"
-* A **_configuration item_** value that answers "what is being configured?" 
-* An optional **_unit_** that may represent a unit (like `seconds`, `milliseconds`, `bytes`, etc.), a counter (like `count`), a gauge (like time), etc. 
-* An optional _**qualifier**_ term that qualifies the configuration, like `max`, `min`, `avg`, `ip`, `nameorIp`, `name`, `size`, `location`, etc. 
+|Part No|Part | Mandatory | Description | Highlighted part from the sample configuration |
+|:----:|:----:|:-----------:|:-----------|:--------:|
+| 1. | **Namespace** | `yes` | Answers the question "in what context?" does the configuration item applies | **controller.transaction**.lease.count.max | 
+| 2. | **Configuration Item** | `yes` | The answers "what is being configured?" | controller.transaction.**lease**.count.max |
+| 3. | **Unit** | `no` | Represents unit of the configuration item (`seconds`, `milliseconds`, `bytes`, etc.), a counter (`count`), a gauge (time), etc.| controller.transaction.lease.**count**.max | 
+| 4. | **Qualifier**| `no` | Qualifies the configuration, like `max`, `min`, `avg`, `ip`, `nameorIp`, `name`, `size`, `location`, etc. |  controller.transaction.lease.count.**max**
 
-Here are a few examples: 
+Here are a few more examples: 
 
 |Fully Qualifies Configuration Name & value| Namespace| Configuration Item | Unit | Qualifier |
 |:----------------------------|:-------------|:-----|:---------------:|:---------------:|
