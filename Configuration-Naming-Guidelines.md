@@ -8,19 +8,20 @@ The new naming scheme looks has the following structure: `{namespace}.{entity}.{
 
 Here are a few examples: 
 
-|Sample Configuration Name & value| Namespace| Entity configured| Unit | Qualifier |
+|Sample Configuration Name & value| Namespace| Configuration | Unit | Qualifier |
 |:----------------------------|:-------------|:-----|:---------------:|:---------------:|
-| `controller.container.count`=`4`| `controller` | `container` | `count` | |
+| `controller.container.count` = `4`| `controller` | `container` | `count` | |
+| `controller.request.tracing.enable` = `true` | `controller.request` | `tracing` | `enable` | | 
+| `controller.security.tls.server.certificate.location` = `../server-cert.crt` | `controller.security.tls.server` | `certificate` | `location` | |
 
-* `controller.cluster.name`: 
+
+
 
 ## Guidelines
 1. Structure configuration names hierarchically from left to right. Example: 
 
 
-A few examples are listed below: 
 
-* 
 
 
 
