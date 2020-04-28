@@ -11,7 +11,7 @@ The new naming scheme has a hierarchical structure of the following form:
 
 * represents "optional"
 ```
-It contains the following parts. We'll highlight the respective parts from a sample fully qualified configuration `controller.transaction.lease.count.max`. 
+It contains the following parts. We'll highlight the respective parts from a sample configuration `controller.transaction.lease.count.max`. 
 
 |Part No|Part | Mandatory | Description | Highlighted part from the sample configuration |
 |:----:|:----:|:-----------:|:-----------|:--------:|
@@ -22,7 +22,7 @@ It contains the following parts. We'll highlight the respective parts from a sam
 
 Here are a few more examples:
 
- |Sample Configuration| Namespace| Configuration Item | Unit | Qualifier |
+|Sample Configuration| Namespace| Configuration Item | Unit | Qualifier |
 |:----------------------------|:-------------|:-----|:---------------:|:---------------:|
 |`pravegaservice.service.listener.port` = `12345` | `pravegaservice.service.listener` | `port` | `-` | `-`| 
 | `controller.container.count` = `4`| `controller` | `container` | `count` | `-`|
@@ -40,7 +40,14 @@ Here are a few more examples:
 
    The subsequent terms in the namespace represent areas and sub-areas. Consider `controller.transaction.lease.count.max` for an example. In this configuration, `controller.transaction.lease` namespace contains `transaction`, which represents that the specific configuration part `lease` applies to the area `transactions`. 
 
-2. When using **units**, usee their plural form. Use 
+2. When using **units**, usee their plural form. Use `seconds` and `bytes`, instead of `second` or `byte`. 
+
+3. Use camel cases for compound names. For example, `readOnly` in `pravegaservice.readOnly.enable`. 
+
+4. Name of all boolean-valued configurations must end with `.enable`. For example: 
+   * `controller.hostMonitor.enable`=`false`
+   * `#controller.request.tracing.enable`=`true`
+
 
 
 
