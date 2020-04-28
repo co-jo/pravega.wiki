@@ -12,16 +12,17 @@ The new naming scheme has a hierarchical structure of the following form:
 
 ```
 <Namespace>.<Configuration-Item>.<Measurement/Unit>*.<Qualifier>*
-(* represents "optional")
+
+where, * represents "optional"
 ```
 The table below describes the parts. 
 
-|Part No|Part | Mandatory? | Description | Highlighted part from the sample configuration |
-|:----:|:----:|:-----------:|:-----------|:--------:|
-| 1. | _Namespace_ | Yes | The context in which the config item applies | **controller.transaction**.lease.count.max | 
-| 2. | _Configuration Item_ | Yes | The answers "what is being configured?" | controller.transaction.**lease**.count.max |
-| 3. | _Measurement/Unit_ | No | Represents one of these: <ul><li>Unit: `seconds`, `milliseconds`, `bytes`, etc.</li><li>Counter: `count`</li><li>size`</li></ul>| controller.transaction.lease.**count**.max | 
-| 4. | _Qualifier_ | No | Qualifies the configuration, like the following: <ul><li>Aggregate: `max`, `min`, `avg`, etc.</li><li>Name qualifier: `ip`, `name`, `nameOrIp`, `location`, etc. </li><li>Boolean qualifier: `enable`, `disable`</li></ul>|  controller.transaction.lease.count.**max**
+|Part No|Part | Description | Highlighted part from the sample configuration |
+|:----:|:-----------:|:-----------|:--------:|
+| 1. | _Namespace_ | The context in which the config item applies | **controller.transaction**.lease.count.max | 
+| 2. | _Configuration Item_ | The answers "what is being configured?" | controller.transaction.**lease**.count.max |
+| 3. | _Measurement/Unit_ | Represents one of these: <ul><li>Unit: `seconds`, `milliseconds`, `bytes`, etc.</li><li>Counter: `count`</li><li>size`</li></ul>| controller.transaction.lease.**count**.max | 
+| 4. | _Qualifier_ | Qualifies the configuration, like the following: <ul><li>Aggregate: `max`, `min`, `avg`, etc.</li><li>Name qualifier: `ip`, `name`, `nameOrIp`, `location`, etc. </li><li>Boolean qualifier: `enable`, `disable`</li></ul>|  controller.transaction.lease.count.**max**
 
 ## Naming Guidelines
 
