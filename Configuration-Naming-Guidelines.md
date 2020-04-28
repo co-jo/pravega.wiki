@@ -15,14 +15,14 @@ It contains the following parts. We'll highlight the respective parts from a sam
 
 |Part No|Part | Mandatory | Description | Highlighted part from the sample configuration |
 |:----:|:----:|:-----------:|:-----------|:--------:|
-| 1. | **Namespace** | `yes` | Answers the question "in what context?" does the configuration item applies | **controller.transaction**.lease.count.max | 
+| 1. | **Namespace** | `yes` | The context in which the config item applies | **controller.transaction**.lease.count.max | 
 | 2. | **Configuration Item** | `yes` | The answers "what is being configured?" | controller.transaction.**lease**.count.max |
 | 3. | **Unit** | `no` | Represents unit of the configuration item (`seconds`, `milliseconds`, `bytes`, etc.), a counter (`count`), a gauge (time), etc.| controller.transaction.lease.**count**.max | 
 | 4. | **Qualifier**| `no` | Qualifies the configuration, like `max`, `min`, `avg`, `ip`, `nameorIp`, `name`, `size`, `location`, etc. |  controller.transaction.lease.count.**max**
 
-Here are a few more examples: 
+Here are a few more examples:
 
-|Fully Qualifies Configuration Name & value| Namespace| Configuration Item | Unit | Qualifier |
+ |Sample Configuration| Namespace| Configuration Item | Unit | Qualifier |
 |:----------------------------|:-------------|:-----|:---------------:|:---------------:|
 |`pravegaservice.service.listener.port` = `12345` | `pravegaservice.service.listener` | `port` | `-` | `-`| 
 | `controller.container.count` = `4`| `controller` | `container` | `count` | `-`|
