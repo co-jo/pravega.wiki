@@ -13,10 +13,10 @@ The new naming scheme has a hierarchical structure of the following form:
 ```
 It contains these parts: 
 
-* A "namespace" value that answers the question "in what context?"
-* A "configuration" value that answers "what is being configured?" 
-* An optional "unit" that may represent a unit (like `seconds`, `milliseconds`, `bytes`, etc.), a counter (like `count`), a gauge (like time), etc. 
-* An optional "qualifier" that qualifies the configuration, like `max`, `min`, `name`, `location`, etc. 
+* A "**_namespace_**" value that answers the question "in what context?"
+* A "**_configuration_**" value that answers "what is being configured?" 
+* An optional "**_unit_**" that may represent a unit (like `seconds`, `milliseconds`, `bytes`, etc.), a counter (like `count`), a gauge (like time), etc. 
+* An optional "_**qualifier**_" that qualifies the configuration, like `max`, `min`, `name`, `location`, etc. 
 
 Here are a few examples: 
 
