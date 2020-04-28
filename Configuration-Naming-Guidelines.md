@@ -7,9 +7,11 @@
 The new naming scheme has a hierarchical structure of the following form: 
 
 ```
-<namespace>.<configuration-item>.<unit*>.<qualifier*>
+<namespace>.<configuration-item>.<measurement/unit>*.<qualifier>*
 
-* represents "optional"
+<namespace>.<configuration-item>.<milliseconds|bytes|count|size|etc.>*.<min|max|name|ip|nameOrIp|etc.>*
+
+(* represents "optional")
 ```
 It contains the following parts. We'll highlight the respective parts from a sample configuration `controller.transaction.lease.count.max`. 
 
@@ -17,8 +19,8 @@ It contains the following parts. We'll highlight the respective parts from a sam
 |:----:|:----:|:-----------:|:-----------|:--------:|
 | 1. | **Namespace** | `yes` | The context in which the config item applies | **controller.transaction**.lease.count.max | 
 | 2. | **Configuration Item** | `yes` | The answers "what is being configured?" | controller.transaction.**lease**.count.max |
-| 3. | **Unit** | `no` | Represents unit of the configuration item (`seconds`, `milliseconds`, `bytes`, etc.), a counter (`count`), a gauge (time), etc.| controller.transaction.lease.**count**.max | 
-| 4. | **Qualifier**| `no` | Qualifies the configuration, like `max`, `min`, `avg`, `ip`, `nameorIp`, `name`, `size`, `location`, etc. |  controller.transaction.lease.count.**max**
+| 3. | **Measurement/Unit** | `no` | Represents unit of the configuration item (`seconds`, `milliseconds`, `bytes`, etc.), a counter (`count`), a gauge (time), size, etc.| controller.transaction.lease.**count**.max | 
+| 4. | **Qualifier**| `no` | Qualifies the configuration, like `max`, `min`, `avg`, `ip`, `nameorIp`, `name`, `location`, etc. |  controller.transaction.lease.count.**max**
 
 Here are a few more examples:
 
@@ -50,14 +52,9 @@ Here are a few more examples:
 
 5. There is no need for using the term `value` in the names, as it is implicit in the absence of any unit or qualifier. For example `controller.service.rpc.listener.port`, which does not contain any unit or qualifier, configures a port value implicitly. 
 
-6. Use `location` as qualifier for configurations specifying file paths. An example which does that is: `controller.security.tls.server.certificate.location`, which represents the TLS Server certificate file path for Controller. Similarly, one'd use `...trustStore.pwd.location` if the password is specified by a file, but `...truststore.pwd` is the password is directly specified as a configuration value. 
+6. Use `location` as a qualifier for configurations specifying file paths. One example is `controller.security.tls.server.certificate.location`, which represents the TLS Server certificate file path for Controller. Similarly, one'd use `...trustStore.pwd.location` if the password is specified by a file, but `...truststore.pwd` is the password is directly specified as a configuration value such as "super-secret-password". 
 
-
-
-
-
-
-
-
-
-
+7. Network service's endpoint configuration must have `service` in the namespace. A few examples: 
+   * `controller.service.rpc.listener.port` = `9090`
+   * `controller.service.rest.listener.port` = `9091`
+   * `service.published.host.nameOrIp`
