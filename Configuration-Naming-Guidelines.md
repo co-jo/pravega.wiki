@@ -14,8 +14,9 @@ The new naming scheme has a hierarchical structure of the following form:
 ```
 <Namespace>.<Configuration-Item>.<Measurement/Unit>*.<Qualifier>*
 
-where, * represents "optional"
+where * represent "optional"/"situation-dependent" parts. 
 ```
+
 The table below describes the parts. 
 
 |Part No|Part | Description | Highlighted part from the sample configuration |
