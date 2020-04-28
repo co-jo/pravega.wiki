@@ -32,8 +32,10 @@ Here are a few examples:
 
 ## Guidelines
 1. Structure your namespaces hierarchically from left to right, from a highest-level concept to the lowest-level. 
-   * The first word of the namespace typically represents the high-level component like `controller`, `pravegaservice` (for Segment Store), `autoscale` (for `Auto Scaler`), HDFS, and so on. Each of these have corresponding config files that add this prefix to every configuration, so you don't need to explicitly state in the configuration names. For example, all configurations starting with `pravegaservice` are defined in `ServiceConfig.java`. 
-   * The subsequent terms in the namespace should represent areas and sub-areas. For instance, `transaction.lease` part of the namespace in ``controller.transaction.lease.count.max` represents `lease` applies to transactions. 
+   
+   The first word of the namespace typically represents the high-level component like `controller`, `pravegaservice` (for Segment Store), `autoscale` (for `Auto Scaler`), HDFS, and so on. The configuration files where you define these configurations, define the first word implicitly to all configurations defined therein. For example, all configurations starting with `pravegaservice` are defined in `ServiceConfig.java`, where you'll find definitions of configurations like `dataLog.impl.name` (representing `pravegaservice.dataLog.impl.name`). 
+
+   The subsequent terms in the namespace represent areas and sub-areas. Consider `controller.transaction.lease.count.max` for an example. In this configuration, `controller.transaction.lease` namespace contains `transaction`, which represents that the specific configuration part `lease` applies to the area `transactions`. 
 
 2. 
 
