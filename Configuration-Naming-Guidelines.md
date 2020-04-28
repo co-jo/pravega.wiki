@@ -7,20 +7,17 @@
 The new naming scheme has a hierarchical structure of the following form: 
 
 ```
-<namespace>.<configuration-item>.<measurement/unit>*.<qualifier>*
-
-<namespace>.<configuration-item>.<milliseconds|bytes|count|size|etc.>*.<min|max|name|ip|nameOrIp|etc.>*
-
+<Namespace>.<Configuration-Item>.<Measurement/Unit>*.<Qualifier>*
 (* represents "optional")
 ```
-It contains the following parts. We'll highlight the respective parts from a sample configuration `controller.transaction.lease.count.max`. 
+The table below describes the parts. 
 
-|Part No|Part | Mandatory | Description | Highlighted part from the sample configuration |
+|Part No|Part | Mandatory? | Description | Highlighted part from the sample configuration |
 |:----:|:----:|:-----------:|:-----------|:--------:|
-| 1. | **Namespace** | `yes` | The context in which the config item applies | **controller.transaction**.lease.count.max | 
-| 2. | **Configuration Item** | `yes` | The answers "what is being configured?" | controller.transaction.**lease**.count.max |
-| 3. | **Measurement/Unit** | `no` | Represents unit of the configuration item (`seconds`, `milliseconds`, `bytes`, etc.), a counter (`count`), a gauge (time), size, etc.| controller.transaction.lease.**count**.max | 
-| 4. | **Qualifier**| `no` | Qualifies the configuration, like `max`, `min`, `avg`, `ip`, `nameorIp`, `name`, `location`, etc. |  controller.transaction.lease.count.**max**
+| 1. | _Namespace_ | Yes | The context in which the config item applies | **controller.transaction**.lease.count.max | 
+| 2. | _Configuration Item_ | Yes | The answers "what is being configured?" | controller.transaction.**lease**.count.max |
+| 3. | _Measurement/Unit_ | No | Represents one of these: <ul><li>A unit like `seconds`, `milliseconds`, `bytes`, etc.</li><li>A counter - `count`</li><li>A gauge - `time`</li></ul>| controller.transaction.lease.**count**.max | 
+| 4. | _Qualifier_ | No | Qualifies the configuration, like the following: <ul><li>An aggregate like `max`, `min`, `avg`, etc.</li><li>A name qualifier like `ip`, `name`, `nameOrIp`, `location`, etc. </li></ul>|  controller.transaction.lease.count.**max**
 
 Here are a few more examples:
 
