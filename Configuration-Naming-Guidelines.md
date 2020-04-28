@@ -16,22 +16,10 @@ The table below describes the parts.
 |:----:|:----:|:-----------:|:-----------|:--------:|
 | 1. | _Namespace_ | Yes | The context in which the config item applies | **controller.transaction**.lease.count.max | 
 | 2. | _Configuration Item_ | Yes | The answers "what is being configured?" | controller.transaction.**lease**.count.max |
-| 3. | _Measurement/Unit_ | No | Represents one of these: <ul><li>A unit like `seconds`, `milliseconds`, `bytes`, etc.</li><li>A counter - `count`</li><li>A gauge - `time`</li></ul>| controller.transaction.lease.**count**.max | 
-| 4. | _Qualifier_ | No | Qualifies the configuration, like the following: <ul><li>An aggregate like `max`, `min`, `avg`, etc.</li><li>A name qualifier like `ip`, `name`, `nameOrIp`, `location`, etc. </li></ul>|  controller.transaction.lease.count.**max**
+| 3. | _Measurement/Unit_ | No | Represents one of these: <ul><li>Unit: `seconds`, `milliseconds`, `bytes`, etc.</li><li>Counter: `count`</li><li>size`</li></ul>| controller.transaction.lease.**count**.max | 
+| 4. | _Qualifier_ | No | Qualifies the configuration, like the following: <ul><li>Aggregate: `max`, `min`, `avg`, etc.</li><li>Name qualifier: `ip`, `name`, `nameOrIp`, `location`, etc. </li><li>Boolean qualifier: `enable`, `disable`</li></ul>|  controller.transaction.lease.count.**max**
 
-Here are a few more examples:
-
-|Sample Configuration| Namespace| Configuration Item | Unit | Qualifier |
-|:----------------------------|:-------------|:-----|:---------------:|:---------------:|
-|`pravegaservice.service.listener.port` = `12345` | `pravegaservice.service.listener` | `port` | `-` | `-`| 
-| `controller.container.count` = `4`| `controller` | `container` | `count` | `-`|
-| `pravegaservice.dataLog.impl.name` = `...` | `pravegaservice.dataLog` | `impl` | `-`| `name` | 
-| `controller.request.tracing.enable` = `true` | `controller.request` | `tracing` | `-`  | `enable` | 
-| `...server.certificate.location` = `../server-cert.crt` | `...server` | `certificate` | `-` | `location` | 
-| `writer.flush.timeout.milliseconds` = `60000` | `writer.flush` | `timeout` | `milliseconds` | `-` | 
-| `controller.transaction.lease.count.max` = `30000` | `controller.transaction` | `lease` | `count` | `max` |
-
-## Guidelines
+## Configuration Naming Guidelines
 
 1. Structure your **namespaces** hierarchically from left to right, from a highest-level concept to the lowest-level. 
    
@@ -54,4 +42,6 @@ Here are a few more examples:
 7. Network service's endpoint configuration must have `service` in the namespace. A few examples: 
    * `controller.service.rpc.listener.port` = `9090`
    * `controller.service.rest.listener.port` = `9091`
-   * `service.published.host.nameOrIp`
+   * `pravegaservice.service.published.host.nameOrIp`
+
+8. For configurations representing connection params for connections to other components, use `connect` in the namespace like in `zk.connect.uri`. Doing so makes it explicit that these are connection parameters for another component/system. 
