@@ -26,3 +26,4 @@
     * [PDP-38: Schema Registry](https://github.com/pravega/pravega/wiki/PDP-38:-Schema-Registry-(Under-Review))
     * [PDP-39: Key-Value Tables](https://github.com/pravega/pravega/wiki/PDP-39-Key-Value-Tables)
     * [PDP 40: Consistent order guarantees for storage flushes](https://github.com/pravega/pravega/wiki/PDP-40:-Consistent-order-guarantees-for-storage-flushes)
+    * [PDP 41: Enabling Transport Layer Security (TLS) for External Clients](https://github.com/pravega/pravega/wiki/PDP-41:-Enabling-Transport-Layer-Security-(TLS)-for-External-Clients)
