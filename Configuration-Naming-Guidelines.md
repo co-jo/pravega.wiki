@@ -4,14 +4,25 @@
 
 ## The new scheme
 
-The new naming scheme looks has the following structure: `{namespace}.{configuration}.{unit*}.{qualifier*}`. 
+The new naming scheme has a hierarchical structure of the following form: 
 
-(* means optional)
+```
+<namespace>.<configuration>.<unit*>.<qualifier*>
+
+* represents "optional"
+```
+It contains these parts: 
+
+* A "namespace" value that answers the question "in what context?"
+* A "configuration" value that answers "what is being configured?" 
+* An optional "unit" that may represent a unit (like `seconds`, `milliseconds`, `bytes`, etc.), a counter (like `count`), a gauge (like time), etc. 
+* An optional "qualifier" that qualifies the configuration, like `max`, `min`, `name`, `location`, etc. 
 
 Here are a few examples: 
 
 |Sample Configuration Name & value| Namespace| Configuration | Unit | Qualifier |
 |:----------------------------|:-------------|:-----|:---------------:|:---------------:|
+|`pravegaservice.service.listener.port` = `12345` | `pravegaservice.service.listener` |  
 | `controller.container.count` = `4`| `controller` | `container` | `count` | |
 | `pravegaservice.dataLog.impl.name` = `...` | `pravegaservice.dataLog` | `impl` | | `name` | 
 | `controller.request.tracing.enable` = `true` | `controller.request` | `tracing` |  | `enable` | 
