@@ -7,23 +7,23 @@
 
 ## Table of Contents
 
-* [Motivation](#motivation)
-* [Considerations Common to Both Types of Deployments](#considerations-common-to-both-types-of-deployments)
-* [TLS for Client Communications in Self-hosted Deployments](#tls-for-client-communications-in-self-hosted-deployments)
+- [Motivation](#motivation)
+- [Considerations Common to Both Types of Deployments](#considerations-common-to-both-types-of-deployments)
+- [TLS for Client Communications in Self-hosted Deployments](#tls-for-client-communications-in-self-hosted-deployments)
   * [Additional Considerations](#additional-considerations)
-  * [Alternatives & Selected Approach](#alternatives--selected-approach)
-    * [Approach 1: Manual TLS setup](#approach-1-manual-tls-setup)
-    * [Approach 2: TLS Management at the Application-Layer](#approach-2-tls-management-at-the-application-layer)
-    * [TLS Termination Options When Using Reverse Proxies](#tls-termination-options-when-using-reverse-proxies)
-* [TLS for Client Communications in Containerized deployments](#tls-for-client-communications-in-containerized-deployments)
+  * [Alternatives & Selected Approach](#alternatives---selected-approach)
+    + [Approach 1: Manual TLS Setup](#approach-1--manual-tls-setup)
+  * [Approach 2: TLS Management at the Application-Layer](#approach-2--tls-management-at-the-application-layer)
+  * [TLS Termination Options When Using Reverse Proxies](#tls-termination-options-when-using-reverse-proxies)
+    + [Selected Approach](#selected-approach)
+- [TLS for Client/Server Communications in Containerized Deployments](#tls-for-client-server-communications-in-containerized-deployments)
   * [Additional Considerations](#additional-considerations-1)
-  * [Alternatives & Selected Approach](#alternatives--selected-approach-1)
-    * [Approach 1: Certificates Handled at Infrastructure and Application Layers with Use of Both Chain-of-Trust & Direct Trust](#approach-1-certificates-handled-at-infrastructure-and-application-layers-with-use-of-both-chain-of-trust--direct-trust)
-    * [Approach 2: Certificates Management and TLS Termination at Infrastructure Layer Supporting Chain-of-Trust](#approach-2-certificates-management-and-tls-termination-at-infrastructure-layer-supporting-chain-of-trust)
-    * [Approach 3: Certificates Management at Infrastructure Layer and TLS termination in Side-Cars Supporting Chain-of-Trust](#approach-3-certificates-management-at-infrastructure-layer-and-tls-termination-in-side-cars-supporting-chain-of-trust)
-    * [Approach 4: Manual Certificate Management and Deployment Supporting Chain-of-Trust](#approach-4-manual-certificate-management-and-deployment-supporting-chain-of-trust)
-* [Conclusion](#conclusion)
-
+  * [Alternatives & Selected Approach](#alternatives---selected-approach-1)
+    + [Approach 1: Certificates Handled at Infrastructure and Application Layers with Use of Both Chain-of-Trust & Direct Trust](#approach-1--certificates-handled-at-infrastructure-and-application-layers-with-use-of-both-chain-of-trust---direct-trust)
+    + [Approach 2: Certificates Management and TLS Termination at Infrastructure Layer Supporting Chain-of-Trust](#approach-2--certificates-management-and-tls-termination-at-infrastructure-layer-supporting-chain-of-trust)
+    + [Approach 3: Certificates Management at Infrastructure Layer and TLS termination in Side-Cars Supporting Chain-of-Trust](#approach-3--certificates-management-at-infrastructure-layer-and-tls-termination-in-side-cars-supporting-chain-of-trust)
+    + [Approach 4: Manual Certificate Management and Deployment Supporting Chain-of-Trust](#approach-4--manual-certificate-management-and-deployment-supporting-chain-of-trust)
+- [Conclusion](#conclusion)
 ## Motivation
 
 There are two types of targets for securing communications with TLS (or its older form SSL) in Pravega: 
