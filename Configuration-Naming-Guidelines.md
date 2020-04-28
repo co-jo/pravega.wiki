@@ -22,14 +22,13 @@ Here are a few examples:
 
 |Sample Configuration Name & value| Namespace| Configuration | Unit | Qualifier |
 |:----------------------------|:-------------|:-----|:---------------:|:---------------:|
-|`pravegaservice.service.listener.port` = `12345` | `pravegaservice.service.listener` |  
-| `controller.container.count` = `4`| `controller` | `container` | `count` | |
-| `pravegaservice.dataLog.impl.name` = `...` | `pravegaservice.dataLog` | `impl` | | `name` | 
-| `controller.request.tracing.enable` = `true` | `controller.request` | `tracing` |  | `enable` | 
-| `...server.certificate.location` = `../server-cert.crt` | `...server` | `certificate` | | `location` | 
-| `writer.flush.timeout.milliseconds` = `60000` | `writer.flush` | `timeout` | `milliseconds` | | 
+|`pravegaservice.service.listener.port` = `12345` | `pravegaservice.service.listener` | `port` | NA | NA | 
+| `controller.container.count` = `4`| `controller` | `container` | `count` | NA |
+| `pravegaservice.dataLog.impl.name` = `...` | `pravegaservice.dataLog` | `impl` | NA | `name` | 
+| `controller.request.tracing.enable` = `true` | `controller.request` | `tracing` | NA | `enable` | 
+| `...server.certificate.location` = `../server-cert.crt` | `...server` | `certificate` | NA | `location` | 
+| `writer.flush.timeout.milliseconds` = `60000` | `writer.flush` | `timeout` | `milliseconds` | NA | 
 | `controller.transaction.lease.count.max` = `30000` | `controller.transaction` | `lease` | `count` | `max` |
-
 
 ## Guidelines
 1. Structure configuration names hierarchically from left to right. Example: 
