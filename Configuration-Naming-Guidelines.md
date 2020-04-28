@@ -2,7 +2,8 @@
 
 **Related Issues:** [Issue 4712](https://github.com/pravega/pravega/issues/4712)
 
-**Table of Contents:**
+Table of Contents:
+
 * [Configuration Naming Scheme](#naming-scheme)
 * [Configuration Naming Guidelines](#naming-guidelines)
 
