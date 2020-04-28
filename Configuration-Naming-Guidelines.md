@@ -7,6 +7,11 @@
 The new naming scheme looks has the following structure: `{namespace}.{entity}.{unit*}.{qualifier*}`.
 
 Here are a few examples: 
+
+|Sample Configuration Name & value| Namespace| Entity configured| Unit | Qualifier |
+|:----------------------------|:-------------|:-----|:---------------:|:---------------:|
+| `controller.container.count`=`4`| `controller` | `container` | `count` | |
+
 * `controller.cluster.name`: 
 
 ## Guidelines
