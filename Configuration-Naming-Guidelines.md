@@ -13,10 +13,10 @@ The new naming scheme has a hierarchical structure of the following form:
 ```
 It contains these parts: 
 
-* A "**_namespace_**" value that answers the question "in what context?"
-* A "**_configuration item_**" value that answers "what is being configured?" 
-* An optional "**_unit_**" that may represent a unit (like `seconds`, `milliseconds`, `bytes`, etc.), a counter (like `count`), a gauge (like time), etc. 
-* An optional "_**qualifier**_" that qualifies the configuration, like `max`, `min`, `name`, `location`, etc. 
+* A **_namespace_** value that answers the question "in what context?"
+* A **_configuration item_** value that answers "what is being configured?" 
+* An optional **_unit_** that may represent a unit (like `seconds`, `milliseconds`, `bytes`, etc.), a counter (like `count`), a gauge (like time), etc. 
+* An optional _**qualifier**_ term that qualifies the configuration, like `max`, `min`, `avg`, `ip`, `nameorIp`, `name`, `size`, `location`, etc. 
 
 Here are a few examples: 
 
@@ -37,7 +37,7 @@ Here are a few examples:
 
    The subsequent terms in the namespace represent areas and sub-areas. Consider `controller.transaction.lease.count.max` for an example. In this configuration, `controller.transaction.lease` namespace contains `transaction`, which represents that the specific configuration part `lease` applies to the area `transactions`. 
 
-2. 
+2. When using **units**, usee their plural form. Use 
 
 
 
