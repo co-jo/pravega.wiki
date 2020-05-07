@@ -88,6 +88,8 @@ This script assumes the presence of a GPG key to sign the artifacts. Make sure t
 
 https://help.github.com/en/articles/generating-a-new-gpg-key
 
+Once you generate your GPG key, upload it to [sks-keyservers.net](https://pool.sks-keyservers.net/). This will enable Sonatype to validate your archives and we'll also have all our Pravega keys in one place. 
+
 *Note*: In the future, we might want to automate the generation of checksums via gradle.
 
 ## Step 3: Upload the files to the pre-release draft
