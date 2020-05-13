@@ -62,6 +62,8 @@ The solution is to introduce consistent order for flushing segments within one s
 
 Enforcing consistent order allows us to make strong assumption about the contents of other segments based on relationships between them.  
 
+Although not required for consistency per say, we also flush system and metadata segments in every flush cycle in an attempt to minimize losing system state.
+
 ### Flush order and consistency
 * If we guarantee that dependent segments are flushed only after the segments they depend on are flushed first, then during recovery any recorded offset we actually recover from the contents of dependent segment is guaranteed to be pointing to the data flushed earlier.
 
