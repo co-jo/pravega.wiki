@@ -149,7 +149,7 @@ There are two ways to store metadata using key value store.
  
 #### Metadata updates are fenced by tier-1: 
 * Table segments internally use Tier-1. Therefore, a segment store instance is fenced in a failover scenario and it can no longer make change to segment metadata. This provides strong guarantees against data corruption by zombie segment stores.
-
+(For any operations that modify the key-value pairs, the table implementation writes change log to underlying tier-1. If the SS instance is fenced, then this operation will fail, thus preventing now "zombie" instance from making any metadata changes.)
 #### Metadata updates are efficient:
 *	By splitting the data in multiple records, we avoid writing same data again and again but update only the records regarding modified (or last) chunk.
 *	Problem of writing tiny metadata updates to tier-2 is also solved as table store will aggregate updates to metadata for number of segments into large writes to tier-2.(recall that table store saves data in system segments).
