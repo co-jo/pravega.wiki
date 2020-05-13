@@ -10,7 +10,7 @@ At the time of disaster, segments are flushed to long term storage at varying of
 This PDP outlines an approach to ensure **consistent order guarantees** for flushing segments to tier 2 to aid disaster recovery.
 
 The focus of this PDP is consistent order for the segments _within one single container during a single flush cycle._ This PDP does not cover any global (i.e cross container) order.
-Note that, this PDP _enables_ creating consistent _global _snapshots by providing consistent _local_ order guarantees, but doesn't actually describe/create mechanism for such global snapshots.
+Note that, this PDP _enables_ creating consistent _global_ snapshots by providing consistent _local_ order guarantees, but doesn't actually describe/create mechanism for such global snapshots.
 
 ## Shortcomings of the current implementation
 Currently all the segments are flushed to long term storage based on either the size based or the time-based thresholds. In addition, all segments are flushed independently and there are no dependencies between them and hence no order guarantees.   
