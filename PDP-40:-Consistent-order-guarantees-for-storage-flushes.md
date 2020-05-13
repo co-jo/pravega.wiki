@@ -63,7 +63,7 @@ The solution is to introduce consistent order for flushing segments within one s
 Enforcing consistent order allows us to make strong assumption about the contents of other segments based on relationships between them.  
 
 ### Flush order and consistency
-* If we guarantee that dependent segments are flushed after the segments they depend on, then during recovery any recorded offset we actually recover from the contents of dependent segment is guaranteed to be pointing to the data flushed earlier.
+* If we guarantee that dependent segments are flushed only after the segments they depend on are flushed first, then during recovery any recorded offset we actually recover from the contents of dependent segment is guaranteed to be pointing to the data flushed earlier.
 
 ### Below are proposed rules. 
 
@@ -109,10 +109,11 @@ Enforcing consistent order allows us to make strong assumption about the content
 ## Analysis of Order Guarantees
 ### Consistency Guarantees
 * If we guarantee that dependent segments are flushed after the segments they depend on, then during recovery any recorded offset we actually recover from the contents of dependent segment is guaranteed to be pointing to the data flushed earlier.
-* Because metadata segments are always flushed last, their contents always reflect all changes that result from all earlier flush operations upto the point when metadata segments were flushed.
-* All lengths recorded in critical segments are always guaranteed to be Guaranteed Flushed Length
-* All lengths recorded in system segments are always guaranteed to be Guaranteed Flushed Length
-* All lengths recorded in index segments are always guaranteed to be Guaranteed Flushed Length
+* Therefore if metadata segments are always flushed last, their contents always reflect all changes that result from all earlier flush operations upto the point when metadata segments were flushed.
+* Therefore, all lengths recorded in metadata segments are always guaranteed to be below Guaranteed Flushed Length
+* Therefore, all lengths recorded in system segments are always guaranteed to be below Guaranteed Flushed Length
+* Therefore, all lengths recorded in index segments are always guaranteed to be below Guaranteed Flushed Length
+
 ### Liveness Guarantees
 * All data is flushed eventually.
 ## API Changes
