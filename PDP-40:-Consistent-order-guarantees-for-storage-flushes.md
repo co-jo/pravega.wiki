@@ -10,6 +10,7 @@ At the time of disaster, segments are flushed to long term storage at varying of
 This PDP outlines an approach to ensure **consistent order guarantees** for flushing segments to tier 2 to aid disaster recovery.
 
 The focus of this PDP is consistent order for the segments _within one single container during a single flush cycle._ This PDP does not cover any global (i.e cross container) order.
+Note that, this PDP _enables_ creating consistent snapshots by providing consistent order guarantees, but doesn't actually describe/create mechanism for snapshots.
 
 ## Shortcomings of the current implementation
 Currently all the segments are flushed to long term storage based on either the size based or the time-based thresholds. In addition, all segments are flushed independently and there are no dependencies between them and hence no order guarantees.   
@@ -22,25 +23,57 @@ This causes problem especially for Disaster Recovery, because there are number o
   * Any missing data from them means the recovery tool has no data to guide the reconciliation.  
   * If segments are deleted or truncated before metadata is updated and flushed to the tier-2 then tool will find data in metadata about the segments but segments themselves might be missing. 
 
-## What is needed ?
-* What is needed is a mechanism to create a consistent snapshot of status of all segments (for some definition of consistency). Any such snapshot can serve as a point at which system can be restored and still have a consistent view.
-* A natural unit of work in case storage writer is a single flush iteration. By providing consistent order guarantees within a single flush cycle allows us to restore the system to to a consistent state. 
-
 # Key Design Changes
+
+## Key Concepts
+
+### Terminology
+* **Flush iteration** : A single iteration of storage writer to flush contents of segments from Write Ahead Log (tier-1) to Long Term Storage (tier-2).
+
+* **Flush Eligible segment**
+A segment is called _eligible segment_ when it meets the criteria for flushing its writes to long term storage. Eg when size or time threshold is met.
+* **Flush Priority** : A priority number assigned for an eligible segment during a single flush iteration. 
+* **Flush Priority Bucket** : A logical grouping of all _eligible segments_ by their _flush priority_ . All segments in a higher priority bucket are flushed _before_ any segments from lower priority buckets are flushed.
+* **Flush Order** : Order in which segment must be flushed within a priority bucket.
+* **System segments** : All segments that are created under _system scope. This includes all  segments used internally by all Pravega components (Eg. controller, client)
+* **Container metadata segments** : Any internal segments that store container metadata and other information that is critical to correct working of a container.
+* **User segments** : All segments that are neither system segments not critical segments.
+* **Recorded Offset**
+  * **Recorded Offset** : Any offset of a segment _as recorded in any container metadata or index_. 
+  * **Dependent segments** : A metadata segment S1 is said to depend upon segment S2, if S1 contains a recorded offset that points to/refers to an offset in S2.
+
+* **Recovered Offset**
+  * **Recovered Offset** : Any Recorded Offset _as actually found inside any container metadata or index_ that is present 
+on LTS and recovered from LTS during recovery process.  
+  * **Maximum Recovered Length** : Actual maximum offset up to which data in segment is flushed to LTS.
+  * **Minimum Recovered Length** : Actual minimum offset up below which data is not present on LTS.
+* **Guaranteed Offset** : Offset in segment at which data can be actually found to be present on LTS. 
+* **Guaranteed Flushed Length** : Offset below which all data is guaranteed to be _flushed_ to LTS. 
+### Definition of consistency
+
+* The flush is said to be consistent when following conditions are met.
+  * Any _Recovered Offsets_ from any _metadata segments_ must be a _Guaranteed Offset_.
+  * All offsets between _Minimum Recovered Length_ and _Maximum Recovered Length_  must be a _Guaranteed Offset_. (There should be no gaps, offsets that can not be found)
+
+(In other words, if a metadata points to some offset, then that data is guaranteed to be present at that offset.)
+
 ## Proposal
-The solution is to introduce consistent order for the segments within one single container during each flush cycle.  
+The solution is to introduce consistent order for flushing segments within one single container during each flush cycle.  
 
 Enforcing consistent order allows us to make strong assumption about the contents of other segments based on relationships between them.  
 
-Below are proposed rules. 
+### Flush order and consistency
+* If we guarantee that dependent segments are flushed after the segments they depend on, then during recovery any recorded offset we actually recover from the contents of dependent segment is guaranteed to be pointing to the data flushed earlier.
+
+### Below are proposed rules. 
 
 #### 1. Always flush container metadata segment on every iteration and always flush it last. 
 * Irrespective of thresholds container metadata segments are always flushed every flush cycle.  
 * Contents of metadata table segments are critical to functioning of container as they are used to access rest of the segments, any missing metadata or inconsistencies with actual data on long term storage will cause critical failures of the system.  
-* The container metadata segments are flushed last so that all changes made to tier-2 during flush cycle are always reflected in segment metadata. When a record is found in metadata then we are guaranteed that reality on long term storage is consistent with snapshot of data found in metadata segments. 
+* The container metadata segments are flushed last so that all changes made to LTS during flush cycle are always reflected in segment metadata. When a record is found in metadata then we are guaranteed that reality on long term storage is consistent with metadata found in metadata segments. 
 * In terms of performance, the assumption is that the cost of frequent flushes is amortized by large number of segments and/or big writes with the actual user data. 
 
-#### 2. Always flush all system segments (all segments under _system scope). 
+#### 2. Always flush all system segments (all segments under _system scope) on every iteration. 
 * Irrespective of thresholds container metadata segments are always flushed every flush cycle.  
 * Contents of metadata table segments are critical to functioning of container as they are used to access rest of the segments, any missing metadata or inconsistencies with actual data on long term storage will cause critical failures of the system. 
 * There may be additional sequence enforced on system segments. 
@@ -59,40 +92,27 @@ Below are proposed rules.
 * Mark segment deleted or truncated in metadata in first iteration 
 * Actually delete/truncate in second iteration 
 
-## Key Concepts
 
-### Terminology
-* **Flush iteration** : A single iteration of storage writer to flush contents of segments from Write Ahead Log (tier-1) to Long Term Storage (tier-2).
 
-* **Flush Eligible segment**
-A segment is called _eligible segment_ when it meets the criteria for flushing its writes to long term storage. Eg when size or time threshold is met.
-* **Flush Priority** : A priority number assigned for an eligible segment during a single flush iteration. 
-* **Flush Priority Bucket** : A logical grouping of all _eligible segments_ by their _flush priority_ . All segments in a higher priority bucket are flushed _before_ any segments from lower priority buckets are flushed.
-* **Flush Order** : Order in which segment must be flushed within a priority bucket.
-* **System segments** : All segments that are created under _system scope.
-* **Critical segments** : Any internal segments that store container metadata and other information that is critical to correct working of a container.
-* **User segments** : All segments that are neither system segments not critical segments.
-* **Segment Recorded tier-2 length** : Offset of a segment as recorded in container metadata below which all data is assumed to be already flushed to tier-2.  
-* **Segment Actual tier-2 length** : Maximum offset of a segment as found in tier-2 above which no data is found to be flushed to tier-2.  
-* **Consistent tier-2 Segment length** : A Recorded segment tier-2 length is said to be consistent when all data below this offset is guaranteed to be flushed to tier-2.
 
 ## Requirements
-1. All modified system segments are eligible in every flush iteration  irrespective of size of accumulated data or time since it was last flushed. 
-2. All modified critical segments are eligible in every flush iteration irrespective of size of accumulated data or time since it was last flushed. 
-3. Segment and its attribute segment both become eligible when either of them is eligible.
-3. All eligible segments are grouped in priority buckets during each flush iteration.
-4. All eligible segments in a higher priority bucket are flushed _before_ any segments from lower priority buckets are flushed.
-5. Any User segments have higher priority than system segments.
-6. Any system segments have higher priority than Critical segments 
-7. Any critical segments mush have the lowest priority and must be flushed last in every iteration.
+1. All modified system segments are _eligible_ in every _flush iteration_  irrespective of size of accumulated data or time since it was last flushed. 
+2. All modified metadata segments are _eligible_ in every flush iteration irrespective of size of accumulated data or time since it was last flushed. 
+3. Segment and its attribute segment both become _eligible_ when either of them is _eligible_.
+3. All _eligible_ segments are grouped in _priority bucket_s during each _flush iteration_.
+4. All _eligible_ segments in a higher priority bucket are flushed _before_ any segments from lower priority buckets are flushed.
+5. Any _User segments_ have higher priority than _system segments_.
+6. Any _system segments_ have higher priority than _metadata segments_.
+7. Any _metadata segments_ mush have the lowest priority and must be flushed last in every iteration.
 8. Within any priority buckets, any data segment mush be flushed before its corresponding index or attribute segment. 
 
 ## Analysis of Order Guarantees
 ### Consistency Guarantees
-* Because critical segments (eg container metadata) are always flushed last, their contents always reflect all changes that result from all earlier flush operations upto the point when critical segments were flushed.
-* All lengths recorded in critical segments are always consistent
-* All lengths recorded in system segments are always consistent
-* All lengths recorded in index segments are always consistent
+* If we guarantee that dependent segments are flushed after the segments they depend on, then during recovery any recorded offset we actually recover from the contents of dependent segment is guaranteed to be pointing to the data flushed earlier.
+* Because metadata segments are always flushed last, their contents always reflect all changes that result from all earlier flush operations upto the point when metadata segments were flushed.
+* All lengths recorded in critical segments are always guaranteed to be Guaranteed Flushed Length
+* All lengths recorded in system segments are always guaranteed to be Guaranteed Flushed Length
+* All lengths recorded in index segments are always guaranteed to be Guaranteed Flushed Length
 ### Liveness Guarantees
 * All data is flushed eventually.
 ## API Changes
