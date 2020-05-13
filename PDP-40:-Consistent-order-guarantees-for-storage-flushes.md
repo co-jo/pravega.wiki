@@ -125,9 +125,8 @@ The flush algorithm must be changed to reflect this design.
 ### Flush algorithm
 
 >     for each iteration {
->       calculate the set of eligible segments.
->         put eligible segments in appropriate priority bucket
 >         for each priority bucket {
+>             calculate the set of eligible segments in the priority bucket.
 >             for each eligible segment flush in following order {
 >                 flush segment
 >                 flush index segments associated with it
@@ -135,8 +134,6 @@ The flush algorithm must be changed to reflect this design.
 >            }
 >        }
 >     }
-
-
 
 ## Key Concerns
 ### Compatibility and Migration
