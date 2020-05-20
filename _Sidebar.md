@@ -23,7 +23,7 @@
     * [PDP-35: Move controller metadata to KVS](https://github.com/pravega/pravega/wiki/PDP-35:-Move-controller-metadata-to-KVS)
     * [PDP-36: Connection pooling](https://github.com/pravega/pravega/wiki/PDP-36:-Connection-Pooling)
     * [PDP-37: Server-side compression](https://github.com/pravega/pravega/wiki/PDP-37:-Server-side-compression)
-    * [PDP-38: Schema Registry](https://github.com/pravega/pravega/wiki/PDP-38:-Schema-Registry-(Under-Review))
+    * [PDP-38: Schema Registry](https://github.com/pravega/schema-registry/wiki/PDP-1:-Schema-Registry)
     * [PDP-39: Key-Value Tables](https://github.com/pravega/pravega/wiki/PDP-39-Key-Value-Tables)
     * [PDP-40: Consistent order guarantees for storage flushes](https://github.com/pravega/pravega/wiki/PDP-40:-Consistent-order-guarantees-for-storage-flushes)
     * [PDP-41: Enabling Transport Layer Security (TLS) for External Clients](https://github.com/pravega/pravega/wiki/PDP-41:-Enabling-Transport-Layer-Security-(TLS)-for-External-Clients)
