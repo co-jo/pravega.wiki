@@ -74,19 +74,22 @@
 |pravegaservice.secureZK|pravegaservice.zk.connect.security.enable|
 |pravegaservice.zkTrustStore|pravegaservice.zk.connect.security.tls.trustStore.location|
 |pravegaservice.zkTrustStorePasswordPath|pravegaservice.zk.connect.security.tls.trustStore.pwd.location|
-|pravegaservice.pravega-cluster*|*pravegaservice.pravega-cluster|
+|pravegaservice.pravega-cluster*|pravegaservice.pravega-cluster*|
 |pravegaservice.dataLogImplementation|pravegaservice.dataLog.impl.name|
-|pravegaservice.|pravegaservice.|
-|pravegaservice.|pravegaservice.|
-|pravegaservice.|pravegaservice.|
-|pravegaservice.|pravegaservice.|
-|pravegaservice.|pravegaservice.|
-|pravegaservice.|pravegaservice.|
-|pravegaservice.|pravegaservice.|
-|pravegaservice.|pravegaservice.|
-|pravegaservice.|pravegaservice.|
-|pravegaservice.|pravegaservice.|
-|pravegaservice.|pravegaservice.|
+|pravegaservice.storageImplementation|pravegaservice.storage.impl.name|
+|pravegaservice.readOnlySegmentStore|pravegaservice.readOnly.enable|
+|pravegaservice.cacheMaxSize|pravegaservice.cache.size.max|
+|pravegaservice.cacheTargetUtilizationPercent|pravegaservice.cache.utilization.percent.target|
+|pravegaservice.cacheMaxUtilizationPercent|pravegaservice.cache.utilization.percent.max|
+|pravegaservice.cacheMaxTimeSeconds|pravegaservice.cache.time.seconds.max|
+|pravegaservice.cacheGenerationTimeSeconds|pravegaservice.cache.generation.duration.seconds|
+|pravegaservice.replyWithStackTraceOnError|pravegaservice.request.replyWithStackTraceOnError.enable|
+|pravegaservice.instance.id|pravegaservice.instance.id|
+|pravegaservice.enableTls|pravegaservice.security.tls.enable|
+|pravegaservice.certFile|pravegaservice.security.tls.server.certificate.location|
+|pravegaservice.keyFile|pravegaservice.security.tls.server.privateKey.location|
+|pravegaservice.enableTlsReload|pravegaservice.security.tls.certificate.autoReload.enable|
+
 
 ### Bookkeeper
 
