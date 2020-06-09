@@ -238,4 +238,19 @@
 
 |<ins>Old</ins> Property Name | <ins>New</ins> Property Name |
 |:----------------|:------------------|
-|metrics.enableStatistics|metrics.statistics.enable|
+|singlenode.zkPort|singlenode.zk.port|
+|singlenode.segmentstorePort|singlenode.segmentStore.port|
+|singlenode.segmentstoreEnableTlsReload|singlenode.segmentStore.tls.certificate.autoReload.enable|
+|singlenode.controllerPort|singlenode.controller.rpc.port|
+|singlenode.restServerPort|singlenode.controller.rest.port|
+|singlenode.enableRestServer|singlenode.controller.rest.enable|
+|singlenode.enableAuth|singlenode.security.auth.enable|
+|singlenode.userName|singlenode.security.auth.credentials.username|
+|singlenode.passwd|singlenode.security.auth.credentials.pwd|
+|singlenode.passwdFile|singlenode.security.auth.pwdAuthHandler.accountsDb.location|
+|singlenode.enableTls|singlenode.security.tls.enable|
+|singlenode.keyFile|singlenode.security.tls.privateKey.location|
+|singlenode.certFile|singlenode.security.tls.certificate.location|
+|singlenode.keyStoreJKS|singlenode.security.tls.keyStore.location|
+|singlenode.keyStoreJKSPasswordFile|singlenode.security.tls.keyStore.pwd.location**|
+|singlenode.trustStoreJKS|singlenode.security.tls.trustStore.location|
