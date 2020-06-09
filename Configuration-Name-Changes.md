@@ -135,7 +135,6 @@
 |writer.shutdownTimeoutMillis|writer.shutDown.timeout.milliseconds|
 |writer.maxRolloverSizeBytes|writer.rollover.size.bytes.max|
 
-
 ### Read Index
 
 |<ins>Old</ins> Property Name | <ins>New</ins> Property Name |
@@ -145,6 +144,15 @@
 |readindex.storageReadDefaultTimeoutMillis|readindex.storageRead.timeout.default.millis|
 
 ### Bookkeeper
+
+|<ins>Old</ins> Property Name | <ins>New</ins> Property Name |
+|:----------------|:------------------|
+|bookkeeper.|bookkeeper.|
+|bookkeeper.|bookkeeper.|
+|bookkeeper.|bookkeeper.|
+|bookkeeper.|bookkeeper.|
+|bookkeeper.|bookkeeper.|
+|bookkeeper.|bookkeeper.|
 
 ### Attribute Index
 
