@@ -57,7 +57,7 @@
 
 ### PravegaService
 
-|Old Property Name | New Property Name |
+|**Old **Property Name | **New **Property Name |
 |:----------------|:------------------|
 |pravegaservice.containerCount|pravegaservice.container.count|
 |pravegaservice.threadPoolSize|pravegaservice.threadPool.core.size|
@@ -90,6 +90,24 @@
 |pravegaservice.keyFile|pravegaservice.security.tls.server.privateKey.location|
 |pravegaservice.enableTlsReload|pravegaservice.security.tls.certificate.autoReload.enable|
 
+### Auto Scale
+
+|**Old **Property Name | **New **Property Name |
+|:----------------|:------------------|
+|autoscale.requestStream|autoscale.requestStream.name|
+|autoscale.cooldownInSeconds|autoscale.cooldown.time.seconds|
+|autoscale.muteInSeconds|autoscale.mute.time.seconds|
+|autoscale.cacheCleanUpInSeconds|autoscale.cache.cleanUp.interval.seconds|
+|autoscale.cacheExpiryInSeconds|autoscale.cache.expiry.seconds|
+|autoscale.controllerUri|autoscale.controller.connect.uri|
+|autoscale.tlsEnabled|autoscale.controller.connect.security.tls.enable|
+|autoscale.tlsCertFile|autoscale.controller.connect.security.tls.truststore.location|
+|autoscale.authEnabled|autoscale.controller.connect.security.auth.enable|
+|autoscale.tokenSigningKey|autoscale.security.auth.token.signingKey.basis|
+|autoscale.validateHostName|autoscale.controller.connect.security.tls.validateHostName.enable|
+|autoscale.threadPoolSize|autoscale.threadPool.size**|
+
+** Bug (To be fixed in v0.8)
 
 ### Bookkeeper
 
