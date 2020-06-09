@@ -118,6 +118,24 @@
 |durablelog.checkpointTotalCommitLengthThreshold|durablelog.checkpoint.commit.length.total|
 |durablelog.startRetryDelayMillis|durablelog.start.retry.delay.millis|
 
+### Writer
+
+|<ins>Old</ins> Property Name | <ins>New</ins> Property Name |
+|:----------------|:------------------|
+|writer.flushThresholdBytes|writer.flush.threshold.bytes|
+|writer.flushThresholdMillis|writer.flush.threshold.milliseconds|
+|writer.flushAttributesThreshold|writer.flush.attributes.threshold|
+|writer.maxFlushSizeBytes|writer.flush.size.bytes.max|
+|writer.maxItemsToReadAtOnce|writer.itemsToReadAtOnce.max|
+|writer.minReadTimeoutMillis|writer.read.timeout.milliseconds.min|
+|writer.maxReadTimeoutMillis|writer.read.timeout.milliseconds.max|
+|writer.errorSleepMillis|writer.error.sleep.milliseconds|
+|writer.flushTimeoutMillis|writer.flush.timeout.milliseconds|
+|writer.ackTimeoutMillis|writer.ack.timeout.milliseconds|
+|writer.shutdownTimeoutMillis|writer.shutDown.timeout.milliseconds|
+|writer.maxRolloverSizeBytes|writer.rollover.size.bytes.max|
+
+
 ### Read Index
 
 |<ins>Old</ins> Property Name | <ins>New</ins> Property Name |
