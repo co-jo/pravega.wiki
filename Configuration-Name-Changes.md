@@ -111,9 +111,17 @@
 
 ### Bookkeeper
 
+### Attribute Index
+
+|**Old** Property Name | **New **Property Name |
+|:----------------|:------------------|
+|attributeindex.attributeSegmentRollingSizeBytes|attributeindex.attributeSegment.rolling.size.bytes|
+|attributeindex.maxIndexPageSizeBytes|attributeindex.attributeSegment.indexPage.size.bytes.max|
+
+
 ### Extended S3 
 
-|Old Property Name | New Property Name |
+|**Old **Property Name | **New **Property Name |
 |:----------------|:------------------|
 |extendeds3.configUri|extendeds3.connect.config.uri|
 |extendeds3.bucket|extendeds3.bucket|
