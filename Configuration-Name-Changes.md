@@ -71,6 +71,12 @@
 |pravegaservice.zkRetrySleepMs|pravegaservice.zk.connect.retries.interval.milliseconds|
 |pravegaservice.zkRetryCount|pravegaservice.zk.connect.retries.count.max|
 |pravegaservice.zkSessionTimeoutMs|pravegaservice.zk.connect.sessionTimeout.milliseconds|
+|pravegaservice.secureZK|pravegaservice.zk.connect.security.enable|
+|pravegaservice.zkTrustStore|pravegaservice.zk.connect.security.tls.trustStore.location|
+|pravegaservice.zkTrustStorePasswordPath|pravegaservice.zk.connect.security.tls.trustStore.pwd.location|
+|pravegaservice.pravega-cluster*|*pravegaservice.pravega-cluster|
+|pravegaservice.dataLogImplementation|pravegaservice.dataLog.impl.name|
+|pravegaservice.|pravegaservice.|
 |pravegaservice.|pravegaservice.|
 |pravegaservice.|pravegaservice.|
 |pravegaservice.|pravegaservice.|
