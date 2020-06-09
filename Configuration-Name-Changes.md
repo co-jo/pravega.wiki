@@ -93,6 +93,17 @@
 
 ### Bookkeeper
 
-### Storage Bindings
+
+### Extended S3 
+
+|Old Property Name | New Property Name |
+|:----------------|:------------------|
+|extendeds3.configUri|extendeds3.connect.config.uri|
+|extendeds3.bucket|extendeds3.bucket|
+|extendeds3.prefix|extendeds3.prefix|
+|extendeds3.useNoneMatch|extendeds3.noneMatch.enable|
+|extendeds3.smallObjectSizeLimitForConcat|extendeds3.concat.smallObject.threshold.size|
+
+
 
 
