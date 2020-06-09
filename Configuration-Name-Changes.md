@@ -147,6 +147,24 @@
 
 |<ins>Old</ins> Property Name | <ins>New</ins> Property Name |
 |:----------------|:------------------|
+|bookkeeper.zkAddress|bookkeeper.zk.connect.uri|
+|bookkeeper.zkSessionTimeoutMillis|bookkeeper.zk.connect.sessionTimeout.milliseconds|
+|bookkeeper.zkConnectionTimeoutMillis|bookkeeper.zk.connect.sessionTimeout.milliseconds|
+|bookkeeper.zkMetadataPath|bookkeeper.zk.metadata.path|
+|bookkeeper.zkHierarchyDepth|bookkeeper.zk.metadata.hierarchy.depth|
+|bookkeeper.maxWriteAttempts|bookkeeper.write.attempts.count.max|
+|bookkeeper.bkEnsembleSize|bookkeeper.ensemble.size|
+|bookkeeper.bkAckQuorumSize|bookkeeper.ack.quorum.size|
+|bookkeeper.bkWriteQuorumSize|bookkeeper.write.quorum.size|
+|bookkeeper.bkWriteTimeoutMillis|bookkeeper.write.timeout.milliseconds|
+|bookkeeper.bkReadTimeoutMillis|bookkeeper.read.timeout.milliseconds|
+|bookkeeper.|bookkeeper.|
+|bookkeeper.|bookkeeper.|
+|bookkeeper.|bookkeeper.|
+|bookkeeper.|bookkeeper.|
+|bookkeeper.|bookkeeper.|
+|bookkeeper.|bookkeeper.|
+|bookkeeper.|bookkeeper.|
 |bookkeeper.|bookkeeper.|
 |bookkeeper.|bookkeeper.|
 |bookkeeper.|bookkeeper.|
