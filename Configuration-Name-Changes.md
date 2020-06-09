@@ -38,21 +38,20 @@
 |controller.zk.retryIntervalMillis|controller.zk.connect.retries.interval.milliseconds|
 |controller.maxRetries|controller.zk.connect.retries.count.max|
 |controller.sessionTimeoutMillis|controller.zk.connect.session.timeout.milliseconds|
-|controller.|controller.|
-|controller.|controller.|
-|controller.|controller.|
-|controller.|controller.|
-|controller.|controller.|
-|controller.|controller.|
-|controller.|controller.|
-|controller.|controller.|
-|controller.|controller.|
-|controller.|controller.|
-|controller.|controller.|
-|controller.|controller.|
-|controller.|controller.|
-|controller.|controller.|
-|controller.|controller.|
+|controller.secureConnection|controller.zk.connect.security.enable|
+|controller.zk.tlsTrustStoreFile|controller.zk.connect.security.tls.trustStore.location|
+|controller.zk.tlsTrustStorePasswordFile|controller.zk.connect.security.tls.trustStore.pwd.location|
+|controller.retention.frequencyMinutes|controller.retention.frequency.minutes|
+|controller.retention.bucketCount|controller.retention.bucket.count|
+|controller.retention.threadCount|controller.retention.thread.count|
+|controller.transaction.minLeaseValue|controller.transaction.lease.count.min|
+|controller.transaction.maxLeaseValue|controller.transaction.lease.count.max|
+|controller.transaction.ttlHours|controller.transaction.ttl.hours|
+|controller.watermarking.frequencySeconds|controller.watermarking.frequency.seconds|
+|controller.watermarking.bucketCount|controller.watermarking.bucket.count|
+|controller.watermarking.threadCount|controller.watermarking.thread.count|
+|controller.scale.streamName|controller.scale.request.stream.name|
+|controller.scale.ReaderGroup|controller.scale.request.readerGroup.name|
 
 ## Segment Store
 
