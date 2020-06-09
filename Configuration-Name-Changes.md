@@ -90,7 +90,7 @@
 |pravegaservice.secureZK|pravegaservice.zk.connect.security.enable|
 |pravegaservice.zkTrustStore|pravegaservice.zk.connect.security.tls.trustStore.location|
 |pravegaservice.zkTrustStorePasswordPath|pravegaservice.zk.connect.security.tls.trustStore.pwd.location|
-|pravegaservice.pravega-cluster*|pravegaservice.pravega-cluster*|
+|pravegaservice.pravega-cluster*|pravegaservice.pravega-cluster (Note: Left as is, due to operator dependency|
 |pravegaservice.dataLogImplementation|pravegaservice.dataLog.impl.name|
 |pravegaservice.storageImplementation|pravegaservice.storage.impl.name|
 |pravegaservice.readOnlySegmentStore|pravegaservice.readOnly.enable|
