@@ -118,6 +118,15 @@
 |attributeindex.attributeSegmentRollingSizeBytes|attributeindex.attributeSegment.rolling.size.bytes|
 |attributeindex.maxIndexPageSizeBytes|attributeindex.attributeSegment.indexPage.size.bytes.max|
 
+### Container
+
+|<ins>Old</ins> Property Name | <ins>New</ins> Property Name |
+|:----------------|:------------------|
+|containers.segmentMetadataExpirationSeconds|containers.segment.metadata.expiry.seconds|
+|containers.metadataStoreInitTimeoutSeconds|containers.metadataStore.init.timeout.seconds|
+|containers.maxActiveSegmentCount|containers.segment.active.count.max|
+|containers.maxConcurrentSegmentEvictionCount|containers.segment.eviction.concurrent.count.max|
+|containers.maxCachedExtendedAttributeCount|containers.extended.attribute.cached.count.max|
 
 ### Extended S3 
 
