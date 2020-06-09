@@ -2,7 +2,23 @@
 
 **Related Issues:** [PR 4713](https://github.com/pravega/pravega/pull/4713)
 
-# Old vs. New Configuration Property Names
+# Change of Configuration Property Names
+
+  * [Controller](#controller)
+  * [Segment Store](#segment-store)
+    + [PravegaService](#pravegaservice)
+    + [Auto Scale](#auto-scale)
+    + [Durable Log](#durable-log)
+    + [Writer](#writer)
+    + [Read Index](#read-index)
+    + [Bookkeeper](#bookkeeper)
+    + [Attribute Index](#attribute-index)
+    + [Segment Containers](#segment-containers)
+    + [Extended S3](#extended-s3)
+    + [HDFS](#hdfs)
+    + [Storage Extra](#storage-extra)
+  * [Metrics](#metrics)
+  * [Standalone Mode Cluster](#standalone-mode-cluster)
 
 ## Controller
 
