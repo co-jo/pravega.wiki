@@ -6,7 +6,7 @@
 
 ## Controller
 
-|**Old** Property Name | **New** Property Name |
+|<ins>Old</ins> Property Name | New Property Name |
 |:----------------|:------------------|
 |controller.containerCount|controller.container.count|
 |controller.hostMonitorEnabled|controller.hostMonitor.enable|
