@@ -77,7 +77,7 @@
 |:----------------|:------------------|
 |pravegaservice.containerCount|pravegaservice.container.count|
 |pravegaservice.threadPoolSize|pravegaservice.threadPool.core.size|
-|pravegaservice.threadPool.storage.size|pravegaservice.storageThreadPoolSize|
+|pravegaservice.storageThreadPoolSize|pravegaservice.threadPool.storage.size|
 |pravegaservice.lowPriorityThreadPoolSize|pravegaservice.threadPool.lowPriorityTasks.size|
 |pravegaservice.listeningPort|pravegaservice.service.listener.port|
 |pravegaservice.publishedPort|pravegaservice.service.published.port|
