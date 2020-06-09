@@ -16,23 +16,29 @@
 |controller.dumpStackOnShutdown|controller.dumpStackOnShutdown.enable|
 |controller.usePravegaTables|controller.pravegaTables.enable|
 |controller.service.port|controller.service.rpc.listener.port|
+|controller.service.restIp|controller.service.rest.listener.host.ip|
+|controller.service.restPort|controller.service.rest.listener.port|
 |controller.service.asyncTaskPoolSize|controller.service.asyncTaskPool.size|
 |controller.service.hostIp|controller.segmentstore.connect.host.nameOrIp|
 |controller.service.hostPort|controller.segmentstore.connect.port|
 |controller.service.publishedRPCHost|controller.service.rpc.published.host.nameOrIp|
 |controller.service.publishedRPCPort|controller.service.rpc.published.port|
 |controller.service.cluster|controller.cluster.name|
-|controller.service.restIp|controller.service.rest.listener.host.ip|
-|controller.service.restPort|controller.service.rest.listener.port|
 |controller.rest.tlsKeyStoreFile|controller.security.tls.server.keyStore.location|
 |controller.rest.tlsKeyStorePasswordFile|controller.security.tls.server.keyStore.pwd.location|
+|controller.auth.enabled|controller.security.auth.enable|
+|controller.auth.tokenSigningKey|controller.security.auth.delegationToken.signingKey.basis|
+|controller.auth.accessTokenTtlSeconds|controller.security.auth.delegationToken.ttl.seconds|
+|controller.auth.tlsEnabled|controller.security.tls.enable|
+|controller.auth.tlsCertFile|controller.security.tls.server.certificate.location|
+|controller.auth.tlsTrustStore|controller.security.tls.trustStore.location|
+|controller.auth.tlsKeyFile|controller.security.tls.server.privateKey.location|
 |controller.|controller.|
 |controller.|controller.|
 |controller.|controller.|
 |controller.|controller.|
-|controller.|controller.|
-|controller.|controller.|
-|controller.|controller.|
+
+
 ## Segment Store
 
 ## Bookkeeper
