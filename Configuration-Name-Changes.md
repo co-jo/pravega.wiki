@@ -33,11 +33,26 @@
 |controller.auth.tlsCertFile|controller.security.tls.server.certificate.location|
 |controller.auth.tlsTrustStore|controller.security.tls.trustStore.location|
 |controller.auth.tlsKeyFile|controller.security.tls.server.privateKey.location|
+|controller.auth.segmentStoreTlsEnabled|controller.segmentstore.connect.channel.tls|
+|controller.zkURL|controller.zk.connect.uri|
+|controller.zk.retryIntervalMillis|controller.zk.connect.retries.interval.milliseconds|
+|controller.maxRetries|controller.zk.connect.retries.count.max|
+|controller.sessionTimeoutMillis|controller.zk.connect.session.timeout.milliseconds|
 |controller.|controller.|
 |controller.|controller.|
 |controller.|controller.|
 |controller.|controller.|
-
+|controller.|controller.|
+|controller.|controller.|
+|controller.|controller.|
+|controller.|controller.|
+|controller.|controller.|
+|controller.|controller.|
+|controller.|controller.|
+|controller.|controller.|
+|controller.|controller.|
+|controller.|controller.|
+|controller.|controller.|
 
 ## Segment Store
 
