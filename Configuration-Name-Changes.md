@@ -208,6 +208,34 @@
 |hdfs.blockSize|hdfs.block.size|
 |hdfs.replaceDataNodesOnFailure|hdfs.replaceDataNodesOnFailure.enable|
 
+### Storage Extra
 
+|<ins>Old</ins> Property Name | <ins>New</ins> Property Name |
+|:----------------|:------------------|
+|storageextra.storageNoOpMode|storageextra.noOp.mode.enable|
+|storageextra.storageWriteNoOpLatencyMillis|storageextra.noOp.write.latency.milliseconds|
 
+## Metrics
 
+|<ins>Old</ins> Property Name | <ins>New</ins> Property Name |
+|:----------------|:------------------|
+|metrics.enableStatistics|metrics.statistics.enable|
+|metrics.dynamicCacheSize|metrics.dynamicCache.size|
+|metrics.dynamicCacheEvictionDurationMinutes|metrics.dynamicCache.eviction.duration.minutes|
+|metrics.outputFrequencySeconds|metrics.output.frequency.seconds|
+|metrics.metricsPrefix|metrics.prefix|
+|metrics.statsDHost|metrics.statsD.connect.host|
+|metrics.statsDPort|metrics.statsD.connect.port|
+|metrics.influxDBURI|metrics.influxDB.connect.uri|
+|metrics.influxDBName|metrics.influxDB.connect.db.name|
+|metrics.influxDBUserName|metrics.influxDB.connect.credentials.username|
+|metrics.influxDBPassword|metrics.influxDB.connect.credentials.pwd|
+|metrics.influxDBRetention|metrics.influxDB.retention|
+|metrics.enableStatsDReporter|metrics.statsD.reporter.enable|
+|metrics.enableInfluxDBReporter|metrics.influxDB.reporter.enable|
+
+## Standalone Mode Cluster
+
+|<ins>Old</ins> Property Name | <ins>New</ins> Property Name |
+|:----------------|:------------------|
+|metrics.enableStatistics|metrics.statistics.enable|
