@@ -107,7 +107,24 @@
 |autoscale.validateHostName|autoscale.controller.connect.security.tls.validateHostName.enable|
 |autoscale.threadPoolSize|autoscale.threadPool.size**|
 
-** Bug (To be fixed in v0.8)
+** Bug (To be fixed)
+
+### Durable Log 
+
+|<ins>Old</ins> Property Name | <ins>New</ins> Property Name |
+|:----------------|:------------------|
+|durablelog.checkpointMinCommitCount|durablelog.checkpoint.commit.count.min|
+|durablelog.checkpointCommitCountThreshold|durablelog.checkpoint.commit.threshold.count|
+|durablelog.checkpointTotalCommitLengthThreshold|durablelog.checkpoint.commit.length.total|
+|durablelog.startRetryDelayMillis|durablelog.start.retry.delay.millis|
+
+### Read Index
+
+|<ins>Old</ins> Property Name | <ins>New</ins> Property Name |
+|:----------------|:------------------|
+|readindex.storageReadAlignment|readindex.storageRead.alignment|
+|readindex.memoryReadMinLength|readindex.memoryRead.length.min|
+|readindex.storageReadDefaultTimeoutMillis|readindex.storageRead.timeout.default.millis|
 
 ### Bookkeeper
 
@@ -118,7 +135,7 @@
 |attributeindex.attributeSegmentRollingSizeBytes|attributeindex.attributeSegment.rolling.size.bytes|
 |attributeindex.maxIndexPageSizeBytes|attributeindex.attributeSegment.indexPage.size.bytes.max|
 
-### Container
+### Segment Containers
 
 |<ins>Old</ins> Property Name | <ins>New</ins> Property Name |
 |:----------------|:------------------|
