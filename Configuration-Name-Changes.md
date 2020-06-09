@@ -43,6 +43,7 @@
 |controller.rest.tlsKeyStoreFile|controller.security.tls.server.keyStore.location|
 |controller.rest.tlsKeyStorePasswordFile|controller.security.tls.server.keyStore.pwd.location|
 |controller.auth.enabled|controller.security.auth.enable|
+|controller.auth.userPasswordFile|controller.security.pwdAuthHandler.accountsDb.location|
 |controller.auth.tokenSigningKey|controller.security.auth.delegationToken.signingKey.basis|
 |controller.auth.accessTokenTtlSeconds|controller.security.auth.delegationToken.ttl.seconds|
 |controller.auth.tlsEnabled|controller.security.tls.enable|
