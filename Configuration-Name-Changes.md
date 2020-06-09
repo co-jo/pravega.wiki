@@ -93,7 +93,6 @@
 
 ### Bookkeeper
 
-
 ### Extended S3 
 
 |Old Property Name | New Property Name |
@@ -103,6 +102,16 @@
 |extendeds3.prefix|extendeds3.prefix|
 |extendeds3.useNoneMatch|extendeds3.noneMatch.enable|
 |extendeds3.smallObjectSizeLimitForConcat|extendeds3.concat.smallObject.threshold.size|
+
+### HDFS
+
+|Old Property Name | New Property Name |
+|:----------------|:------------------|
+|hdfs.hdfsUrl|hdfs.connect.uri|
+|hdfs.hdfsRoot|hdfs.root|
+|hdfs.replication|hdfs.replication.factor|
+|hdfs.blockSize|hdfs.block.size|
+|hdfs.replaceDataNodesOnFailure|hdfs.replaceDataNodesOnFailure.enable|
 
 
 
