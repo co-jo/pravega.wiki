@@ -6,7 +6,7 @@
 
 ## Controller
 
-|<ins>Old</ins> Property Name | New Property Name |
+|<ins>Old</ins> Property Name | <ins>New</ins> Property Name |
 |:----------------|:------------------|
 |controller.containerCount|controller.container.count|
 |controller.hostMonitorEnabled|controller.hostMonitor.enable|
@@ -57,7 +57,7 @@
 
 ### PravegaService
 
-|**Old **Property Name | **New **Property Name |
+|<ins>Old</ins> Property Name | <ins>New</ins> Property Name |
 |:----------------|:------------------|
 |pravegaservice.containerCount|pravegaservice.container.count|
 |pravegaservice.threadPoolSize|pravegaservice.threadPool.core.size|
@@ -92,7 +92,7 @@
 
 ### Auto Scale
 
-|**Old **Property Name | **New **Property Name |
+|<ins>Old</ins> Property Name | <ins>New</ins> Property Name |
 |:----------------|:------------------|
 |autoscale.requestStream|autoscale.requestStream.name|
 |autoscale.cooldownInSeconds|autoscale.cooldown.time.seconds|
@@ -113,7 +113,7 @@
 
 ### Attribute Index
 
-|**Old** Property Name | **New **Property Name |
+|<ins>Old</ins> Property Name | <ins>New</ins> Property Name |
 |:----------------|:------------------|
 |attributeindex.attributeSegmentRollingSizeBytes|attributeindex.attributeSegment.rolling.size.bytes|
 |attributeindex.maxIndexPageSizeBytes|attributeindex.attributeSegment.indexPage.size.bytes.max|
@@ -121,7 +121,7 @@
 
 ### Extended S3 
 
-|**Old **Property Name | **New **Property Name |
+|<ins>Old</ins> Property Name | <ins>New</ins> Property Name |
 |:----------------|:------------------|
 |extendeds3.configUri|extendeds3.connect.config.uri|
 |extendeds3.bucket|extendeds3.bucket|
@@ -131,7 +131,7 @@
 
 ### HDFS
 
-|Old Property Name | New Property Name |
+|<ins>Old</ins> Property Name | <ins>New</ins> Property Name |
 |:----------------|:------------------|
 |hdfs.hdfsUrl|hdfs.connect.uri|
 |hdfs.hdfsRoot|hdfs.root|
