@@ -158,19 +158,18 @@
 |bookkeeper.bkWriteQuorumSize|bookkeeper.write.quorum.size|
 |bookkeeper.bkWriteTimeoutMillis|bookkeeper.write.timeout.milliseconds|
 |bookkeeper.bkReadTimeoutMillis|bookkeeper.read.timeout.milliseconds|
-|bookkeeper.|bookkeeper.|
-|bookkeeper.|bookkeeper.|
-|bookkeeper.|bookkeeper.|
-|bookkeeper.|bookkeeper.|
-|bookkeeper.|bookkeeper.|
-|bookkeeper.|bookkeeper.|
-|bookkeeper.|bookkeeper.|
-|bookkeeper.|bookkeeper.|
-|bookkeeper.|bookkeeper.|
-|bookkeeper.|bookkeeper.|
-|bookkeeper.|bookkeeper.|
-|bookkeeper.|bookkeeper.|
-|bookkeeper.|bookkeeper.|
+|bookkeeper.readBatchSize|bookkeeper.read.batch.size|
+|bookkeeper.maxOutstandingBytes|bookkeeper.write.outstanding.bytes.max|
+|bookkeeper.bkLedgerMaxSize|bookkeeper.ledger.size.max|
+|bookkeeper.bkPass|bookkeeper.connect.security.auth.pwd|
+|bookkeeper.bkLedgerPath|bookkeeper.ledger.path|
+|bookkeeper.tlsEnabled|bookkeeper.connect.security.tls.enable|
+|bookkeeper.tlsTrustStorePath|bookkeeper.connect.security.tls.trustStore.location|
+|bookkeeper.tlsTrustStorePasswordPath|bookkeeper.connect.security.trustStore.pwd.location|
+|bookkeeper.enforceMinNumRacksPerWriteQuorum|bookkeeper.write.quorum.racks.minimumCount.enable|
+|bookkeeper.minNumRacksPerWriteQuorum|bookkeeper.write.quorum.racks.count.min|
+|bookkeeper.networkTopologyScriptFileName|bookkeeper.networkTopology.script.location|
+|bookkeeper.digestType|bookkeeper.digest.type.name|
 
 ### Attribute Index
 
