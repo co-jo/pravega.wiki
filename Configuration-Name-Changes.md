@@ -123,8 +123,6 @@
 |autoscale.validateHostName|autoscale.controller.connect.security.tls.validateHostName.enable|
 |autoscale.threadPoolSize|autoscale.threadPool.size**|
 
-** Bug (To be fixed)
-
 ### Durable Log 
 
 |<ins>Old</ins> Property Name | <ins>New</ins> Property Name |
@@ -270,3 +268,5 @@
 |singlenode.keyStoreJKS|singlenode.security.tls.keyStore.location|
 |singlenode.keyStoreJKSPasswordFile|singlenode.security.tls.keyStore.pwd.location**|
 |singlenode.trustStoreJKS|singlenode.security.tls.trustStore.location|
+
+** Configuration names annotated with `**` have bugs (that need to be fixed). 
