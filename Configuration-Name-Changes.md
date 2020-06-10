@@ -111,18 +111,18 @@
 
 |<ins>Old</ins> Property Name | <ins>New</ins> Property Name |
 |:----------------|:------------------|
-|autoscale.requestStream|autoscale.requestStream.name|
-|autoscale.cooldownInSeconds|autoscale.cooldown.time.seconds|
-|autoscale.muteInSeconds|autoscale.mute.time.seconds|
-|autoscale.cacheCleanUpInSeconds|autoscale.cache.cleanUp.interval.seconds|
-|autoscale.cacheExpiryInSeconds|autoscale.cache.expiry.seconds|
-|autoscale.controllerUri|autoscale.controller.connect.uri|
-|autoscale.tlsEnabled|autoscale.controller.connect.security.tls.enable|
-|autoscale.tlsCertFile|autoscale.controller.connect.security.tls.truststore.location|
-|autoscale.authEnabled|autoscale.controller.connect.security.auth.enable|
-|autoscale.tokenSigningKey|autoscale.security.auth.token.signingKey.basis|
-|autoscale.validateHostName|autoscale.controller.connect.security.tls.validateHostName.enable|
-|autoscale.threadPoolSize|autoscale.threadPool.size**|
+|autoScale.requestStream|autoScale.requestStream.name|
+|autoScale.cooldownInSeconds|autoScale.cooldown.time.seconds|
+|autoScale.muteInSeconds|autoScale.mute.time.seconds|
+|autoScale.cacheCleanUpInSeconds|autoScale.cache.cleanUp.interval.seconds|
+|autoScale.cacheExpiryInSeconds|autoScale.cache.expiry.seconds|
+|autoScale.controllerUri|autoScale.controller.connect.uri|
+|autoScale.tlsEnabled|autoScale.controller.connect.security.tls.enable|
+|autoScale.tlsCertFile|autoScale.controller.connect.security.tls.truststore.location|
+|autoScale.authEnabled|autoScale.controller.connect.security.auth.enable|
+|autoScale.tokenSigningKey|autoScale.security.auth.token.signingKey.basis|
+|autoScale.validateHostName|autoScale.controller.connect.security.tls.validateHostName.enable|
+|autoScale.threadPoolSize|autoScale.threadPool.size**|
 
 ### Durable Log 
 
