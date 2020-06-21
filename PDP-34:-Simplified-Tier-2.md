@@ -432,18 +432,13 @@ public class ChunkInfo {
    
 }
 
-/**
- * Defines an abstraction for Permanent Storage.
- * Note: not all operations defined here are needed.
- */
 public interface ChunkStorageProvider extends AutoCloseable {
     /**
-     * Gets a value indicating whether this Storage implementation supports truncate operation on underlying storage object.
+     * Gets a value indicating whether this Storage implementation supports {@link ChunkStorageProvider#truncate(ChunkHandle, long)} operation on underlying storage object.
      *
      * @return True or false.
      */
     boolean supportsTruncation();
-
 
     /**
      * Gets a value indicating whether this Storage implementation supports append operation on underlying storage object.
@@ -452,94 +447,84 @@ public interface ChunkStorageProvider extends AutoCloseable {
      */
     boolean supportsAppend();
 
-
     /**
-     * Gets a value indicating whether this Storage implementation supports merge operation either natively or through appends.
+     * Gets a value indicating whether this Storage implementation supports native merge operation on underlying storage object.
      *
      * @return True or false.
      */
     boolean supportsConcat();
 
     /**
-     * Gets a value indicating whether this Storage implementation supports native merge operation on underlying storage object.
-     *
-     * @return True or false.
-     */
-    boolean supportsNativeConcat();
-
-    /**
      * Determines whether named file/object exists in underlying storage.
      *
      * @param chunkName Name of the storage object to check.
      * @return True if the object exists, false otherwise.
-     * @throws IOException Throws IOException in case of I/O related exceptions.
+     * @throws ChunkStorageException Throws ChunkStorageException in case of I/O related exceptions.
      */
-    boolean exists(String chunkName) throws IOException;
+    boolean exists(String chunkName) throws ChunkStorageException;
 
     /**
      * Creates a new file.
      *
      * @param chunkName String name of the storage object to create.
      * @return ChunkHandle A writable handle for the recently created chunk.
-     * @throws IOException Throws IOException in case of I/O related exceptions.
+     * @throws ChunkStorageException Throws ChunkStorageException in case of I/O related exceptions.
      */
-    ChunkHandle create(String chunkName) throws IOException;
+    ChunkHandle create(String chunkName) throws ChunkStorageException;
 
     /**
      * Deletes a file.
      *
      * @param handle ChunkHandle of the storage object to delete.
-     * @return True if the object was deleted, false otherwise.
-     * @throws IOException Throws IOException in case of I/O related exceptions.
+     * @throws ChunkStorageException Throws ChunkStorageException in case of I/O related exceptions.
      */
-    boolean delete(ChunkHandle handle) throws IOException;
+    void delete(ChunkHandle handle) throws ChunkStorageException;
 
     /**
      * Opens storage object for Read.
      *
      * @param chunkName String name of the storage object to read from.
      * @return ChunkHandle A readable handle for the given chunk.
-     * @throws IOException Throws IOException in case of I/O related exceptions.
+     * @throws ChunkStorageException    Throws ChunkStorageException in case of I/O related exceptions.
      * @throws IllegalArgumentException If argument is invalid.
      */
-    ChunkHandle openRead(String chunkName) throws IOException, IllegalArgumentException;
+    ChunkHandle openRead(String chunkName) throws ChunkStorageException, IllegalArgumentException;
 
     /**
      * Opens storage object for Write (or modifications).
      *
      * @param chunkName String name of the storage object to write to or modify.
      * @return ChunkHandle A writable handle for the given chunk.
-     * @throws IOException Throws IOException in case of I/O related exceptions.
+     * @throws ChunkStorageException    Throws ChunkStorageException in case of I/O related exceptions.
      * @throws IllegalArgumentException If argument is invalid.
      */
-    ChunkHandle openWrite(String chunkName) throws IOException, IllegalArgumentException;
+    ChunkHandle openWrite(String chunkName) throws ChunkStorageException, IllegalArgumentException;
 
     /**
      * Retrieves the ChunkInfo for given name.
      *
      * @param chunkName String name of the storage object to read from.
      * @return ChunkInfo Information about the given chunk.
-     * @throws IOException Throws IOException in case of I/O related exceptions.
+     * @throws ChunkStorageException    Throws ChunkStorageException in case of I/O related exceptions.
      * @throws IllegalArgumentException If argument is invalid.
      */
-    ChunkInfo getInfo(String chunkName) throws IOException, IllegalArgumentException;
+    ChunkInfo getInfo(String chunkName) throws ChunkStorageException, IllegalArgumentException;
 
     /**
      * Reads a range of bytes from the underlying storage object.
      *
-     * @param handle ChunkHandle of the storage object to read from.
-     * @param fromOffset Offset in the file from which to start reading.
-     * @param length Number of bytes to read.
-     * @param buffer Byte buffer to which data is copied.
+     * @param handle       ChunkHandle of the storage object to read from.
+     * @param fromOffset   Offset in the file from which to start reading.
+     * @param length       Number of bytes to read.
+     * @param buffer       Byte buffer to which data is copied.
      * @param bufferOffset Offset in the buffer at which to start copying read data.
      * @return int Number of bytes read.
-     * @throws IOException Throws IOException in case of I/O related exceptions.
-     * @throws IllegalArgumentException If argument is invalid.
-     * @throws NullPointerException  If the parameter is null.
+     * @throws ChunkStorageException     Throws ChunkStorageException in case of I/O related exceptions.
+     * @throws IllegalArgumentException  If argument is invalid.
+     * @throws NullPointerException      If the parameter is null.
      * @throws IndexOutOfBoundsException If the index is out of bounds.
      */
-    int read(ChunkHandle handle, long fromOffset, int length, byte[] buffer, int bufferOffset) throws IOException, NullPointerException, IndexOutOfBoundsException;
-
+    int read(ChunkHandle handle, long fromOffset, int length, byte[] buffer, int bufferOffset) throws ChunkStorageException, NullPointerException, IndexOutOfBoundsException;
 
     /**
      * Writes the given data to the underlying storage object.
@@ -547,33 +532,22 @@ public interface ChunkStorageProvider extends AutoCloseable {
      * @param handle ChunkHandle of the storage object to write to.
      * @param offset Offset in the file to start writing.
      * @param length Number of bytes to write.
-     * @param data An InputStream representing the data to write.
+     * @param data   An InputStream representing the data to write.
      * @return int Number of bytes written.
-     * @throws IOException Throws IOException in case of I/O related exceptions.
+     * @throws ChunkStorageException Throws ChunkStorageException in case of I/O related exceptions.
      */
-    int write(ChunkHandle handle, long offset, int length, InputStream data) throws IOException;
+    int write(ChunkHandle handle, long offset, int length, InputStream data) throws ChunkStorageException;
 
     /**
      * Concatenates two or more chunks using native facility. The first chunk is concatenated to.
      *
-     * @param chunks Array of ChunkHandle to existing chunks to be appended together. The chunks are appended in the same sequence the names are provided.
-     * @param lengths Lengths of chunks.
+     * @param chunks Array of ConcatArgument objects containing info about existing chunks to be appended together.
+     *               The chunks must be concatenated in the same sequence the arguments are provided.
      * @return int Number of bytes concatenated.
-     * @throws IOException Throws IOException in case of I/O related exceptions.
+     * @throws ChunkStorageException         Throws ChunkStorageException in case of I/O related exceptions.
      * @throws UnsupportedOperationException If this operation is not supported by this provider.
      */
-    int concatNatively(ChunkHandle[] chunks, long[] lengths) throws IOException, UnsupportedOperationException;
-
-    /**
-     * Concatenates two or more chunks using append operation. The first chunk is concatenated to.
-     *
-     * @param chunks Array of ChunkHandle to existing chunks to be appended together. The chunks are appended in the same sequence the names are provided.
-     * @param lengths Lengths of chunks.
-     * @return int Number of bytes concatenated.
-     * @throws IOException Throws IOException in case of I/O related exceptions.
-     * @throws UnsupportedOperationException If this operation is not supported by this provider.
-     */
-    int concatWithAppend(ChunkHandle[] chunks, long[] lengths) throws IOException, UnsupportedOperationException;
+    int concat(ConcatArgument[] chunks) throws ChunkStorageException, UnsupportedOperationException;
 
     /**
      * Truncates a given chunk.
@@ -581,21 +555,21 @@ public interface ChunkStorageProvider extends AutoCloseable {
      * @param handle ChunkHandle of the storage object to truncate.
      * @param offset Offset to truncate to.
      * @return True if the object was truncated, false otherwise.
-     * @throws IOException Throws IOException in case of I/O related exceptions.
+     * @throws ChunkStorageException         Throws ChunkStorageException in case of I/O related exceptions.
      * @throws UnsupportedOperationException If this operation is not supported by this provider.
      */
-    boolean truncate(ChunkHandle handle, long offset) throws IOException, UnsupportedOperationException;
+    boolean truncate(ChunkHandle handle, long offset) throws ChunkStorageException, UnsupportedOperationException;
 
     /**
-     * Sets readonly attribute for the chunk.
+     * Makes chunk as either readonly or writable.
      *
-     * @param handle ChunkHandle of the storage object.
+     * @param handle     ChunkHandle of the storage object.
      * @param isReadonly True if chunk is set to be readonly.
      * @return True if the operation was successful, false otherwise.
-     * @throws IOException Throws IOException in case of I/O related exceptions.
+     * @throws ChunkStorageException         Throws ChunkStorageException in case of I/O related exceptions.
      * @throws UnsupportedOperationException If this operation is not supported by this provider.
      */
-    boolean setReadonly(ChunkHandle handle, boolean isReadonly) throws IOException, UnsupportedOperationException;
+    boolean setReadOnly(ChunkHandle handle, boolean isReadonly) throws ChunkStorageException, UnsupportedOperationException;
 }
 ```
 
@@ -606,135 +580,123 @@ The implementation of chunk provider will be further simplified by inheriting fr
     /**
      * Retrieves the ChunkInfo for given name.
      *
-     * @param chunkName String name of the storage object to read from.
+     * @param chunkName String name of the chunk to read from.
      * @return ChunkInfo Information about the given chunk.
-     * @throws IOException Throws IOException in case of I/O related exceptions.
+     * @throws ChunkStorageException    Throws ChunkStorageException in case of I/O related exceptions.
      * @throws IllegalArgumentException If argument is invalid.
      */
-    abstract protected ChunkInfo doGetInfo(String chunkName) throws IOException, IllegalArgumentException;
+    abstract protected ChunkInfo doGetInfo(String chunkName) throws ChunkStorageException, IllegalArgumentException;
 
     /**
-     * Creates a new file.
+     * Creates a new chunk.
      *
-     * @param chunkName String name of the storage object to create.
+     * @param chunkName String name of the chunk to create.
      * @return ChunkHandle A writable handle for the recently created chunk.
-     * @throws IOException Throws IOException in case of I/O related exceptions.
+     * @throws ChunkStorageException    Throws ChunkStorageException in case of I/O related exceptions.
      * @throws IllegalArgumentException If argument is invalid.
      */
-    abstract protected ChunkHandle doCreate(String chunkName) throws IOException, IllegalArgumentException;
+    abstract protected ChunkHandle doCreate(String chunkName) throws ChunkStorageException, IllegalArgumentException;
 
     /**
-     * Determines whether named file/object exists in underlying storage.
+     * Determines whether named chunk exists in underlying storage.
      *
-     * @param chunkName Name of the storage object to check.
+     * @param chunkName Name of the chunk to check.
      * @return True if the object exists, false otherwise.
-     * @throws IOException Throws IOException in case of I/O related exceptions.
+     * @throws ChunkStorageException    Throws ChunkStorageException in case of I/O related exceptions.
      * @throws IllegalArgumentException If argument is invalid.
      */
-    abstract protected boolean doesExist(String chunkName) throws IOException, IllegalArgumentException;
+    abstract protected boolean checkExist(String chunkName) throws ChunkStorageException, IllegalArgumentException;
 
     /**
-     * Deletes a file.
+     * Deletes a chunk.
      *
-     * @param handle ChunkHandle of the storage object to delete.
-     * @return True if the object was deleted, false otherwise.
-     * @throws IOException Throws IOException in case of I/O related exceptions.
+     * @param handle ChunkHandle of the chunk to delete.
+     * @throws ChunkStorageException    Throws ChunkStorageException in case of I/O related exceptions.
      * @throws IllegalArgumentException If argument is invalid.
      */
-    abstract protected boolean doDelete(ChunkHandle handle) throws IOException, IllegalArgumentException;
+    abstract protected void doDelete(ChunkHandle handle) throws ChunkStorageException, IllegalArgumentException;
 
     /**
-     * Opens storage object for Read.
+     * Opens chunk for Read.
      *
-     * @param chunkName String name of the storage object to read from.
+     * @param chunkName String name of the chunk to read from.
      * @return ChunkHandle A readable handle for the given chunk.
-     * @throws IOException Throws IOException in case of I/O related exceptions.
+     * @throws ChunkStorageException    Throws ChunkStorageException in case of I/O related exceptions.
      * @throws IllegalArgumentException If argument is invalid.
      */
-    abstract protected ChunkHandle doOpenRead(String chunkName) throws IOException, IllegalArgumentException;
+    abstract protected ChunkHandle doOpenRead(String chunkName) throws ChunkStorageException, IllegalArgumentException;
 
     /**
-     * Opens storage object for Write (or modifications).
+     * Opens chunk for Write (or modifications).
      *
-     * @param chunkName String name of the storage object to write to or modify.
+     * @param chunkName String name of the chunk to write to or modify.
      * @return ChunkHandle A writable handle for the given chunk.
-     * @throws IOException Throws IOException in case of I/O related exceptions.
+     * @throws ChunkStorageException    Throws ChunkStorageException in case of I/O related exceptions.
      * @throws IllegalArgumentException If argument is invalid.
      */
-    abstract protected ChunkHandle doOpenWrite(String chunkName) throws IOException, IllegalArgumentException;
+    abstract protected ChunkHandle doOpenWrite(String chunkName) throws ChunkStorageException, IllegalArgumentException;
 
     /**
-     * Reads a range of bytes from the underlying storage object.
+     * Reads a range of bytes from the underlying chunk.
      *
-     * @param handle ChunkHandle of the storage object to read from.
-     * @param fromOffset Offset in the file from which to start reading.
-     * @param length Number of bytes to read.
-     * @param buffer Byte buffer to which data is copied.
+     * @param handle       ChunkHandle of the chunk to read from.
+     * @param fromOffset   Offset in the chunk from which to start reading.
+     * @param length       Number of bytes to read.
+     * @param buffer       Byte buffer to which data is copied.
      * @param bufferOffset Offset in the buffer at which to start copying read data.
      * @return int Number of bytes read.
-     * @throws IOException Throws IOException in case of I/O related exceptions.
-     * @throws IllegalArgumentException If argument is invalid.
-     * @throws NullPointerException  If the parameter is null.
+     * @throws ChunkStorageException     Throws ChunkStorageException in case of I/O related exceptions.
+     * @throws IllegalArgumentException  If argument is invalid.
+     * @throws NullPointerException      If the parameter is null.
      * @throws IndexOutOfBoundsException If the index is out of bounds.
      */
-    abstract protected int doRead(ChunkHandle handle, long fromOffset, int length, byte[] buffer, int bufferOffset) throws IOException, NullPointerException, IndexOutOfBoundsException;
+    abstract protected int doRead(ChunkHandle handle, long fromOffset, int length, byte[] buffer, int bufferOffset) throws ChunkStorageException, NullPointerException, IndexOutOfBoundsException;
 
     /**
-     * Writes the given data to the underlying storage object.
+     * Writes the given data to the chunk.
      *
-     * @param handle ChunkHandle of the storage object to write to.
-     * @param offset Offset in the file to start writing.
+     * @param handle ChunkHandle of the chunk to write to.
+     * @param offset Offset in the chunk to start writing.
      * @param length Number of bytes to write.
-     * @param data An InputStream representing the data to write.
+     * @param data   An InputStream representing the data to write.
      * @return int Number of bytes written.
-     * @throws IOException Throws IOException in case of I/O related exceptions.
+     * @throws ChunkStorageException     Throws ChunkStorageException in case of I/O related exceptions.
      * @throws IndexOutOfBoundsException Throws IndexOutOfBoundsException in case of invalid index.
      */
-    abstract protected int  doWrite(ChunkHandle handle, long offset, int length, InputStream data) throws IOException, IndexOutOfBoundsException;
+    abstract protected int doWrite(ChunkHandle handle, long offset, int length, InputStream data) throws ChunkStorageException, IndexOutOfBoundsException;
 
     /**
-     * Concatenates two or more chunks using storage native  functionality. (Eg. Multipart upload.)
+     * Concatenates two or more chunks using storage native functionality. (Eg. Multipart upload.)
      *
-     * @param chunks Array of ChunkHandle to existing chunks to be appended together. The chunks are appended in the same sequence the names are provided.
-     * @param lengths Lengths of chunks.
+     * @param chunks Array of ConcatArgument objects containing info about existing chunks to be concatenated together.
+     *               The chunks must be concatenated in the same sequence the arguments are provided.
      * @return int Number of bytes concatenated.
-     * @throws IOException Throws IOException in case of I/O related exceptions.
+     * @throws ChunkStorageException         Throws ChunkStorageException in case of I/O related exceptions.
      * @throws UnsupportedOperationException If this operation is not supported by this provider.
      */
-    abstract protected int doConcatNatively(ChunkHandle[] chunks, long[] lengths) throws IOException, UnsupportedOperationException;
-
-    /**
-     * Concatenates two or more chunks using appends.
-     *
-     * @param chunks Array of ChunkHandle to existing chunks to be appended together. The chunks are appended in the same sequence the names are provided.
-     * @param lengths Lengths of chunks.
-     * @return int Number of bytes concatenated.
-     * @throws IOException Throws IOException in case of I/O related exceptions.
-     * @throws UnsupportedOperationException If this operation is not supported by this provider.
-     */
-    abstract protected int doConcatWithAppend(ChunkHandle[] chunks, long[] lengths) throws IOException, UnsupportedOperationException;
+    abstract protected int doConcat(ConcatArgument[] chunks) throws ChunkStorageException, UnsupportedOperationException;
 
     /**
      * Truncates a given chunk.
      *
-     * @param handle ChunkHandle of the storage object to truncate.
+     * @param handle ChunkHandle of the chunk to truncate.
      * @param offset Offset to truncate to.
      * @return True if the object was truncated, false otherwise.
-     * @throws IOException Throws IOException in case of I/O related exceptions.
+     * @throws ChunkStorageException         Throws ChunkStorageException in case of I/O related exceptions.
      * @throws UnsupportedOperationException If this operation is not supported by this provider.
      */
-    abstract protected boolean doTruncate(ChunkHandle handle, long offset) throws IOException, UnsupportedOperationException;
+    abstract protected boolean doTruncate(ChunkHandle handle, long offset) throws ChunkStorageException, UnsupportedOperationException;
 
     /**
      * Sets readonly attribute for the chunk.
      *
-     * @param handle ChunkHandle of the storage object.
+     * @param handle     ChunkHandle of the chunk.
      * @param isReadOnly True if chunk is set to be readonly.
      * @return True if the operation was successful, false otherwise.
-     * @throws IOException Throws IOException in case of I/O related exceptions.
+     * @throws ChunkStorageException         Throws ChunkStorageException in case of I/O related exceptions.
      * @throws UnsupportedOperationException If this operation is not supported by this provider.
      */
-    abstract protected boolean doSetReadonly(ChunkHandle handle, boolean isReadOnly) throws IOException, UnsupportedOperationException;
+    abstract protected boolean doSetReadOnly(ChunkHandle handle, boolean isReadOnly) throws ChunkStorageException, UnsupportedOperationException;
 
 ```
 
