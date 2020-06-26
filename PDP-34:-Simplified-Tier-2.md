@@ -386,17 +386,16 @@ No.
 ## Components
 Component | Responsibilities | Collaborations
 -- | -- | --
-SegmentMetadataStore | Store all the metadata for the segments associated   with for the given container.   Data is stored as simple KV store.    Interface follows repository pattern. |  
-SegmentMetadataCache | write through cache for SMTS entry |  
-ChunkStorageManager | Translates segment operations to operations on individual chunks. |  
-ChunkStorageProvider (s) | Component that provides bindings for various storage providers. |  
+ChunkMetadataStore| Store all the metadata for the segments associated   with for the given container.   Data is stored as simple KV store.    Interface follows repository pattern. This includes write through cache for SMTS entry |  
+ChunkManager | Translates segment operations to operations on individual chunks. |  
+ChunkStorage (s) | Component that provides bindings for various storage providers. |  
 StorageWriter | Periodically writes data to tier-2 |  
 StorageReader | Prefetches the data from tier-2 |  
 StorageOptimiser | Periodically merges set of small tier-2 objects into   a larger object.   Remove deleted objects from the tier-2. |  
 
 ## API contracts
 
-### ChunkStorageProvider
+### ChunkStorage
 ```java
 
 /**
@@ -432,7 +431,7 @@ public class ChunkInfo {
    
 }
 
-public interface ChunkStorageProvider extends AutoCloseable {
+public interface ChunkStorage extends AutoCloseable {
     /**
      * Gets a value indicating whether this Storage implementation supports {@link ChunkStorageProvider#truncate(ChunkHandle, long)} operation on underlying storage object.
      *
@@ -573,7 +572,7 @@ public interface ChunkStorageProvider extends AutoCloseable {
 }
 ```
 
-### BaseChunkStorageProvider
+### BaseChunkStorage
 The implementation of chunk provider will be further simplified by inheriting from BaseChunkStorageProvider which provides logging and metrcis. In this case, the derived class is supposed to override number of abstract methods.
 ```java
 
