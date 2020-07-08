@@ -6,4 +6,54 @@ It's easy to verify TLS reload using Pravega standalone - just replace the segme
 
 How do you verify TLS reload in Kubernetes (K8S) clusters? Since we use K8S secrets to deploy the certificates in these clusters, you can't just replace the files or change their timestamps using the `touch` command. The steps below explain how to do it. 
 
+## Setting up a Pravega cluster for dynamic TLS Certificate reloading
+
+### Step 1: Deploy Cert Manager
+
+```
+# Install the cert-manager CRDs. We must do this before installing the Helm
+# chart in the next step for `release-0.9` of cert-manager:
+kubectl apply -f https://raw.githubusercontent.com/jetstack/cert-manager/release-0.9/deploy/manifests/00-crds.yaml
+
+# Create the namespace for cert-manager
+kubectl create namespace cert-manager
+
+# Label the cert-manager namespace to disable resource validation
+kubectl label namespace cert-manager certmanager.k8s.io/disable-validation=true
+
+## Add the Jetstack Helm repository
+helm repo add jetstack https://charts.jetstack.io
+
+## Updating the repo just incase it already existed
+helm repo update
+
+## Install the cert-manager helm chart
+helm install `
+  --name cert-manager `
+  --namespace cert-manager `
+  --version v0.9.0 `
+  jetstack/cert-manager
+
+```
+
+
+
+
+```
+
+
+
+
+. Before you deploy a Pravega cluster, 
+
+1. Prepare a manifest with a Pravega configuration that has TLS and Auth on. In addition, add this property:
+   ```
+   # New config property (since 0.8.x)
+   pravegaservice.security.tls.certificate.autoReload.enable
+
+   # or, alternatively old config property (for older versions than 0.8.x)
+   pravegaservice.enableTlsReload=true 
+   ```
+2. Deploy the Pravega cluster. 
+3. 
 
