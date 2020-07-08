@@ -55,10 +55,17 @@ Here, we'll use an existing CA as the issuer in Cert Manager.
    kubectl get secret ca-key-pair
    kubectl describe secret ca-key-pair
    ```
-3. Create an issuer configuration file (`issuer.yaml` file).
+3. Create an issuer configuration file (`issuer.yaml` file) using the `ca-key-pair` secret.
 
   ```yaml
-
+  apiVersion: certmanager.k8s.io/v1alpha1
+  kind: Issuer
+  metadata:
+    name: ca-issuer
+    namespace: default
+  spec:
+    ca:
+      secretName: ca-key-pair 
   ```
 
 
