@@ -28,10 +28,10 @@ helm repo add jetstack https://charts.jetstack.io
 helm repo update
 
 ## Install the cert-manager helm chart
-helm install `
-  --name cert-manager `
-  --namespace cert-manager `
-  --version v0.9.0 `
+helm install \
+  --name cert-manager \
+  --namespace cert-manager \
+  --version v0.9.0 \
   jetstack/cert-manager
 
 ```
@@ -43,9 +43,23 @@ References:
 
 Here, we'll use an existing CA as the issuer in Cert Manager. 
 
-1. Create a secret with 
-```
-```
+1. Create a secret using the CA certificate and key.
+   ```
+   kubectl create secret tls ca-key-pair `
+       --cert=ca.crt \
+       --key=ca.key \
+       --namespace=default
+   ```
+2. Verify that the secret is created properly. 
+   ```
+   kubectl get secret ca-key-pair
+   kubectl describe secret ca-key-pair
+   ```
+3. Create an issuer configuration file (`issuer.yaml` file).
+
+  ```yaml
+
+  ```
 
 
 
