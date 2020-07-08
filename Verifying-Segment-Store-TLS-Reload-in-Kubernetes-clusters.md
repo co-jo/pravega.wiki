@@ -1,4 +1,4 @@
-# Verifying Segment Store TLS Reload in Kubernetes clusters
+## Verifying Segment Store TLS Reload in Kubernetes clusters
 
 ## Overview
 
@@ -66,13 +66,14 @@ Here, we'll use an existing CA as the issuer in Cert Manager.
      ca:
        secretName: ca-key-pair 
    ```
-Step 3: Deploy Pravega to reload segment store TLS certs 
+
+### Step 3: Deploy Pravega to reload segment store TLS certs 
 
 1. Follow the usual steps until you reach the point where you need to create Controller secret with TLS material and auth related files. 
 2. Create Controller secret as usual. 
-3. Create a yaml file `segmentstore-cert-request.yaml`. Note:
+3. Create a Cert Manager secret creation yaml manifest `segmentstore-cert-request.yaml`. Note:
    * Use the appropriate secret name (`segmentstore-tls` in the example below). It has to match what you are going to use in your K8S deployment manifest.
-   * Adjust the duration and renewBefore according to your needs. They determine how often the certificate is refreshed. See https://docs.cert-manager.io/en/release-0.9/reference/certificates.html for documentation.
+   * Adjust the duration and renewBefore according to your needs. They determine how often the certificate is refreshed. See https://docs.cert-manager.io/en/release-0.9/reference/certificates.html for documentation. `duration` specifies the certificate validity duration. `renewBefore` specifies the amount of time before expiry when the certificate will be renewed. So, if the two are 1 hour and 45 minutes respectively, the certificate will get renewed approximately in 15 minutes after the first issue. 
    * Adjust the common names and dns names according to your needs. They determine the contents of the `CN` and `SAN` fields, respectively.
 
 ```yaml
@@ -95,21 +96,26 @@ spec:
   dnsNames:
   - segmentstore.pravega.io
   - segmentstore2.pravega.io
-   
-   
 ```
+4. Setup segment store automatic certificate distribution for segment store: 
+```
+kubectl create -f segmentstore-cert-request.yaml
+
+#Verify
+kubectl describe secret segmentstore-tls
+kubectl get secret segmentstore-tls -o yaml
+kubectl get secrets
+```
+5. Deploy Pravega as usual with TLS and Auth enabled and this additional param shown below. Also, enable debug-level logging
+
+```
+# New config property (since 0.8.x)
+pravegaservice.security.tls.certificate.autoReload.enable
+
+# or, alternatively old config property (for older versions than 0.8.x)
+pravegaservice.enableTlsReload=true 
+```
+6. Wait for the cluster to get deployed. Verify that you are able to access the cluster. Then, wait for an appropriate duration based on the `duration` and `renewBefore` set earlier for the certificate to get reloaded. Once the certificate is reloaded, you should observe statements that indicate certificate reload in segment store logs. 
 
 
-. Before you deploy a Pravega cluster, 
-
-1. Prepare a manifest with a Pravega configuration that has TLS and Auth on. In addition, add this property:
-   ```
-   # New config property (since 0.8.x)
-   pravegaservice.security.tls.certificate.autoReload.enable
-
-   # or, alternatively old config property (for older versions than 0.8.x)
-   pravegaservice.enableTlsReload=true 
-   ```
-2. Deploy the Pravega cluster. 
-3. 
 
