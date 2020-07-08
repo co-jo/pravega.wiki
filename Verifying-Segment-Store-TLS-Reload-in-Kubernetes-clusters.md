@@ -7,8 +7,9 @@ How do you verify TLS reload in Kubernetes (K8S) clusters? Since we use K8S secr
 - [Overview](#overview)
 - [Setting up a Pravega cluster for dynamic TLS Certificate reloading](#setting-up-a-pravega-cluster-for-dynamic-tls-certificate-reloading)
   * [Step 1: Deploy Cert Manager](#step-1--deploy-cert-manager)
-  * [Step 2: Setup the issuer](#step-2--setup-the-issuer)
-  * [Step 3: Deploy Pravega to reload segment store TLS certs](#step-3--deploy-pravega-to-reload-segment-store-tls-certs)
+  * [Step 2: Setup the Certificate Issuer](#step-2--setup-the-certificate-issuer)
+  * [Step 3: Deploy Pravega with Appropriate Config](#step-3--deploy-pravega-with-appropriate-config)
+
 
 ## Setting up a Pravega cluster for dynamic TLS Certificate reloading
 
@@ -41,7 +42,7 @@ helm install \
   jetstack/cert-manager
 ```
 
-### Step 2: Setup the issuer
+### Step 2: Setup the Certificate Issuer
 
 References: 
 * https://cert-manager.io/docs/configuration/ca/
@@ -73,7 +74,7 @@ Here, we'll use an existing CA as the issuer in Cert Manager.
        secretName: ca-key-pair 
    ```
 
-### Step 3: Deploy Pravega to reload segment store TLS certs 
+### Step 3: Deploy Pravega with Appropriate Config
 
 1. Follow the usual steps until you reach the point where you need to create Controller secret with TLS material and auth related files. 
 2. Create Controller secret as usual. 
