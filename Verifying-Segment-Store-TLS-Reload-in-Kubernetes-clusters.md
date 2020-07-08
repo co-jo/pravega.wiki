@@ -1,14 +1,20 @@
-## Verifying Segment Store TLS Reload in Kubernetes clusters
-
 ## Overview
 
 It's easy to verify TLS reload using Pravega standalone - just replace the segment store certificates with new ones. That feature was built as part of pull request [3966 - Segment store TLS reload upon certificate refresh](https://github.com/pravega/pravega/pull/3966)
 
 How do you verify TLS reload in Kubernetes (K8S) clusters? Since we use K8S secrets to deploy the certificates in these clusters, you can't just replace the files or change their timestamps using the `touch` command. The steps below explain how to do it. 
 
+- [Overview](#overview)
+- [Setting up a Pravega cluster for dynamic TLS Certificate reloading](#setting-up-a-pravega-cluster-for-dynamic-tls-certificate-reloading)
+  * [Step 1: Deploy Cert Manager](#step-1--deploy-cert-manager)
+  * [Step 2: Setup the issuer](#step-2--setup-the-issuer)
+  * [Step 3: Deploy Pravega to reload segment store TLS certs](#step-3--deploy-pravega-to-reload-segment-store-tls-certs)
+
 ## Setting up a Pravega cluster for dynamic TLS Certificate reloading
 
 ### Step 1: Deploy Cert Manager
+
+**Note:** Here, we specify `v0.9` of the Cert Manager, which was used at the time of development of the pull request. You might want to use the latest version, instead. 
 
 ```
 # Install the cert-manager CRDs. We must do this before installing the Helm
