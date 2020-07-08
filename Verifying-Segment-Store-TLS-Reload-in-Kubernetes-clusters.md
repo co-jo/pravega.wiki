@@ -36,11 +36,16 @@ helm install `
 
 ```
 
+### Step 2: Setup the issuer
 
+References: 
+* https://cert-manager.io/docs/configuration/ca/
 
+Here, we'll use an existing CA as the issuer in Cert Manager. 
 
+1. Create a secret with 
 ```
-
+```
 
 
 
