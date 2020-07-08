@@ -33,7 +33,6 @@ helm install \
   --namespace cert-manager \
   --version v0.9.0 \
   jetstack/cert-manager
-
 ```
 
 ### Step 2: Setup the issuer
@@ -57,17 +56,48 @@ Here, we'll use an existing CA as the issuer in Cert Manager.
    ```
 3. Create an issuer configuration file (`issuer.yaml` file) using the `ca-key-pair` secret.
 
-  ```yaml
-  apiVersion: certmanager.k8s.io/v1alpha1
-  kind: Issuer
-  metadata:
-    name: ca-issuer
-    namespace: default
-  spec:
-    ca:
-      secretName: ca-key-pair 
-  ```
+   ```yaml
+   apiVersion: certmanager.k8s.io/v1alpha1
+   kind: Issuer
+   metadata:
+     name: ca-issuer
+     namespace: default
+   spec:
+     ca:
+       secretName: ca-key-pair 
+   ```
+Step 3: Deploy Pravega to reload segment store TLS certs 
 
+1. Follow the usual steps until you reach the point where you need to create Controller secret with TLS material and auth related files. 
+2. Create Controller secret as usual. 
+3. Create a yaml file `segmentstore-cert-request.yaml`. Note:
+   * Use the appropriate secret name (`segmentstore-tls` in the example below). It has to match what you are going to use in your K8S deployment manifest.
+   * Adjust the duration and renewBefore according to your needs. They determine how often the certificate is refreshed. See https://docs.cert-manager.io/en/release-0.9/reference/certificates.html for documentation.
+   * Adjust the common names and dns names according to your needs. They determine the contents of the `CN` and `SAN` fields, respectively.
+
+```yaml
+apiVersion: certmanager.k8s.io/v1alpha1
+kind: Certificate
+metadata:
+  name: segmentstore-cert
+  namespace: default
+spec:
+  secretName: segmentstore-tls
+  keyEncoding: pkcs8
+  duration: 1h
+  renewBefore: 45m
+  issuerRef:
+    name: ca-issuer
+    kind: Issuer
+  commonName: segmentstore.pravega.io
+  organization:
+  - Example CA
+  dnsNames:
+  - segmentstore.pravega.io
+  - segmentstore2.pravega.io
+   
+   
+```
 
 
 . Before you deploy a Pravega cluster, 
