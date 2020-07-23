@@ -28,8 +28,8 @@
 
 There are two types of targets for securing communications with TLS (or its older form SSL) in Pravega: 
 
-* Internal communications among Pravega components: Controller-to-Segment Store, Controller-to-Zookeeper, Segment Store-to-Zookeeper, Segment Store-to-Bookkeeper, etc. 
-* Client-server communications between Pravega clients and edge components like Controller and Segment Store services. 
+* Internal communications among Pravega server-side components: Controller-to-Segment Store, Controller-to-Zookeeper, Segment Store-to-Zookeeper, Segment Store-to-Bookkeeper, etc. 
+* Client-server communications between Pravega clients and server-side components like Controller and Segment Store services. 
 
 In this document, we deal with the latter. 
 
@@ -42,23 +42,23 @@ Specifically, we need to decide on the approach(es) that address the questions b
 
 **Questions common to all deployment types:**
 
-1. *How are certificates issued by an internal or external certificate authority (CA) for client-facing/edge Pravega services: Controller  and Segment Store services?* 
+1. *How are certificates issued by an internal or external certificate authority (CA) for client-facing Pravega services, the Controller and Segment Store services?* 
 2. *How are self-signed certificates provisioned for those services?* While it isn't recommended to use self-signed certificates in production, it is not uncommon to use them for development/testing purposes. 
-3. *How are certificates and the corresponding material such as keys and truststores installed on those edge services?*
+3. *How are certificates and the corresponding material such as keys and trust stores installed on those services?*
 4. *Are certificates and keys rotated on expiry or compromise, and if yes, how is that done?*
-5. *How do clients establish trust on the server (or rather the edge services)?*
+5. *How do clients trust the server (or rather the client-facing services)?*
 
 **Questions specific to containerized deployments:**
 
-6. *Where does SSL/TLS terminate (for the edge services) if the containers are mortal and dynamic?*
+6. *Where does SSL/TLS terminate if the containers are mortal and dynamic?*
 7. *How are 1, 2, 3, 4 and 5 done automatically, as new containers (or rather Pods\*/task groups) come up?* 
 8. *Does server hostname verification work for clients and if yes how?* Bypassing hostname verification is not an option, due to security implications. 
 
 ## Considerations Common to Both Types of Deployments
 
-1. Pravega clients talk to two types of edge components: controller and segment store services. (*Terminology note:* We'll use the terms edge components, edge services, and server interchangeably in this document.)
-   
-   Clients discover controller instances either by static specification of their endpoint addresses by the application, or thorough auto-discovery using one or more specified instances. As for the Segment Store services, clients discover them with the help of the Controller service(s) they are connected to. 
+1. Pravega clients talk to controller and segment store services. Clients may discover Controllers using either of these two mechanisms: a) a static list of instances supplied by the application, and b) dynamic discovery of instances via one or more instances. 
+  
+   As for Segment Store services, clients discover them dynamically via the Controller. 
    
 2. Many companies have a strict requirement of using certificates signed by a trusted CA for production applications. Admins must have a way to supply trusted CA-signed certificates to be used for the edge nodes. This is especially true for "static" environments such as self-hosted deployments in hardware/virtual machines. 
 
