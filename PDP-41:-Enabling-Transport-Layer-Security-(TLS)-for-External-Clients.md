@@ -60,11 +60,11 @@ Specifically, we need to decide on the approach(es) that address the questions b
   
    As for Segment Store services, clients discover them dynamically via the Controller. 
    
-2. Many companies have a strict requirement of using certificates signed by a trusted CA for production applications. Admins must have a way to supply trusted CA-signed certificates to be used for the edge nodes. This is especially true for "static" environments such as self-hosted deployments in hardware/virtual machines. 
+2. Many companies have a strict requirement of using certificates signed by a trusted CA for production applications. Admins must have a way to supply trusted CA-signed certificates to be used for the server components. This is especially true for "static" environments such as self-hosted deployments in hardware/virtual machines. 
 
    The CA that signs the node certificates can be a public/external CA, an internal CA, or even a dedicated internal CA created for the Pravega cluster. It is common to use an internal CA when using private DNS names and IP addresses in certificates. An internal CA could be as simple as a public-private key pair and a certificate and as complicated as a full-blown private CA that issues certificates via APIs and Web-based user interfaces to authorized users/accounts. 
     
-   Even in the case where certificates are automatically generated, a mechanism for obtaining CA-signed certificates must be in place.  For instance, in more dynamic environments such as Kubernetes (K8s) based environments, pods can come up automatically. So, the edge components may need to work with automated provisioning and installation of TLS certificates. Even in that scenario, for the establishment of trust via the standard chain-of-trust model, it is essential that the certificates are signed by a trusted CA.
+   Even in the case where certificates are automatically generated, a mechanism for obtaining CA-signed certificates must be in place.  For instance, in more dynamic environments such as Kubernetes (K8s) based environments, pods can come up automatically. So, the server components may need to work with automated provisioning and installation of TLS certificates. Even in that scenario, for the establishment of trust via the standard chain-of-trust model, it is essential that the certificates are signed by a trusted CA.
    
    For development/testing purposes, many prefer using self-signed certificates instead. Self-signed certificates can be used at two levels:
    * The CA is created for the sole purpose of the deployment, and that CA has a self-signed certificate. 
