@@ -1,6 +1,15 @@
 **Related Issues:** [PR 4713](https://github.com/pravega/pravega/pull/4713)
 
-# Change of Configuration Property Names
+# Overview
+
+The above PR replaced most of the old configuration item names with new names, according to the new [Configuration Naming Guidelines](https://github.com/pravega/pravega/wiki/Configuration-Naming-Guidelines). The next section lists both the old and new configuration names side-by-side. 
+
+**Note about backward compatibility:**
+* As of v0.8, old configuration names are deprecated but continue to work. At a later point, old configurations will be removed, so prefer using new names going forward.
+* A deployment may use new and old names for different configuration items. However, that should be avoided in order to avoid confusion. 
+* If a configuration is specified using both old and new configuration, the one specified using the old name takes precedence. For example, if you configure a configuration using both old and new names `controller.containerCount=4` (old) and `controller.container.count=8` (new), the system will interpret the configuration as having the value `4`. 
+
+# Changes in Configuration Property Names
 
   * [Controller](#controller)
   * [Segment Store](#segment-store)
