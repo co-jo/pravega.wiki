@@ -1,5 +1,3 @@
-**Status:** Draft
-
 **Related Issues:** [Issue 4712](https://github.com/pravega/pravega/issues/4712)
 
 Table of Contents:
