@@ -6,7 +6,7 @@
   * [Background](#background)
   * [Problems With the Current Resource Naming Scheme](#problems-with-the-current-resource-naming-scheme)
   * [Key Requirements](#key-requirements)
-- [Proposed Design](#proposed-design)
+- [Proposed Design](#proposed-resource-string-format)
   * [Key Design Goals & Constraints](#key-design-goals---constraints)
   * [Proposed Format](#proposed-format)
     + [The "Domain" Part](#the--domain--part)
