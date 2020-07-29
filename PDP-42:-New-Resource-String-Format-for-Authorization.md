@@ -4,9 +4,9 @@
 
 - [Introduction](#introduction)
   * [Background](#background)
-  * [Problems With the Current Resource Naming Scheme](#problems-with-the-current-resource-string-format)
+  * [Problems With the Current Resource String Format](#problems-with-the-current-resource-string-format)
   * [Key Requirements](#key-requirements)
-- [Proposed Design](#proposed-resource-string-format)
+- [Proposed Resource String Format](#proposed-resource-string-format)
   * [Key Design Goals & Constraints](#key-design-goals---constraints)
   * [Proposed Format](#proposed-format)
     + [The "Domain" Part](#the--domain--part)
