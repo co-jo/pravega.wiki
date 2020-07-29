@@ -101,7 +101,7 @@ Here are a few examples:
 | Stream | `pravega::/scope:MarketData/stream:Prices` | A Stream `Prices` in Scope `MarketData` |
 | ReaderGroup | `pravega::/scope:MarketData/readerGroup:Prices` | A Reader Group `PriceChangeCalculator` in Scope `MarketData` |
 | Key Value Table | `pravega::/scope:MarketData/keyValueTable:LatestScriptPrices` | A Key Value Table `LatestScriptPrices` in Scope `MarketData` |
-| Schema Registry Group | schemaRegistry::/namespace:mynamespace/group:mygroup | A group `mygroup` in `mynamespace` namespace | 
+| Schema Registry Group | `schemaRegistry::/namespace:mynamespace/group:mygroup` | A group `mygroup` in `mynamespace` namespace | 
 
 Examples of resource patterns include: 
 
