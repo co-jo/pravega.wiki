@@ -46,7 +46,7 @@ The new scheme must meet the following requirements:
 1. It allows for **distinguishing** resources of different types even if they are at the same level, such as streams, reader groups, key value tables, etc.
 2. It is **backward compatible**. ACLs containing access control entries (ACE) defined using old resource strings (like `testscope/teststream`) and patterns (`testscope/*`), should continue to work with new code. 
 
-# Proposed Design
+# Proposed Resource String Format
 
 ## Key Design Goals & Constraints
 
