@@ -4,7 +4,7 @@
 
 - [Introduction](#introduction)
   * [Background](#background)
-  * [Problems With the Current Resource Naming Scheme](#problems-with-the-current-resource-naming-scheme)
+  * [Problems With the Current Resource Naming Scheme](#problems-with-the-current-resource-string-format)
   * [Key Requirements](#key-requirements)
 - [Proposed Design](#proposed-resource-string-format)
   * [Key Design Goals & Constraints](#key-design-goals---constraints)
@@ -30,7 +30,7 @@ Here are a few examples from the current scheme:
 
 More examples can be found [here](https://github.com/pravega/pravega/wiki/Pravega-Controller-Authorization-Model-Reference).
 
-## Problems With the Current Resource Naming Scheme
+## Problems With the Current Resource String Format
 
 The main problems with the current scheme are: 
 
