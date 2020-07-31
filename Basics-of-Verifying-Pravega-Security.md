@@ -21,7 +21,24 @@ The goal of this test is to verify TLS and auth in Pravega standalone mode clust
 2. Change directory to pravega. `$ cd pravega`
 
 3. Enable and configure TLS and auth by modifying `/path/to/pravega/config/standalone-config.properties` file. 
-   
+   New Config (since Pravega 0.8.x):
+   ```
+   # Enable and configure Auth: 
+   singlenode.security.auth.enable=true
+   singlenode.security.auth.credentials.username=admin
+   singlenode.security.auth.credentials.pwd=1111_aaaa
+   singlenode.security.auth.pwdAuthHandler.accountsDb.location=../config/passwd
+
+   # Enable and configure TLS: 
+   singlenode.security.tls.enable=true
+   singlenode.security.tls.privateKey.location=../config/server-key.key
+   singlenode.security.tls.certificate.location=../config/server-cert.crt
+   singlenode.security.tls.keyStore.location=../config/server.keystore.jks
+   singlenode.security.tls.keyStore.pwd.location=../config/server.keystore.jks.passwd
+   singlenode.security.tls.trustStore.location=../config/client.truststore.jks
+   ``` 
+
+   Old Config:
    ```
    # Enable and configure Auth: 
    singlenode.enableAuth=true
