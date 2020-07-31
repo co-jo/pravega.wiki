@@ -21,6 +21,7 @@ The goal of this test is to verify TLS and auth in Pravega standalone mode clust
 2. Change directory to pravega. `$ cd pravega`
 
 3. Enable and configure TLS and auth by modifying `/path/to/pravega/config/standalone-config.properties` file. 
+
    New Config (since Pravega 0.8.x):
    ```
    # Enable and configure Auth: 
