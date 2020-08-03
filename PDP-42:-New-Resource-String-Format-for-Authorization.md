@@ -11,8 +11,8 @@
   * [Proposed Format](#proposed-format)
     + [The "Domain" Part](#the--domain--part)
     + [The "Resource Id" Part](#the--resource-id--part)
-  * [Examples of Resources Proposed Format](#examples-of-the-proposed-format)
-  * [Examples of Resource Patterns](#examples-of-resource-patterns)
+  * [Examples of Resource Strings in Proposed Format](#examples-of-resource-strings-in-proposed-format)
+  * [Examples of Resource Patterns That May Be Used in ACEs by Auth handler Implementations](#examples-of-resource-patterns-that-may-be-used-in-aces-by-auth-handler-implementations)
 
 # Introduction
 
@@ -104,7 +104,7 @@ The table below lists a few examples of resource strings that can be used for ma
 | Key Value Table | `pravega::/scope:MarketData/keyValueTable:LatestScriptPrices` | A Key Value Table `LatestScriptPrices` in Scope `MarketData` |
 | Schema Registry Group | `schemaRegistry::/namespace:mynamespace/group:mygroup` | A group `mygroup` in `mynamespace` namespace | 
 
-## Examples of Resource Patterns 
+## Examples of Resource Patterns That May Be Used in ACEs by Auth handler Implementations
 
 Here are a few examples of resource patterns that Auth Handler plugin (like the built-in Password Auth Handler) may use in their ACEs, to reference multiple resource instances. 
 
