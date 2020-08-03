@@ -11,8 +11,8 @@
   * [Proposed Format](#proposed-format)
     + [The "Domain" Part](#the--domain--part)
     + [The "Resource Id" Part](#the--resource-id--part)
-    + [Examples of the Proposed Format](#examples-of-the-proposed-format)
-    + [Examples of Resource Patterns](#examples-of-resource-patterns)
+  * [Examples of Resources Proposed Format](#examples-of-the-proposed-format)
+  * [Examples of Resource Patterns](#examples-of-resource-patterns)
 
 # Introduction
 
@@ -91,9 +91,9 @@ Unlike the `domain` part, the `resource id` part is mandatory. The specific form
 
    Resource type qualifiers are optional. If absent, they are derived based on the context of use. For example, `/abc` is assumed to represent a scope `abc` in Pravega. Similarly, the resource string `/abc/def` or `abc/def` is assumed to be representing a stream `def` in scope `abc`. 
    
-### Examples of the Proposed Format  
+## Examples of Resource Strings in Proposed Format 
 
-Here are a few examples: 
+The table below lists a few examples of resource strings that can be used for making authorization decisions.
 
 | Resource type | Resource String Example | Description of the example resource |  
 |:-------------:|:-----------------------:|:------------------------------------|
@@ -104,7 +104,7 @@ Here are a few examples:
 | Key Value Table | `pravega::/scope:MarketData/keyValueTable:LatestScriptPrices` | A Key Value Table `LatestScriptPrices` in Scope `MarketData` |
 | Schema Registry Group | `schemaRegistry::/namespace:mynamespace/group:mygroup` | A group `mygroup` in `mynamespace` namespace | 
 
-### Examples of Resource Patterns 
+## Examples of Resource Patterns 
 
 Here are a few examples of resource patterns that Auth Handler plugin (like the built-in Password Auth Handler) may use in their ACEs, to reference multiple resource instances. 
 
