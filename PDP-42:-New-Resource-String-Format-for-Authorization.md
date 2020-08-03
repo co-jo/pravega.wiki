@@ -12,7 +12,7 @@
     + [The "Domain" Part](#the--domain--part)
     + [The "Resource Id" Part](#the--resource-id--part)
   * [Examples of Resource Strings in Proposed Format](#examples-of-resource-strings-in-proposed-format)
-  * [Examples of Resource Patterns That May Be Used in ACEs by Auth handler Implementations](#examples-of-resource-patterns-that-may-be-used-in-aces-by-auth-handler-implementations)
+  * [Examples of Resource Patterns That May Be Used in Access Control Entries](#examples-of-resource-patterns-that-may-be-used-in-access-control-entries)
 - [Conclusion](#conclusion)
 
 # Introduction
@@ -105,16 +105,17 @@ The table below lists a few examples of resource strings that can be used for ma
 | Key Value Table | `pravega::/scope:MarketData/keyValueTable:LatestScriptPrices` | A Key Value Table `LatestScriptPrices` in Scope `MarketData` |
 | Schema Registry Group | `schemaRegistry::/namespace:mynamespace/group:mygroup` | A group `mygroup` in `mynamespace` namespace | 
 
-## Examples of Resource Patterns That May Be Used in ACEs by Auth handler Implementations
+## Examples of Resource Patterns That May Be Used in Access Control Entries
 
-Here are a few examples of resource patterns that Auth Handler plugin (like the built-in Password Auth Handler) may use in their ACEs, to reference multiple resource instances. 
+The table below shows a few examples of resource patterns that Auth Handler plugin (like the built-in Password Auth Handler) may use in their ACEs, to reference multiple resource instances. 
 
 | Resource Pattern | What does it reference? |
 |:----------------|:-------------------------|
 | `*` | All resources in the system |
 | `pravega::/scope:*` | All the Scopes in the system |
-| `pravega::/scope:MarketData/*` | All streams and reader groups in scope `MarketData` |
-| `pravega::/scope:MarketData/stream:*` - All streams in scope `MarketData` |
+| `pravega::/scope:MarketData/*` | All streams, reader groups and key-value tables in scope `MarketData` |
+| `pravega::/scope:MarketData/stream:*` | All streams in scope `MarketData` |
+| `pravega::/scope:MarketData/keyValue:*` | All key value tables in scope `MarketData` |
 
 # Conclusion
 
