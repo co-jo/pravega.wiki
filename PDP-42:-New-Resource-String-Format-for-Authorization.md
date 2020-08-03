@@ -103,7 +103,7 @@ Here are a few examples:
 | Key Value Table | `pravega::/scope:MarketData/keyValueTable:LatestScriptPrices` | A Key Value Table `LatestScriptPrices` in Scope `MarketData` |
 | Schema Registry Group | `schemaRegistry::/namespace:mynamespace/group:mygroup` | A group `mygroup` in `mynamespace` namespace | 
 
-Examples of resource patterns include: 
+Examples of resource patterns that Auth Handler Plugins (like the built-in Password Auth Handler) may use in their ACEs include: 
 
 * `*` - All resources in the system
 * `pravega::/scope:*` - All the Scopes in the system
