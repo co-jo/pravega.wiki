@@ -13,6 +13,7 @@
     + [The "Resource Id" Part](#the--resource-id--part)
   * [Examples of Resource Strings in Proposed Format](#examples-of-resource-strings-in-proposed-format)
   * [Examples of Resource Patterns That May Be Used in ACEs by Auth handler Implementations](#examples-of-resource-patterns-that-may-be-used-in-aces-by-auth-handler-implementations)
+- [Conclusion](#conclusion)
 
 # Introduction
 
@@ -114,3 +115,7 @@ Here are a few examples of resource patterns that Auth Handler plugin (like the 
 | `pravega::/scope:*` | All the Scopes in the system |
 | `pravega::/scope:MarketData/*` | All streams and reader groups in scope `MarketData` |
 | `pravega::/scope:MarketData/stream:*` - All streams in scope `MarketData` |
+
+# Conclusion
+
+TODO
