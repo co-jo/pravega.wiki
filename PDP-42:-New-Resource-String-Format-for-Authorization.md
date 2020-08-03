@@ -12,6 +12,7 @@
     + [The "Domain" Part](#the--domain--part)
     + [The "Resource Id" Part](#the--resource-id--part)
     + [Examples of the Proposed Format](#examples-of-the-proposed-format)
+    + [Examples of Resource Patterns](#examples-of-resource-patterns)
 
 # Introduction
 
@@ -103,9 +104,13 @@ Here are a few examples:
 | Key Value Table | `pravega::/scope:MarketData/keyValueTable:LatestScriptPrices` | A Key Value Table `LatestScriptPrices` in Scope `MarketData` |
 | Schema Registry Group | `schemaRegistry::/namespace:mynamespace/group:mygroup` | A group `mygroup` in `mynamespace` namespace | 
 
-Examples of resource patterns that Auth Handler Plugins (like the built-in Password Auth Handler) may use in their ACEs include: 
+### Examples of Resource Patterns 
 
-* `*` - All resources in the system
-* `pravega::/scope:*` - All the Scopes in the system
-* `pravega::/scope:MarketData/*` - All streams and reader groups in scope `MarketData`.
-* `pravega::/scope:MarketData/stream:*` - All streams in scope `MarketData`. 
+Here are a few examples of resource patterns that Auth Handler plugin (like the built-in Password Auth Handler) may use in their ACEs, to reference multiple resource instances. 
+
+| Resource Pattern | What does it reference? |
+|:----------------|:-------------------------|
+| `*` | All resources in the system |
+| `pravega::/scope:*` | All the Scopes in the system |
+| `pravega::/scope:MarketData/*` | All streams and reader groups in scope `MarketData` |
+| `pravega::/scope:MarketData/stream:*` - All streams in scope `MarketData` |
