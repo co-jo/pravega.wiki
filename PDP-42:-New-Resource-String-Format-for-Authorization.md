@@ -74,7 +74,7 @@ domain::resource-id*
 
 ### The "Domain" Part
 
-The `domain` indicates the susbsystem where the resource string apply, and can take on values `prn` and `prn.scheme-registry`. 
+The `domain` indicates the susbsystem where the resource string apply, and can take on values `prn` (For `Pravega Resource Name`) and `prn.scheme-registry`. 
 
 The `domain` part may be ommitted in ACLs. If omitted, it is derived based on the context. For example, `/` (as opposed to `prn::/` or `prn::/`) denotes the root resource in the respective domains Pravega and Schema Registry. 
 
