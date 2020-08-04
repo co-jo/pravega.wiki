@@ -74,9 +74,9 @@ domain::resource-id*
 
 ### The "Domain" Part
 
-The `domain` indicates the susbsystem where the resource string apply, and can take on values `pravega` and `schemeRegistry`. 
+The `domain` indicates the susbsystem where the resource string apply, and can take on values `prn` and `prn.scheme-registry`. 
 
-The `domain` part may be ommitted in ACLs. If omitted, it is derived based on the context. For example, `/` (as opposed to `pravega::/` or `schemaRegistry::/`) denotes the root resource in the respective domains Pravega and Schema Registry. 
+The `domain` part may be ommitted in ACLs. If omitted, it is derived based on the context. For example, `/` (as opposed to `prn::/` or `prn::/`) denotes the root resource in the respective domains Pravega and Schema Registry. 
 
 ### The "Resource Id" Part
 
@@ -98,12 +98,12 @@ The table below lists a few examples of resource strings that can be used for ma
 
 | Resource type | Resource String Example | Description of the example resource |  
 |:-------------:|:-----------------------:|:------------------------------------|
-| Root | `pravega::/` | Used for creating and listing root level resources like Scopes |
-| Scope | `pravega::/scope:MarketData` | A Scope with name `MarketData` | 
-| Stream | `pravega::/scope:MarketData/stream:Prices` | A Stream `Prices` in Scope `MarketData` |
-| ReaderGroup | `pravega::/scope:MarketData/readerGroup:Prices` | A Reader Group `PriceChangeCalculator` in Scope `MarketData` |
-| Key Value Table | `pravega::/scope:MarketData/keyValueTable:LatestScriptPrices` | A Key Value Table `LatestScriptPrices` in Scope `MarketData` |
-| Schema Registry Group | `schemaRegistry::/namespace:mynamespace/group:mygroup` | A group `mygroup` in `mynamespace` namespace | 
+| Root | `prn::/` | Used for creating and listing root level resources like Scopes |
+| Scope | `prn::/scope:MarketData` | A Scope with name `MarketData` | 
+| Stream | `prn::/scope:MarketData/stream:Prices` | A Stream `Prices` in Scope `MarketData` |
+| ReaderGroup | `prn::/scope:MarketData/readerGroup:Prices` | A Reader Group `PriceChangeCalculator` in Scope `MarketData` |
+| Key Value Table | `prn::/scope:MarketData/keyValueTable:LatestScriptPrices` | A Key Value Table `LatestScriptPrices` in Scope `MarketData` |
+| Schema Registry Group | `prn.schema-registry::/namespace:mynamespace/group:mygroup` | A group `mygroup` in `mynamespace` namespace | 
 
 ## Examples of Resource Patterns That May Be Used in Access Control Entries
 
@@ -112,10 +112,10 @@ The table below shows a few examples of resource patterns that Auth Handler plug
 | Resource Pattern | What does it reference? |
 |:----------------|:-------------------------|
 | `*` | All resources in the system |
-| `pravega::/scope:*` | All the Scopes in the system |
-| `pravega::/scope:MarketData/*` | All streams, reader groups and key-value tables in scope `MarketData` |
-| `pravega::/scope:MarketData/stream:*` | All streams in scope `MarketData` |
-| `pravega::/scope:MarketData/keyValue:*` | All key value tables in scope `MarketData` |
+| `prn::/scope:*` | All the Scopes in the system |
+| `prn::/scope:MarketData/*` | All streams, reader groups and key-value tables in scope `MarketData` |
+| `prn::/scope:MarketData/stream:*` | All streams in scope `MarketData` |
+| `prn::/scope:MarketData/keyValue:*` | All key value tables in scope `MarketData` |
 
 # Conclusion
 
