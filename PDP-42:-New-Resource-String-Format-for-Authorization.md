@@ -80,27 +80,29 @@ The `domain` part may be omitted in ACLs. If omitted, it is derived based on the
 
 Unlike the `domain` part, the `resource-id` part is mandatory. The specific format of the `resource id` part depends on the resource type. All resource strings follow these common rules:
 
-1. All resource types except the root resource are indicated using corresponding tags. Multiple words in the tags are separated by the character `-`. 
-   
-   Below are a few examples: 
-   * Root resource: `prn::/`
-   * A scope: `prn::/scope:myscope` 
-   * A reader group: `prn::/scope:myscope/reader-group:myreaderGroup
+1. All resource types except the root resource are indicated using corresponding tags. 
 
-   Tags include: 
-   * Pravega: `scope`, `stream`, `reader-group`, `key-value-table`
-   * Schema registry: `group`, `namespace`.
+   ```
+   prn::/ <--- the root resource
+   prn::/scope:myscope <--- a specific scope
+   prn::/scope:myscope/stream:mystream <--- a specific stream
+   ```
 
-2. Forward slashes indicate hierarchical relationships. 
-   
-   A scope is under the root resource `/`, and a stream is under a scope. So, a stream is represented as `/scope:<scope-name>/stream:<stream-name>`. 
-   
-2. The root resource is optional for non-root resources. So, `test-scope` and `/test-scope` are equivalent. 
-   
-3. At each level, a resource type qualifier is used. The strings `scope:` and `stream:` in `/scope:<scope-name>/stream:<stream-name>` are examples of resource type qualifiers. 
+2. Forward slashes indicate hierarchical relationships. For example, a scope is under the root resource `/`, and a stream is under a scope. So, a stream `mystream` in scope `myscope` is represented as: 
 
-   Resource type qualifiers are optional. If absent, they are derived based on the context of use. For example, `/abc` is assumed to represent a scope `abc` in Pravega. Similarly, the resource string `/abc/def` or `abc/def` is assumed to be representing a stream `def` in scope `abc`. 
+   ```
+   prn/scope:myscope/stream:mystream`
+   ```
 
+3. The following are the supported tags for denoting resource types. As is illustrated below, multiple words are separated using the `-` character. 
+
+   * _Pravega:_ `scope`, `stream`, `reader-group`, `key-value-table`
+   * _Schema registry:_ `group`, `namespace`.
+
+   Accordingly a `myrg` reader group resource is represented as `prn::/scope:myscope/reader-group:myrg`
+
+See some more examples in the next section.
+  
 # Examples   
 
 ## Sample Resource Strings in Proposed Format 
