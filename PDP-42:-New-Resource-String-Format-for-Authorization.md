@@ -126,6 +126,6 @@ The table below shows a few examples of resource patterns that Auth Handler plug
 |:----------------|:-------------------------|
 | `*` | All resources in the system |
 | `prn::/scope:*` | All the Scopes in the system |
-| `prn::/scope:MarketData/*` | All streams, reader groups and key-value tables in scope `MarketData` |
+| `prn::/scope:MarketData/*` | All direct and indirect child objects under the `MarketData` scope. |
 | `prn::/scope:MarketData/stream:*` | All streams in scope `MarketData` |
 | `prn::/scope:MarketData/key-value-table:*` | All key value tables in scope `MarketData` |
