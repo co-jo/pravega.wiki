@@ -94,12 +94,12 @@ Unlike the `domain` part, the `resource-id` part is mandatory. The specific form
    prn/scope:myscope/stream:mystream`
    ```
 
-3. The following are the supported tags for denoting resource types. As is illustrated below, multiple words are separated using the `-` character. 
+3. The following are the supported tags for denoting resource types. Additional tags may be added in the future. Also, as is illustrated below, multiple words are separated using the `-` character. 
 
    * _Pravega:_ `scope`, `stream`, `reader-group`, `key-value-table`
-   * _Schema registry:_ `group`, `namespace`.
+   * _Schema registry:_ `group`, `namespace`
 
-   Accordingly a `myrg` reader group resource is represented as `prn::/scope:myscope/reader-group:myrg`
+   Accordingly, a `myrg` reader group resource is represented as `prn::/scope:myscope/reader-group:myrg`
 
 See some more examples in the next section.
   
