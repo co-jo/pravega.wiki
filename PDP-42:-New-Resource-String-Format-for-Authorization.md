@@ -11,9 +11,9 @@
   * [Proposed Format](#proposed-format)
     + [The "Domain" Part](#the--domain--part)
     + [The "Resource Id" Part](#the--resource-id--part)
-  * [Examples of Resource Strings in Proposed Format](#examples-of-resource-strings-in-proposed-format)
-  * [Examples of Resource Patterns That May Be Used in Access Control Entries](#examples-of-resource-patterns-that-may-be-used-in-access-control-entries)
-- [Conclusion](#conclusion)
+- [Examples](#examples)
+  * [Sample Resource Strings in Proposed Format](#sample-resource-strings-in-proposed-format)
+  * [Sample Resource Patterns That May Be Used in Access Control Entries](#sample-resource-patterns-that-may-be-used-in-access-control-entries)
 
 # Introduction
 
@@ -67,30 +67,43 @@ Here are the key constraints:
 The following is the general format of the resource string:
 
 ```
-domain::resource-id* 
+domain::resource-id
 ```
 
 ### The "Domain" Part
 
 The `domain` indicates the susbsystem where the resource string apply, and can take on values `prn` (For `Pravega Resource Name`) and `prn.scheme-registry`. 
 
-The `domain` part may be ommitted in ACLs. If omitted, it is derived based on the context. For example, `/` (as opposed to `prn::/` or `prn::/`) denotes the root resource in the respective domains Pravega and Schema Registry. 
+The `domain` part may be omitted in ACLs. If omitted, it is derived based on the context. For example, `/` (as opposed to `prn::/` or `prn::/`) denotes the root resource in the respective domains Pravega and Schema Registry. 
 
 ### The "Resource Id" Part
 
-Unlike the `domain` part, the `resource id` part is mandatory. The specific format of the `resource id` part depends on the resource type. All resource strings follow these common rules:
+Unlike the `domain` part, the `resource-id` part is mandatory. The specific format of the `resource id` part depends on the resource type. All resource strings follow these common rules:
 
-1. Forward slashes indicate hierarchical relationships. 
+1. All resource types except the root resource are indicated using corresponding tags. Multiple words in the tags are separated by the character `-`. 
    
-   A scope is under the root resource, and a stream is under a scope. So, a stream is represented as `/scope:<scope-name>/stream:<stream-name>`. 
+   Below are a few examples: 
+   * Root resource: `prn::/`
+   * A scope: `prn::/scope:myscope` 
+   * A reader group: `prn::/scope:myscope/reader-group:myreaderGroup
+
+   Tags include: 
+   * Pravega: `scope`, `stream`, `reader-group`, `key-value-table`
+   * Schema registry: `group`, `namespace`.
+
+2. Forward slashes indicate hierarchical relationships. 
+   
+   A scope is under the root resource `/`, and a stream is under a scope. So, a stream is represented as `/scope:<scope-name>/stream:<stream-name>`. 
    
 2. The root resource is optional for non-root resources. So, `test-scope` and `/test-scope` are equivalent. 
    
-3. At each level, a resource type qualifier may optionally be used. The strings `scope:` and `stream:` in `/scope:<scope-name>/stream:<stream-name>` are examples of resource type qualifiers. 
+3. At each level, a resource type qualifier is used. The strings `scope:` and `stream:` in `/scope:<scope-name>/stream:<stream-name>` are examples of resource type qualifiers. 
 
    Resource type qualifiers are optional. If absent, they are derived based on the context of use. For example, `/abc` is assumed to represent a scope `abc` in Pravega. Similarly, the resource string `/abc/def` or `abc/def` is assumed to be representing a stream `def` in scope `abc`. 
-   
-## Examples of Resource Strings in Proposed Format 
+
+# Examples   
+
+## Sample Resource Strings in Proposed Format 
 
 The table below lists a few examples of resource strings that can be used for making authorization decisions.
 
@@ -99,11 +112,11 @@ The table below lists a few examples of resource strings that can be used for ma
 | Root | `prn::/` | Used for creating and listing root level resources like Scopes |
 | Scope | `prn::/scope:MarketData` | A Scope with name `MarketData` | 
 | Stream | `prn::/scope:MarketData/stream:Prices` | A Stream `Prices` in Scope `MarketData` |
-| ReaderGroup | `prn::/scope:MarketData/readerGroup:Prices` | A Reader Group `PriceChangeCalculator` in Scope `MarketData` |
-| Key Value Table | `prn::/scope:MarketData/keyValueTable:LatestScriptPrices` | A Key Value Table `LatestScriptPrices` in Scope `MarketData` |
+| ReaderGroup | `prn::/scope:MarketData/reader-group:Prices` | A Reader Group `PriceChangeCalculator` in Scope `MarketData` |
+| Key Value Table | `prn::/scope:MarketData/key-value-table:LatestScriptPrices` | A Key Value Table `LatestScriptPrices` in Scope `MarketData` |
 | Schema Registry Group | `prn.schema-registry::/namespace:mynamespace/group:mygroup` | A group `mygroup` in `mynamespace` namespace | 
 
-## Examples of Resource Patterns That May Be Used in Access Control Entries
+## Sample Resource Patterns That May Be Used in Access Control Entries
 
 The table below shows a few examples of resource patterns that Auth Handler plugin (like the built-in Password Auth Handler) may use in their ACEs, to reference multiple resource instances. 
 
@@ -113,8 +126,4 @@ The table below shows a few examples of resource patterns that Auth Handler plug
 | `prn::/scope:*` | All the Scopes in the system |
 | `prn::/scope:MarketData/*` | All streams, reader groups and key-value tables in scope `MarketData` |
 | `prn::/scope:MarketData/stream:*` | All streams in scope `MarketData` |
-| `prn::/scope:MarketData/keyValue:*` | All key value tables in scope `MarketData` |
-
-# Conclusion
-
-TODO
+| `prn::/scope:MarketData/key-value-table:*` | All key value tables in scope `MarketData` |
