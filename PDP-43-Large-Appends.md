@@ -17,7 +17,7 @@ The current maximum Stream Event size is 8MB. This is adequate for the vast majo
 
 # Requirements
 After PDP 43 is implemented, Pravega should:
-1. Accept Events larger than 8MB. Maximum should be hardcoded to 1024GB.
+1. Accept Events larger than 8MB. Maximum should be hardcoded to 1024MB.
 2. Large Events should match the ingress/egress performance of writing/reading the same amount of data using the classic (8MB max) API. 
     - Example. Appending a 1GB Event should have comparable throughput to appending 128 8MB Events in short sequence from the same Client Application/Writer. Similarly on the read side.
 3. There should not be any added memory pressure on the client. The Pravega Client should not buffer the whole event in the host application memory nor force the calling code to do so.
@@ -28,6 +28,13 @@ Out of scope:
     - Cross-scaling support may be added in a future Pravega release.
 
 # Design
+## Brute force
+This approach will take the entire Large Event from the user code and send it (as one Append) to the Server. Seemingly simple, this approach is actually infeasible due to a number of factors:
+- We cannot buffer the whole Large Append on the Client Side (breaks Requirement 3)
+- While we may be able to buffer one such Large Append on the Server Side, this approach will not scale - a few concurrent Large Appends will quickly overrun the memory capacity of the Segment Store.
+    - The Segment Store buffers an Append until all of its components are received (the Client may choose to split that append into smaller segments)
+- Transmission problems. The maximum frame size we can send over the Wire Protocol is 16MB. We are therefore forced to split the append into smaller segments and send individually. Any disconnect will force us to restart the whole process.
+
 ## Using existing Stream Transactions
 This approach would work in the following way:
 1. When a Large Event is about to be appended, a Transaction is opened (using the Controller).
@@ -46,6 +53,45 @@ Cons:
 - Stream Transactions incur noticeable costs in terms of resources and latency (due to their distributed nature). They are not appropriate for the high frequency required for Large Events and would significantly drag down system performance if used.
 
 ## Using Micro Transactions 
+This idea is inspired by the regular Stream Transaction workflow, however we can make certain improvements to eliminate the major pain points. This idea builds upon the fact that a Large Append will go to a single Segment (and we know that Segment since we know the Routing Key). As such, we do not need to create an entire Stream Transaction using the Controller - the transaction can be localized at the Stream Segment level. In addition, by making certain tweaks to the internals of the Client, we can ensure that, even if we split the Large Event into smaller chunks, those chunks will not appear as individual Events within the Stream.
+
+This approach would work as follows.
+Segment Store-managed Transactions (aka, Micro Transactions)
+- These are per-segment transactions. The Segment Store creates and manages them at the request of the Client. Each Micro Transaction is implemented by a **Transient Segment**.
+- Workflow
+    1. Create Transient Segment for Segment S (request received via Wire Protocol).
+    2. Segment Store generates name *TS* as a function of S (i.e., by appending some UUID to the name). It registers TS in the in-memory metadata (not in the Container Segment Metadata).
+        - In-memory is sufficient (since this implies a record of it is in Tier 1). Since we do not expect this segment to be around for long, there is no need to store it in the Container Segment Metadata (avoid the overhead).
+    3. TS behaves like any other Segment. We can write to it, read from it, have attributes, and be merged into others.
+        - TS will have a maximum of 4 Extended Attributes (down from Unlimited for regular Segments). Since a single Writer Id is expected to write to it, this should be sufficient).
+        - TS will be tiered down to LTS similarly to any other Segment.
+        - TS has a short lifespan. Any Transient Segment has an **Idle Expiration Time**. If no append has been made to a Transient Segment within this system-wide elapsed time, the Transient Segment TS will be automatically deleted by the Segment Store. This can be piggybacked onto the Metadata Cleanup job that runs periodically. The idle time tracking will be reset upon a Segment Container failover - to give writers enough time to reconnect and resume writing.
+    4. When the Writer is done writing data to TS, it can do a (new) **Merge Segment with Header** (MSH) operation on TS->S.
+        - A MSH is just like a Merge Segment operation, but it allows the calling code to atomically insert a header immediately before the start of the merged Segment (we'll see how this is used later on).
+        - Ex. Segment S has contents `01234`, and TS has contents `789`. We do a MSH(TS, S, `56`) and after it is complete, S will be `0123456789`.
+    5. TS can be deleted at the request of the Writer (if the Large Append is aborted) or automatically if it becomes idle. 
+
+Writer Side:
+1. EventStreamWriter receives a Large Append to process. 
+    - We need a new API to support this. The current Serializer-based API requires us to have all the Event's data at-hand, which violates Requirement 3. Let's name this as `EventStreamWriter.beginAppend(routingKey)`; this will return a `SegmentedEventStreamWriter` (SESW) object.
+    - The SESW is a ByteStreamWriter that has explicit `abort` and `commit` methods.
+2. The application code uses the SESW to upload the Large Append. 
+    - The SESW targets the Transient Segment that has just been created for this Large Append.
+    - The SESW has the added benefit of not adding Event Envelopes (so whatever the application writes, it writes as-is). This is a behavior inherited from the ByteStreamWriter.
+3. If the application decides to abort the Large Append, it can do one of the following:
+    - `SESW.abort()`
+    - Do nothing (Transient Segment will be auto-deleted once idle).
+4. When the application is done with the Large Append it can invoke `SESW.commit` (TBD: Can we do this with just `flush/close`?). This will cause the following to happen:
+    - The accumulated length of the Large Append is L (the SESW can keep track of that)
+    - A `MergeSegmentWithHeader` request is made to the Segment Store, instructing to merge the Transient Segment that we have just uploaded to with the Header being the regular Event Header corresponding to L (i.e., add the Event Envelope).
+5. The Writer will need to handle disconnects/reconnects. It should use offset-conditional appends or attribute-conditional appends on the Transient Segment to keep track of what has been written so far and what not. It should buffer all unacknowledged data for seamless retransmission.
+    - The ByteStreamWriter may already do that, but for clarity, this needs to be done here.
+6. The Writer will abort the Large Append if the target segment is Sealed (for whatever reason). This situation is out of scope for this proposal.
+7. TBD. How to handle ordering guarantees for Writers (i.e., we have a number of other regular appends on the same EventStreamWriter while we perform this Large Append - how do we guarantee order?)
+
+Reader Side:
+TBD
+
 
 # Client API
 
