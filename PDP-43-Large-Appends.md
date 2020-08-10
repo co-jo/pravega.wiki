@@ -1,5 +1,5 @@
 **Status: DRAFT/UNDER CONSTRUCTION.**
-Discussion and comments in [Issue XYZ](https://github.com/pravega/pravega/issues/XYZ).
+Discussion and comments in [Issue 5056](https://github.com/pravega/pravega/issues/5056).
 
 Table of Contents:
 1. [Motivation](#motivation)  
