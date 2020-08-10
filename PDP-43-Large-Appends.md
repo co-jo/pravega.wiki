@@ -19,6 +19,7 @@ The current maximum Stream Event size is 8MB. This is adequate for the vast majo
 After PDP 43 is implemented, Pravega should:
 1. Accept Events larger than 8MB. Maximum should be hardcoded to 1024GB.
 2. Large Events should match the ingress/egress performance of writing/reading the same amount of data using the classic (8MB max) API. 
+    - Example. Appending a 1GB Event should have comparable throughput to appending 128 8MB Events in short sequence from the same Client Application/Writer. Similarly on the read side.
 3. There should not be any added memory pressure on the client. The Pravega Client should not buffer the whole event in the host application memory nor force the calling code to do so.
     - This is currently not possible with the current Client API so it is acceptable to provide a slightly modified API to support large events. Current API must be backwards compatible with no breaking contract changes.
 
@@ -27,6 +28,24 @@ Out of scope:
     - Cross-scaling support may be added in a future Pravega release.
 
 # Design
+## Using existing Stream Transactions
+This approach would work in the following way:
+1. When a Large Event is about to be appended, a Transaction is opened (using the Controller).
+2. We split the Event in smaller chunks (8MB max each) and append them to the Transaction using the same Routing Key as the Large Append.
+3. When we finished, we commit the Transactions.
+
+Pros:
+- Uses existing infrastructure.
+- Low cost of development.
+- Is not affected by scaling events.
+- Transactions are atomic and their contents (per Routing Key) are added as a contiguous block to the target Segment (so the Large Event could be reconstructed).
+
+Cons: 
+- Each individual append is an Event in itself, with Envelope Header included. Readers will need special handling to differentiate this from regular Events and compose the Large Event.
+- The application code itself would be responsible with breaking up the Large Event into smaller chunks and then recomposing it.
+- Stream Transactions incur noticeable costs in terms of resources and latency (due to their distributed nature). They are not appropriate for the high frequency required for Large Events and would significantly drag down system performance if used.
+
+## Using Micro Transactions 
 
 # Client API
 
