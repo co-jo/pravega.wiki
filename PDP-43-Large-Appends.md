@@ -13,8 +13,18 @@ Table of Contents:
 ***
 
 # Motivation
+The current maximum Stream Event size is 8MB. This is adequate for the vast majority of Streaming use cases that Pravega can encounter, however there are a few that require more. Video streaming devices, for example, may require more than 8MB per *atomic* write (the reasons are many: an uncompressed 4K frame has just under 8.3M pixels, each of which taking more than 4 bytes each; a video compressor may end up writing multiple frames at once, with the total write size easily exceeding 100MB). There are other use cases out there, but this one is most relatable to the world of Event Streaming.
 
 # Requirements
+After PDP 43 is implemented, Pravega should:
+1. Accept Events larger than 8MB. Maximum should be hardcoded to 1024GB.
+2. Large Events should match the ingress/egress performance of writing/reading the same amount of data using the classic (8MB max) API. 
+3. There should not be any added memory pressure on the client. The Pravega Client should not buffer the whole event in the host application memory nor force the calling code to do so.
+    - This is currently not possible with the current Client API so it is acceptable to provide a slightly modified API to support large events. Current API must be backwards compatible with no breaking contract changes.
+
+Out of scope:
+- Large appends will not be supported cross-scaling boundaries. If an Append is initiated on Segment A, and Segment A is then sealed (as a result of a split/merge), then the Append should be aborted and retried by the calling code (the user).
+    - Cross-scaling support may be added in a future Pravega release.
 
 # Design
 
