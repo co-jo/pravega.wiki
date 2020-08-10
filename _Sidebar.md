@@ -29,3 +29,4 @@
     * [PDP-40: Consistent order guarantees for storage flushes](https://github.com/pravega/pravega/wiki/PDP-40:-Consistent-order-guarantees-for-storage-flushes)
     * [PDP-41: Enabling Transport Layer Security (TLS) for External Clients](https://github.com/pravega/pravega/wiki/PDP-41:-Enabling-Transport-Layer-Security-(TLS)-for-External-Clients)
     * [PDP-42: New Resource String Format for Authorization](https://github.com/pravega/pravega/wiki/PDP-42:-New-Resource-String-Format-for-Authorization)
+    * [PDP-43: Large Appends](https://github.com/pravega/pravega/wiki/PDP-43-Large-Appends)
