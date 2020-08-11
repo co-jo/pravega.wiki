@@ -27,7 +27,7 @@ Out of scope:
 - Large appends will not be supported cross-scaling boundaries. If an Append is initiated on Segment A, and Segment A is then sealed (as a result of a split/merge), then the Append should be aborted and retried by the calling code (the user).
     - Cross-scaling support may be added in a future Pravega release.
 
-# Design
+# Other Considered Approaches
 ## Brute force
 This approach will take the entire Large Event from the user code and send it (as one Append) to the Server. Seemingly simple, this approach is actually infeasible due to a number of factors:
 - We cannot buffer the whole Large Append on the Client Side (breaks Requirement 3)
@@ -52,11 +52,14 @@ Cons:
 - The application code itself would be responsible with breaking up the Large Event into smaller chunks and then recomposing it.
 - Stream Transactions incur noticeable costs in terms of resources and latency (due to their distributed nature). They are not appropriate for the high frequency required for Large Events and would significantly drag down system performance if used.
 
-## Using Micro Transactions 
-This idea is inspired by the regular Stream Transaction workflow, however we can make certain improvements to eliminate the major pain points. This idea builds upon the fact that a Large Append will go to a single Segment (and we know that Segment since we know the Routing Key). As such, we do not need to create an entire Stream Transaction using the Controller - the transaction can be localized at the Stream Segment level. In addition, by making certain tweaks to the internals of the Client, we can ensure that, even if we split the Large Event into smaller chunks, those chunks will not appear as individual Events within the Stream.
+# Design
+We propose using a new concept called **Micro Transactions**.
+
+This idea is inspired by the regular Stream Transaction workflow, however we can make certain improvements to eliminate the major pain points. We build upon the fact that a Large Append will go to a single Segment (and we know that Segment since we know the Routing Key). As such, we do not need to create an entire Stream Transaction using the Controller - the transaction can be localized at the Stream Segment level. In addition, by making certain tweaks to the internals of the Client, we can ensure that, even if we split the Large Event into smaller chunks, those chunks will not appear as individual Events within the Stream.
 
 This approach would work as follows.
-Segment Store-managed Transactions (aka, Micro Transactions)
+
+**Segment Store-managed Transactions (aka, Micro Transactions)**
 - These are per-segment transactions. The Segment Store creates and manages them at the request of the Client. Each Micro Transaction is implemented by a **Transient Segment**.
 - Workflow
     1. Create Transient Segment for Segment S (request received via Wire Protocol).
@@ -71,13 +74,12 @@ Segment Store-managed Transactions (aka, Micro Transactions)
         - Ex. Segment S has contents `01234`, and TS has contents `789`. We do a MSH(TS, S, `56`) and after it is complete, S will be `0123456789`.
     5. TS can be deleted at the request of the Writer (if the Large Append is aborted) or automatically if it becomes idle. 
 
-Writer Side:
-1. EventStreamWriter receives a Large Append to process. 
-    - We need a new API to support this. The current Serializer-based API requires us to have all the Event's data at-hand, which violates Requirement 3. Let's name this as `EventStreamWriter.beginAppend(routingKey)`; this will return a `SegmentedEventStreamWriter` (SESW) object.
-    - The SESW is a ByteStreamWriter that has explicit `abort` and `commit` methods.
-2. The application code uses the SESW to upload the Large Append. 
-    - The SESW targets the Transient Segment that has just been created for this Large Append.
-    - The SESW has the added benefit of not adding Event Envelopes (so whatever the application writes, it writes as-is). This is a behavior inherited from the ByteStreamWriter.
+**Writer Side**
+We need a new API to support this. The current Serializer-based API requires us to have all the Event's data at-hand, which violates Requirement 3. Let's name this as `EventStreamWriter.beginAppend(routingKey)`; this will return a `SegmentedEventStreamWriter` (SESW) object. The SESW is a `ByteStreamWriter` that has explicit `abort` and `commit` methods. The SESW has the added benefit of not adding Event Envelopes (so whatever the application writes, it writes as-is). This is a behavior inherited from the ByteStreamWriter.
+
+1. EventStreamWriter receives a Large Append to process for segment S. 
+    - A Transient Segment TS is created for Segment S and a SESW is returned that writes solely to TS. 
+2. The application code uses the SESW to upload the Large Append to TS. The SESW exposes an `OutputStream` API which should make this a familiar programming interface for anyone used to dealing with writing large amounts of data. 
 3. If the application decides to abort the Large Append, it can do one of the following:
     - `SESW.abort()`
     - Do nothing (Transient Segment will be auto-deleted once idle).
@@ -85,12 +87,25 @@ Writer Side:
     - The accumulated length of the Large Append is L (the SESW can keep track of that)
     - A `MergeSegmentWithHeader` request is made to the Segment Store, instructing to merge the Transient Segment that we have just uploaded to with the Header being the regular Event Header corresponding to L (i.e., add the Event Envelope).
 5. The Writer will need to handle disconnects/reconnects. It should use offset-conditional appends or attribute-conditional appends on the Transient Segment to keep track of what has been written so far and what not. It should buffer all unacknowledged data for seamless retransmission.
-    - The ByteStreamWriter may already do that, but for clarity, this needs to be done here.
+    - The `ByteStreamWriter` may already do that, but for clarity, this needs to be done here.
 6. The Writer will abort the Large Append if the target segment is Sealed (for whatever reason). This situation is out of scope for this proposal.
 7. TBD. How to handle ordering guarantees for Writers (i.e., we have a number of other regular appends on the same EventStreamWriter while we perform this Large Append - how do we guarantee order?)
 
-Reader Side:
-TBD
+**Reader Side**
+We need a modification on the Reader side as well. The EventStreamReader has a method called `EventRead<T> readNextEvent(Timeout)` which produces the next Event to be consumed by this reader. We want to keep this consumption pattern, however the `EventRead` currently encapsulates the whole Event data (it requires it to be stored in memory and run through the Serializer to create a Java object for the application). This is not ideal as it would break Requirement 3.
+
+We suggest the following reading workflow (modification are highlighted):
+1. `EventStreamReader.readNextEvent()` works as before: it returns an `EventRead` object.
+2. While fetching the Event, the Reader will look at the Event header and inspect the `Length` of the Event. If the `Length` is less than or equal to 8MB, this is a regular Event and nothing will work differently. Otherwise this is a Large Event and we'll need to go through a modified workflow.
+3. If a Small Event, then `EventRead` will work exactly as today. No changes.
+4. If a Large Event:
+- The Reader may pre-buffer the first 8MB (since it may have already read them as part of reading the header).
+- `EventRead.getEvent` will throw an `EventTooLargeException` when invoked. This exception will instruct to use the API below.
+- `EventRead.beginGetEvent` will return a `ByteStreamReader` object that is targeting the Event's Segment and is bounded to the length of the Event (it may not read beyond the Event's boundary). 
+    - This call may also be used to read regular events.
+    - Care must be taken such that `getEvent()` may prefetch some Event but `beginGetEvent` must return that whole data again. Also, once an Event has been fully served (either via `getEvent` or `beginGetEvent`), that Event should no longer be available via either API.
+    - `getEvent` should not allow advancing the reader while `beginGetEvent` has an open `ByteStreamReader` (i.e., no concurrent reads from the same reader).
+
 
 
 # Client API
