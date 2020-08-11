@@ -18,4 +18,4 @@ In the case the stream has a retention policy configured, the following data str
 2. Stream cut reference record: records time and size -- size is 16 bytes
 3. Stream cut record: contains stream cut information for each cut-- size is 16 + (# of segments in stream cut) * 16
 
-In general, it is difficult to estimate the byte overhead of stream metadata, since it changes as the stream evolves, and may contain temporary information such as transaction metadata.
+In general, it is difficult to estimate the byte overhead of stream metadata, since it changes as the stream evolves, and may contain temporary information such as transaction metadata. For a stream with a single segment and that never scales, the size of its metadata is 128 bytes.
