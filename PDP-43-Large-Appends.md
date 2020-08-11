@@ -108,10 +108,38 @@ We suggest the following reading workflow (modification are highlighted):
     - `getEvent` should not allow advancing the reader while `beginGetEvent` has an open `ByteStreamReader` (i.e., no concurrent reads from the same reader).
 
 ### Event Serialization
-Using the approach above will deviate from our pattern of accepting a Java Object and using a Serializer to convert that to a ByteBuffer (on the writer side) and then using the same Serializer to convert it back into a Java Object on the reader side. Attempting to use the `Serializer` in its current form would cause us to violate Requirement 3 (buffering data at Writer/Reader side), which is why we suggested integrating the `ByteStreamWriter`/`ByteStreamReader` into the `EventStreamWriter` and `EventStreamReader`. Given the sheer size of the Events we are dealing with, it is hard to imagine how a plain Java Object could be serialized to such a large value. However, there might be cases where each such Large Event may have some tiny metadata (relatively speaking) that is associated with it. In this case, we may recommend encoding this data along with the rest of the object using the `ByteStreamWriter`. Since this essentially extends `OutputStream`, the user can easily wrap that in a `DataOutputStream` which will allow encoding typed data.
+Using the approach above will deviate from our pattern of accepting a Java Object and using a Serializer to convert that to a ByteBuffer (on the writer side) and then using the same Serializer to convert it back into a Java Object on the reader side. Attempting to use the `Serializer` in its current form would cause us to violate Requirement 3 (buffering data at Writer/Reader side), which is why we suggested integrating the `ByteStreamWriter`/`ByteStreamReader` into the `EventStreamWriter` and `EventStreamReader`. 
+
+Given the sheer size of the Events we are dealing with, it is hard to imagine how a plain Java Object could be serialized to such a large value. However, there might be cases where each such Large Event may have some tiny metadata (relatively speaking) that is associated with it. In this case, we may recommend encoding this data along with the rest of the object using the `ByteStreamWriter`. Since this essentially extends `OutputStream`, the user can easily wrap that in a `DataOutputStream` which will allow encoding typed data.
 
 # Client API
+The following changes are expected on the Client side API
+- `class SegmentedEventStreamWriter extends OutputStream`
+    - `void abort()` - deletes Transient Segment and closes the instance.
+    - `void close()` - commits Transient Segment and closes the instance.
+    - Uses `ByteStreamWriter` underneath. We don't want inheriting from this one since it exposes additional methods that we do not want the application to use.
+- `class SegmentedEventStreamReader extends InputStream`
+    - Uses `ByteStreamReader` underneath. We don't want inheriting from this one since it exposes additional methods that we do not want the application to use.    
+- `EventStreamWriter`
+    - `SegmentedEventStreamWriter beginLargeAppend(String routingKey)`
+        - Begins a Large Append (see [Writer Side](#writer-side)).
+- `EventRead<>` (returned as part of `EventStreamReader.readNextEvent`).
+    - `T getEvent()` will throw a `EventTooLargeException` (a `RuntimeException`) if the event to return exceeds 8MB
+    - `SegmentedEventStreamReader beginGetEvent()`
 
 # Segment Store Changes
+Support for Transient Segments
+- `CompletableFuture<String> SegmentStore.createTransientSegment(String parentSegmentName)` 
+    - Same as CreateSegment but fewer arguments allowed (no initial attributes and Segment-Store assigned LTS rolling policy)
+    - Returns the name of the newly created Transient Segment. 
+    - This can be used for the following APIs (inherited from regular segments): `append`, `read`, `mergeSegment`.
+    - The following APIs will be disallowed: `seal`, `truncate`, `updateAttributes`.
+- Internal Segment Metadata
+    - Add a boolean field `isTransient`
+    - Keep track of last used time (wall clock). This is reset with every append or when a container failover happens.
+- Metadata Cleaner
+    - Delete Transient Segments that have been idle.
+- Segment Store Configuration
+    - Define idle timeout.
 
 # Client and Wire Protocol Changes
