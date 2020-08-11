@@ -112,7 +112,7 @@ Using the approach above will deviate from our pattern of accepting a Java Objec
 
 Given the sheer size of the Events we are dealing with, it is hard to imagine how a plain Java Object could be serialized to such a large value. However, there might be cases where each such Large Event may have some tiny metadata (relatively speaking) that is associated with it. In this case, we may recommend encoding this data along with the rest of the object using the `ByteStreamWriter`. Since this essentially extends `OutputStream`, the user can easily wrap that in a `DataOutputStream` which will allow encoding typed data.
 
-# Client API
+# Client
 The following changes are expected on the Client side API
 - `class SegmentedEventStreamWriter extends OutputStream`
     - `void abort()` - deletes Transient Segment and closes the instance.
@@ -134,6 +134,8 @@ Support for Transient Segments
     - Returns the name of the newly created Transient Segment. 
     - This can be used for the following APIs (inherited from regular segments): `append`, `read`, `mergeSegment`.
     - The following APIs will be disallowed: `seal`, `truncate`, `updateAttributes`.
+- `CompletableFuture<Void> SegmentStore.mergeSegment(String sourceSegmentName, String parentSegmentName, BufferView header)`
+    - Performs a Merge-With-Header. See above in [Design](#design) about details.
 - Internal Segment Metadata
     - Add a boolean field `isTransient`
     - Keep track of last used time (wall clock). This is reset with every append or when a container failover happens.
@@ -141,5 +143,14 @@ Support for Transient Segments
     - Delete Transient Segments that have been idle.
 - Segment Store Configuration
     - Define idle timeout.
+- `MergeWithHeaderOperation`
+    - New operation that allows a Merge Segment with Header
+    - This will be a hybrid of the `StreamSegmentAppendOperation` and `MergeSegmentOperation` but we need a new one to ensure atomicity.
+    - Internally it may be split in 2: a `CachedStreamSegmentAppendOperation` (for the header) and a `MergeSegmentOperation` (for the merge)  - as long as the two are atomically accepted into the system.
 
-# Client and Wire Protocol Changes
+# Wire Protocol Changes
+(TBD on final wire command naming)
+- `CreateSegmentTransaction`/`CreateTransientSegment`
+    - Requests the creation of a Transient Segment (wired up into `SegmentStore.createTransientSegment`)
+- `MergeSegmentTransaction`
+    - Requests the merger of a Transient Segment with a specified header (wired up into `SegmentStore.mergeSegment(Source, Target, Header)`).
