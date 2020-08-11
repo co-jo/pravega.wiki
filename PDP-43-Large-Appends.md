@@ -1,4 +1,4 @@
-**Status: DRAFT/UNDER CONSTRUCTION.**
+**Status: UNDER REVIEW.**
 Discussion and comments in [Issue 5056](https://github.com/pravega/pravega/issues/5056).
 
 Table of Contents:
@@ -128,7 +128,7 @@ The following changes are expected on the Client side API
     - `SegmentedEventStreamReader beginGetEvent()`
 
 # Segment Store Changes
-Support for Transient Segments
+Support for Transient Segments:
 - `CompletableFuture<String> SegmentStore.createTransientSegment(String parentSegmentName)` 
     - Same as CreateSegment but fewer arguments allowed (no initial attributes and Segment-Store assigned LTS rolling policy)
     - Returns the name of the newly created Transient Segment. 
