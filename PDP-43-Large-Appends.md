@@ -4,10 +4,11 @@ Discussion and comments in [Issue 5056](https://github.com/pravega/pravega/issue
 Table of Contents:
 1. [Motivation](#motivation)  
 2. [Requirements](#requirements)  
-3. [Design](#design)  
-4. [Client API](#client-api)  
-5. [Segment Store Changes](#server-side-changes)  
-6. [Client and Wire Protocol Changes](#client-and-wire-protocol-changes)
+3. [Other Considered Approaches](#other-considered-approaches)
+4. [Design](#design)  
+5. [Client API](#client-api)  
+6. [Segment Store Changes](#server-side-changes)  
+7. [Client and Wire Protocol Changes](#client-and-wire-protocol-changes)
 
 
 ***
@@ -59,7 +60,7 @@ This idea is inspired by the regular Stream Transaction workflow, however we can
 
 This approach would work as follows.
 
-**Segment Store-managed Transactions (aka, Micro Transactions)**
+### Segment Store-managed Transactions (aka, Micro Transactions)
 - These are per-segment transactions. The Segment Store creates and manages them at the request of the Client. Each Micro Transaction is implemented by a **Transient Segment**.
 - Workflow
     1. Create Transient Segment for Segment S (request received via Wire Protocol).
@@ -74,7 +75,7 @@ This approach would work as follows.
         - Ex. Segment S has contents `01234`, and TS has contents `789`. We do a MSH(TS, S, `56`) and after it is complete, S will be `0123456789`.
     5. TS can be deleted at the request of the Writer (if the Large Append is aborted) or automatically if it becomes idle. 
 
-**Writer Side**
+### Writer Side
 We need a new API to support this. The current Serializer-based API requires us to have all the Event's data at-hand, which violates Requirement 3. Let's name this as `EventStreamWriter.beginAppend(routingKey)`; this will return a `SegmentedEventStreamWriter` (SESW) object. The SESW is a `ByteStreamWriter` that has explicit `abort` and `commit` methods. The SESW has the added benefit of not adding Event Envelopes (so whatever the application writes, it writes as-is). This is a behavior inherited from the ByteStreamWriter.
 
 1. EventStreamWriter receives a Large Append to process for segment S. 
@@ -91,7 +92,7 @@ We need a new API to support this. The current Serializer-based API requires us 
 6. The Writer will abort the Large Append if the target segment is Sealed (for whatever reason). This situation is out of scope for this proposal.
 7. TBD. How to handle ordering guarantees for Writers (i.e., we have a number of other regular appends on the same EventStreamWriter while we perform this Large Append - how do we guarantee order?)
 
-**Reader Side**
+### Reader Side
 We need a modification on the Reader side as well. The EventStreamReader has a method called `EventRead<T> readNextEvent(Timeout)` which produces the next Event to be consumed by this reader. We want to keep this consumption pattern, however the `EventRead` currently encapsulates the whole Event data (it requires it to be stored in memory and run through the Serializer to create a Java object for the application). This is not ideal as it would break Requirement 3.
 
 We suggest the following reading workflow (modification are highlighted):
@@ -106,7 +107,8 @@ We suggest the following reading workflow (modification are highlighted):
     - Care must be taken such that `getEvent()` may prefetch some Event but `beginGetEvent` must return that whole data again. Also, once an Event has been fully served (either via `getEvent` or `beginGetEvent`), that Event should no longer be available via either API.
     - `getEvent` should not allow advancing the reader while `beginGetEvent` has an open `ByteStreamReader` (i.e., no concurrent reads from the same reader).
 
-
+### Event Serialization
+Using the approach above will deviate from our pattern of accepting a Java Object and using a Serializer to convert that to a ByteBuffer (on the writer side) and then using the same Serializer to convert it back into a Java Object on the reader side. Attempting to use the `Serializer` in its current form would cause us to violate Requirement 3 (buffering data at Writer/Reader side), which is why we suggested integrating the `ByteStreamWriter`/`ByteStreamReader` into the `EventStreamWriter` and `EventStreamReader`. Given the sheer size of the Events we are dealing with, it is hard to imagine how a plain Java Object could be serialized to such a large value. However, there might be cases where each such Large Event may have some tiny metadata (relatively speaking) that is associated with it. In this case, we may recommend encoding this data along with the rest of the object using the `ByteStreamWriter`. Since this essentially extends `OutputStream`, the user can easily wrap that in a `DataOutputStream` which will allow encoding typed data.
 
 # Client API
 
