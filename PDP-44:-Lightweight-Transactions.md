@@ -1,4 +1,4 @@
-# Motivation 
+## Motivation 
 
 Pravega provides transactions for atomic update to a batch of events across routing keys. The transactions are designed such that when users create a new transaction, a new set of “shadow” segments are created for the transaction. These segments are separate from the stream’s active segments set and mimic their key range distribution such that events written into the transaction are routed to corresponding shadow segments as they would have routed if they were directly ingested into the stream. When a commit request is issued on the transaction, pravega controller service coordinates merging of shadow transaction segments into their stream segments.  
 
@@ -12,7 +12,7 @@ There is a popular use case where users may want to write several related events
 
 By limiting the scope for atomicity to a single routing key, since all data would be written to a single segment, it will require zero coordination while providing atomic update guarantees for a batch of events. 
 
-# Proposal 
+## Proposal 
 
 We propose to introduce a new concept called a “lightweight transaction”. This lightweight transaction abstraction is scoped to a single routing key and promises to provide atomic writes guarantees for batch of events with same routing key. Generally, all events from a routing key are written into the same stream segment. However, in case of scaling, the segment may be sealed and replaced. For sake of simplicity we will first describe how the approach will work for a single segment and then describe how we will provide exactly once write and atomicity guarantees across network glitches and segment sealed events.  
 
@@ -44,7 +44,7 @@ At this point user can reuse this same lightweight transaction object to invoke 
 
  
 
-# Lightweight Transaction: 
+## Lightweight Transaction: 
 
 The above approach only requires to be implemented on pravega client by creating new abstraction classes for Lightweight transaction with transaction segment writer class.  
 
@@ -56,7 +56,7 @@ This class will also need to tackle failure scenarios like connection glitches o
 
  
 
-## Sample usage: 
+### Sample usage: 
 ```
         LightweightTransactionWriter<String> txn = clientFactory.lightweightTransactionWriter("myRoutingKey", new JavaSerializer<String>()); 
 
@@ -80,13 +80,13 @@ This class will also need to tackle failure scenarios like connection glitches o
 
 ## Handling failure scenarios: 
 
-### Intermediate connection failures: 
+#### Intermediate connection failures: 
 
 Since the batch is completed only when the writer sends append batch end, any partially created batch is discarded by segment store in case of connection failures and the client will establish a new connection with the new setup append and retransmit all the events.  
 
 In case the client had issued an append block end, it would reuse the same writer id while reconnecting to the segment and as part of setup append, it would know the event sequence number till which it had written the data and if that sequence number is ahead of the starting sequence number for the current transaction, then the current transaction is considered committed.  
 
-### Segment Sealed 
+#### Segment Sealed 
 
 If a segment is found to be sealed, the LightweightTranscation object will replace the previous SegmentWriter with the successor segment writer and initiate a new setup append with the segment store for the new segment and retransmit all the events from the buffer.  
 
@@ -94,18 +94,18 @@ If the writer had already issued AppendBlockEnd but there was a connection glitc
 
  
 
-### Unhandled failure case: 
+#### Unhandled failure case: 
 There is a corner case which also plagues pravega’s exactly once write guarantees – client encounters network glitch after issuing Setup block end and when it reconnects it finds the segment to have been deleted. In such cases there is no way for the client to determine if the previous attempt to write was successful or not. But this is very improbable and can happen only if during the network glitch time the stream is scaled and then truncated which deletes the said segment. The exactly once guarantee for writes is impossible to ascertain in this situation for both regular writers and light weight transactions as they rely on segment attributes of previous segment to determine if their write had succeeded or not.  
 
  
 
-## Automatically Aborting or timing out transactions 
+### Automatically Aborting or timing out transactions 
 
 Users can either explicitly abort a transaction or it would be timed out if commit is not issued within the desired time. This will ensure that we release any buffers on client and segment store that were created for the data for this transaction. Since these are lightweight transactions and there is no centralized coordination, we can keep the timeout small. However, the timeout should not automatically compute time difference between start of transaction and now, as the time could have been spent in retrying due handleable failure conditions. So the timer should be triggered after completion of each user call (like write event). If the time elapsed between two write event calls or between writeEvent or commitTransaction call is greater than timeout period, only then should the transaction be aborted automatically. This will ensure that a transaction is automatically aborted only due to caller’s delay in working on the transaction rather than due to any environmental or mechanization induced delays.  
 
  
 
-# Limitations:  
+## Limitations:  
 
 The drawback of lightweight transaction approach is that since this is a client side only approach, the client is required to maintain all the state of transaction in its memory, which includes buffering all the inflight events until user calls commit. We need to do this primarily to tackle failure scenarios like network glitches or segment sealed events. This means we ought to impose some limits on the amount of data in a single transaction otherwise it could overwhelm the client memory and possibly require wasteful network retransmissions.  
 
