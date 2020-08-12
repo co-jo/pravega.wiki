@@ -63,27 +63,19 @@ This class will also need to tackle failure scenarios like connection glitches o
         txn.beginTransaction(); 
 
         txn.writeEvent("first txn 1") 
-
               .thenCompose(v -> txn.writeEvent("first txn 2")) 
-
               .thenCompose(v -> txn.writeEvent("first txn 3")) 
-
               .join(); 
 
         txn.commitTransaction();  
-
- 
 
         txn.beginTransaction(); 
 
         txn.writeEvent("second txn 1") 
-
               .thenCompose(v -> txn.writeEvent("second txn 2")) 
-
               .join(); 
 
         txn.commitTransaction();  
-
  ```
 
 ## Handling failure scenarios: 
