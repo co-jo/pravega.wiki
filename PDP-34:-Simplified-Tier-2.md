@@ -15,14 +15,14 @@ Below is the summary of this proposal.
 * Chunk is a unit of storage. It is a file or object on storage device.
 * This layer provides abstraction at segment level by stitching together chunks stored on underlying storages.
 * Store segment layout information i.e. segment and chunk metadata using Table Segment
-* Define a simple interface for ChunkStorageProviders
+* Define a simple interface for ChunkStorage
 * Enable implementing mechanism for concatenating smaller files/objects into bigger objects.
-#### 	*Step 2*:  Re-Implement ChunkStorageProviders for existing bindings.
+#### 	*Step 2*:  Re-Implement ChunkStorage for existing bindings.
 * NFS
 * HDFS
 * Extended S3
 #### 	*Step 3 (to be implemented in future as a separate PDP)* : 
-Implement new ChunkStorageProviders for other blob cloud storage providers including Amazon S3 compatible storages, GCP and Azure
+Implement new ChunkStorage for other blob cloud storage providers including Amazon S3 compatible storages, GCP and Azure
 
 
 ## API Changes
@@ -30,18 +30,18 @@ Implement new ChunkStorageProviders for other blob cloud storage providers inclu
 * There are no changes to how tier-2 is configured.
 ## Internal Changes
 ### Architecture Change
-![Image](https://user-images.githubusercontent.com/44757683/68705384-e3de3000-0585-11ea-89a9-634eff947abe.png)
+![Image](https://user-images.githubusercontent.com/44757683/90272756-b410d100-de12-11ea-9e3a-1c9d4b9584cd.png)
 
 ### Internal API changes
 * Tier-2 storage providers 
   * Operate only at chunk level. No fencing required. [See more details here.](https://github.com/pravega/pravega/wiki/PDP-34:-Simplified-Tier-2#tier-2-storage-providers-operate-only-at-chunk-level ) 
-  * Need to implement `ChunkStorageProvider` interface. Optionally can extend `BaseChunkStorageProvider`.   [See more details here.](https://github.com/pravega/pravega/wiki/PDP-34:-Simplified-Tier-2#api-contracts).
+  * Need to implement `ChunkStorage` interface. Optionally can extend `BaseChunkStorage`.   [See more details here.](https://github.com/pravega/pravega/wiki/PDP-34:-Simplified-Tier-2#api-contracts).
 ### Internal Functionality changes
 * Storage related metadata
   * All storage related metadata is stored in table segments.
   * Ability to import and export this data in backward compatible `RollingStorage` layout will be implemented.
 * Consolidation of functionality
-  * Functionality in `RollingStorage` will be implemented by `ChunkStorageManager`.
+  * Functionality in `RollingStorage` will be implemented by `ChunkedSegmentStorage`.
   * `AsyncStorageWrapper` and `SyncStorage` will no longer be needed.
 * Changes to how segment store handles failover. 
   *  [See more details here.] (https://github.com/pravega/pravega/wiki/PDP-34:-Simplified-Tier-2#segment-store-failover )
@@ -323,10 +323,10 @@ For a brand new install, the recommended approach is that user choose to use new
 ### Supported Options
 Option for upgrade| Code Version | Layout Version | Notes 
 ---|---|---|---
-NO_UPGRADE |Old |Old. |ChunkManager is not used. New code is deployed but not activated.
-CODE_ONLY_UPGRADE |New |Old |ChunkManager is used but it writes in old format. Default option. 
-LAYOUT_UPGRADE |New |New|ChunkManager is used it does not write in old format. This option assumes new code is already deployed. This upgrade is non reversible. 
-INSTALL_NEW |New |New| ChunkManager is used. As it is a new install Pravega write all the metadata in new format.
+NO_UPGRADE |Old |Old. |ChunkedSegmentStorageis not used. New code is deployed but not activated.
+CODE_ONLY_UPGRADE |New |Old |ChunkedSegmentStorageis used but it writes in old format. Default option. 
+LAYOUT_UPGRADE |New |New|ChunkedSegmentStorageis used it does not write in old format. This option assumes new code is already deployed. This upgrade is non reversible. 
+INSTALL_NEW |New |New| ChunkedSegmentStorageis used. As it is a new install Pravega write all the metadata in new format.
 
 * **Outline of approach**
 
@@ -387,7 +387,7 @@ No.
 Component | Responsibilities | Collaborations
 -- | -- | --
 ChunkMetadataStore| Store all the metadata for the segments associated   with for the given container.   Data is stored as simple KV store.    Interface follows repository pattern. This includes write through cache for SMTS entry |  
-ChunkManager | Translates segment operations to operations on individual chunks. |  
+ChunkedSegmentStorage| Translates segment operations to operations on individual chunks. |  
 ChunkStorage (s) | Component that provides bindings for various storage providers. |  
 StorageWriter | Periodically writes data to tier-2 |  
 StorageReader | Prefetches the data from tier-2 |  
@@ -433,7 +433,7 @@ public class ChunkInfo {
 
 public interface ChunkStorage extends AutoCloseable {
     /**
-     * Gets a value indicating whether this Storage implementation supports {@link ChunkStorageProvider#truncate(ChunkHandle, long)} operation on underlying storage object.
+     * Gets a value indicating whether this Storage implementation supports {@link ChunkStorage#truncate(ChunkHandle, long)} operation on underlying storage object.
      *
      * @return True or false.
      */
@@ -573,7 +573,7 @@ public interface ChunkStorage extends AutoCloseable {
 ```
 
 ### BaseChunkStorage
-The implementation of chunk provider will be further simplified by inheriting from BaseChunkStorageProvider which provides logging and metrcis. In this case, the derived class is supposed to override number of abstract methods.
+The implementation of chunk provider will be further simplified by inheriting from BaseChunkStorage which provides logging and metrics. In this case, the derived class is supposed to override number of abstract methods.
 ```java
 
     /**
