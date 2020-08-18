@@ -48,34 +48,100 @@ At this point user can reuse this same lightweight transaction object to invoke 
 
 The above approach only requires to be implemented on pravega client by creating new abstraction classes for Lightweight transaction with transaction segment writer class.  
 
-A new LightweightTransaction class maintains a runtime state -including a single segment writer object corresponding to the routing key and the current transaction. This segment writer will be similar to SegmentOutputStream but without automatic batching. This segment writer would maintain state about all the inflight events and the writer id and the event sequence numbers.  
+Just like a regular transaction, a lightweight transaction writer could be created using the clientFactory. 
+The lightweight transaction writer can then be used to create transaction objects which are then used to write data into the transaction. 
+Following are the interfaces for LightweightTransaction - 
+```
+/**
+ * A light weight transaction(LWT) writer that is similar to {@link TransactionalEventStreamWriter} writer with constraints
+ * on size of payload and routing keys. 
+ * This writer uses the {@link LightweightTransaction} to write multiple events with same routing key atomically into a pravega stream. 
+ * 
+ * Prior to committing a transaction, the events written to it cannot be read or otherwise seen by readers.
+ */
+public interface LightweightTransactionalEventStreamWriter<Type> extends AutoCloseable  {
+    
+    /**
+     * Start a new transaction on this stream. This allows events written to the transaction be written an committed atomically.
+     * Note that transactions can only be open for {@link EventWriterConfig#transactionTimeoutTime}.
+     * 
+     * @return A transaction through which multiple events can be written atomically.
+     */
+    LightweightTransaction<Type> beginTxn();
+    
+    /**
+     * Closes the writer. (No further methods may be called)
+     */
+    @Override
+    void close();
+}
+```
 
-It will allow for one ongoing transaction at any point and calling begin transaction should be matched by corresponding commit transaction.  If commit is called without a begin transaction or if beginTransaction is called multiple times before committing previous being transaction, it will throw an IllegalStateException.  
+```
+/**
+ * Provides a mechanism for writing multiple events with the same routing key atomically. 
+ * Users can create new lightweight transactions for a routing key. After writing events into the transaction
+ * they can call commit on it which will atomically write all events in the stream. 
+ * A Lightweight Transaction is bounded in both size and time. Maximum allowed serialized size for all the events 
+ * in the transaction is 16mb. There is also a notion of time limit on the transaction - if there is no user activity 
+ * (writes or commit) on a transaction for the specified period then it is automatically aborted and all the events 
+ * are discarded.
+ * 
+ * All methods on this class may block.
+ *
+ * @param <Type> The type of events in the associated stream.
+ */
+public interface LightweightTransaction<Type> {
+    /**
+     * Sends an event to the stream just like {@link EventStreamWriter#writeEvent} but with the caveat that
+     * the message will not be visible to anyone until {@link #commit()} is called.
+     *
+     * So all events written this way will be fully ordered and contiguous when read.
+     *
+     * @param event The Event to write. (Null is disallowed)
+     * @throws TxnFailedException thrown if the transaction has timed out. 
+     */
+    void writeEvent(Type event) throws TxnFailedException;
+    
+    /**
+     * Causes all messages previously written to the transaction to go into the stream contiguously.
+     * This operation will either fully succeed making all events consumable or fully fail such that none of them are.
+     * Once this call returns, the readers are guaranteed to find the events in the transactions to be available for reads. 
+     *
+     * @throws TxnFailedException thrown if the transaction is timed out. 
+     */
+    void commit() throws TxnFailedException;
+    
+    /**
+     * Drops the transaction, causing all events written to it to be discarded.
+     */
+    void abort();
+}
+```
+The new LightweightTransactionWriter implementation will be responsible for creating new lightweight transactions on the stream. This will maintain a state which will include the underlying stream segment corresponding to the routing key. When begin transaction is invoked on it, it will result in a new `LightweightTransaction` object being created. Logically this implementation will be a modified SegmentOutputStream object which will be responsible for performing the Append block wire protocol over a new connection. This new segment output stream writer will be similar to SegmentOutputStream but without automatic batching. This segment writer would maintain state about all the inflight events and the writer id and the event sequence numbers. 
 
 This class will also need to tackle failure scenarios like connection glitches or segment sealed events. To handle those cases, the segment writer will buffer all the data in the transaction locally and retransmit the data in case it was interrupted due to one of the handleable failure scenarios.  
 
- 
-
 ### Sample usage: 
 ```
-        LightweightTransactionWriter<String> txn = clientFactory.lightweightTransactionWriter("myRoutingKey", new JavaSerializer<String>()); 
+        LightweightTransactionWriter<String> txnWriter = clientFactory.lightweightTransactionWriter("myRoutingKey", new JavaSerializer<String>()); 
 
-        txn.beginTransaction(); 
+        LightweightTransaction<String> txn = txnWriter.beginTransaction(); 
 
         txn.writeEvent("first txn 1") 
               .thenCompose(v -> txn.writeEvent("first txn 2")) 
               .thenCompose(v -> txn.writeEvent("first txn 3")) 
               .join(); 
 
-        txn.commitTransaction();  
+        txn.commit();  
 
-        txn.beginTransaction(); 
+        LightweightTransaction<String> txn2 = txnWriter.beginTransaction(); 
 
-        txn.writeEvent("second txn 1") 
+        txn2.writeEvent("second txn 1") 
               .thenCompose(v -> txn.writeEvent("second txn 2")) 
               .join(); 
 
-        txn.commitTransaction();  
+        txn2.commit();  
  ```
 
 ## Handling failure scenarios: 
@@ -88,11 +154,10 @@ In case the client had issued an append block end, it would reuse the same write
 
 #### Segment Sealed 
 
-If a segment is found to be sealed, the LightweightTranscation object will replace the previous SegmentWriter with the successor segment writer and initiate a new setup append with the segment store for the new segment and retransmit all the events from the buffer.  
+If a segment is found to be sealed, the LightweightTranscation object will request LWTWriter for the successor segment and replace the previous LWTSegmentOutputStream with the successor segment writer and initiate a new setup append with the segment store for the new segment and retransmit all the events from the buffer.  
 
-If the writer had already issued AppendBlockEnd but there was a connection glitch followed by a segment sealed, the writer will check the state with the sealed segment to determine the last event sequence number and if the transaction is not committed already, then it’s events will be retransmitted to successor segment.  
+If the writer had already issued AppendBlockEnd but there was a connection glitch followed by a segment sealed, the writer will check the state with the sealed segment to determine the last event sequence number and if the transaction is not committed already, then it’s events will be retransmitted to successor segment. 
 
- 
 
 #### Unhandled failure case: 
 There is a corner case which also plagues pravega’s exactly once write guarantees – client encounters network glitch after issuing Setup block end and when it reconnects it finds the segment to have been deleted. In such cases there is no way for the client to determine if the previous attempt to write was successful or not. But this is very improbable and can happen only if during the network glitch time the stream is scaled and then truncated which deletes the said segment. The exactly once guarantee for writes is impossible to ascertain in this situation for both regular writers and light weight transactions as they rely on segment attributes of previous segment to determine if their write had succeeded or not.  
@@ -101,7 +166,7 @@ There is a corner case which also plagues pravega’s exactly once write guarant
 
 ### Automatically Aborting or timing out transactions 
 
-Users can either explicitly abort a transaction or it would be timed out if commit is not issued within the desired time. This will ensure that we release any buffers on client and segment store that were created for the data for this transaction. Since these are lightweight transactions and there is no centralized coordination, we can keep the timeout small. However, the timeout should not automatically compute time difference between start of transaction and now, as the time could have been spent in retrying due handleable failure conditions. So the timer should be triggered after completion of each user call (like write event). If the time elapsed between two write event calls or between writeEvent or commitTransaction call is greater than timeout period, only then should the transaction be aborted automatically. This will ensure that a transaction is automatically aborted only due to caller’s delay in working on the transaction rather than due to any environmental or mechanization induced delays.  
+Users can either explicitly abort a transaction or it would be timed out if no user activity is performed on the transaction within the desired time. This will ensure that we release any buffers on client and segment store that were created for the data for this transaction. Since these are lightweight transactions and there is no centralized coordination, we can keep the default timeouts small. However, the timeout should not automatically compute time difference between start of transaction and current time, as the time could have been spent in retrying due handleable failure conditions. So the timer should be triggered after completion of each user call (`writeEvent` or `commit`). If the time elapsed between two write event calls or between writeEvent or commit call is greater than timeout period, only then should the transaction be aborted automatically. This will ensure that a transaction is automatically aborted only due to caller’s delay in working on the transaction rather than due to any environmental or mechanization induced delays.  
 
  
 
