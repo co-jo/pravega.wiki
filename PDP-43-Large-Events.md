@@ -19,7 +19,9 @@ The current maximum Stream Event size is 8MB. This is adequate for the vast majo
 
 # Requirements
 After PDP 43 is implemented, Pravega should:
-1. Accept Events larger than 8MB. Maximum should be hardcoded to 1024MB.
+1. Increase the maximum Event size from 8MB to 1024MB.
+    - Future increases may be allowed in subsequent releases, but 1024MB is a good starting point.
+    - It is OK to add new APIs for such Events, as long as backwards compatibility is preserved for existing code (and Events less than 8MB).
 2. Large Events should match the ingress/egress performance of writing/reading the same amount of data using the classic (8MB max) API. 
     - Example. Appending a 1GB Event should have comparable throughput to appending 128 8MB Events in short sequence from the same Client Application/Writer. Similarly on the read side.
 3. There should not be any added memory pressure on the client. The Pravega Client should not buffer the whole event in the host application memory nor force the calling code to do so.
