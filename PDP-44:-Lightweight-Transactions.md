@@ -18,31 +18,25 @@ We propose to introduce a new concept called a “lightweight transaction”. Th
 
 The mechanism for batch updates is conceived by leveraging the Append Batch wire protocol that pravega writers use for writing data to pravega. The append batch protocol is initiated when a writer sets up a new append with the segment store and then serialized bytes corresponding to the events are transmitted to the segment store in Append Block packets until an Append Block End packet is sent indicating the end of the batch. The append blocks are buffered on the server until an append block end is send, which is when all the data is written into the segment.  
 
+For the new lightweight transactions proposal we intend to use the append block protocol to transfer the data for a transaction. 
+
 Here is the sequence of actions from the user’s perspective: 
 
 1. Users initiate a new lightweight transaction object by specifying a “routing key”.  
 
 This would include talking to controller to get the active stream segments and their location and then selecting the segment which is responsible for the data corresponding to the routing key. A new Segment writer is instantiated for this segment whose range includes the consistent hash for the routing key. 
 
-This also generates a new writerId against which the writer state is managed in the segment’s attributes on segment store.  
-
 2. User invokes beginTransaction 
 
-This sets up a new append with segment store by invoking a new setup append using the aforesaid writer id.  
+This sets up a new append with segment store by invoking a new setup append.  
+This effectively generates a new writerId against which the writer state is managed in the segment’s attributes on segment store. 
 
 3. User writes multiple events into this transaction. 
 
-The data they write is sent over to segment store via append block messages. The segment output stream would optimize on the amount of data it writes into each block to minimize the network io.  
-
-The data is also buffered on the client in case it needs to retransmit the data (in case the underlying segment is scaled).  
+The data they write is accumulated on the client. The data is buffered on the client in case it needs to retransmit the data (in case the underlying segment is scaled). The limit on the data is set to 16 mb at a maximum to ensure that we do not have large amounts of data to transmit.  
 
 4. User calls commit on the transaction 
-
-The segment writer sends append block end which results in the data being included atomically.  
-
-At this point user can reuse this same lightweight transaction object to invoke another beginTransaction in which case we directly jump to step 2.  
-
- 
+When a user issues a commit, it is sent over to segment store via append block protocol. The segment writer sends append block end which results in the all events being included atomically.   
 
 ## Lightweight Transaction: 
 
@@ -166,7 +160,7 @@ There is a corner case which also plagues pravega’s exactly once write guarant
 
 ### Automatically Aborting or timing out transactions 
 
-Users can either explicitly abort a transaction or it would be timed out if no user activity is performed on the transaction within the desired time. This will ensure that we release any buffers on client and segment store that were created for the data for this transaction. Since these are lightweight transactions and there is no centralized coordination, we can keep the default timeouts small. However, the timeout should not automatically compute time difference between start of transaction and current time, as the time could have been spent in retrying due handleable failure conditions. So the timer should be triggered after completion of each user call (`writeEvent` or `commit`). If the time elapsed between two write event calls or between writeEvent or commit call is greater than timeout period, only then should the transaction be aborted automatically. This will ensure that a transaction is automatically aborted only due to caller’s delay in working on the transaction rather than due to any environmental or mechanization induced delays.  
+Users can either explicitly abort a transaction or it would be timed out if no user activity is performed on the transaction within the desired time. This will ensure that we release any buffers on client that were created for the data for this transaction. Since these are lightweight transactions and there is no centralized coordination, we can keep the default timeouts small. However, the timeout should not automatically compute time difference between start of transaction and current time, as the time could have been spent in retrying due handleable failure conditions. So the timer should be triggered after completion of each user call (`writeEvent` or `commit`). If the time elapsed between two write event calls or between writeEvent or commit call is greater than timeout period, only then should the transaction be aborted automatically. This will ensure that a transaction is automatically aborted only due to caller’s delay in working on the transaction rather than due to any environmental or mechanization induced delays.  
 
  
 
