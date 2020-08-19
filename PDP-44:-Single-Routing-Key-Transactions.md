@@ -33,7 +33,7 @@ This effectively generates a new writerId against which the writer state is mana
 
 3. User writes multiple events into this transaction. 
 
-The data they write is accumulated on the client. The data is buffered on the client in case it needs to retransmit the data (in case the underlying segment is scaled). The limit on the data is set to 16 mb at a maximum to ensure that we do not have large amounts of data to transmit.  
+The data they write is accumulated on the client. The data is buffered on the client in case it needs to retransmit the data (in case the underlying segment is scaled). The limit on the data is set to 16 MB at a maximum to ensure that we do not have large amounts of data to transmit.  
 
 4. User calls commit on the transaction 
 When a user issues a commit, it is sent over to segment store via append block protocol. The segment writer sends append block end which results in the all events being included atomically.   
@@ -79,7 +79,7 @@ public interface SingleRoutingKeyTransactionWriter<Type> extends AutoCloseable  
  * Users can create new singleRoutingKey transactions for a routing key. After writing events into the transaction
  * they can call commit on it which will atomically write all events in the stream. 
  * A SingleRoutingKey Transaction is bounded in both size and time. Maximum allowed serialized size for all the events 
- * in the transaction is 16mb. There is also a notion of time limit on the transaction - if the user does not issue a
+ * in the transaction is 16 MB. There is also a notion of time limit on the transaction - if the user does not issue a
  * commit on a transaction for the specified period then it is automatically aborted and all the events are discarded.
  * 
  * All methods on this class may block.
@@ -169,8 +169,8 @@ There is an equivalent cost on the segment store also because it buffers the app
 
 The question is what is a reasonable limit and should it be based on serialized size or number of events? If its serialized blob’s size, users have no real way of controlling the serialized size explicitly most of the times as they rely on third party libraries for serialization. If its number of events, that may not be a good idea either because that does not really constraint the size. We could keep it open but that opens us up for all sorts of misuses.  
 
-Currently the writer batching size is bounded by a fixed upper bound of 16 mb. But that size limit doesn’t impact the user’s business logic, instead if only affects when the batch is flushed to segment store. 
-With a light weight transaction we intend to accumulate the batch locally and then perform a single flush, so limiting this to 16 mbs ensures that the append batches never exceed 16 mb limit. 
+Currently the writer batching size is bounded by a fixed upper bound of 16 MB. But that size limit doesn’t impact the user’s business logic, instead if only affects when the batch is flushed to segment store. 
+With a light weight transaction we intend to accumulate the batch locally and then perform a single flush, so limiting this to 16 MBs ensures that the append batches are contained within that size. 
 
 This limit needs to be communicated to the user and enforced in a meaningful fashion. And if the size of transactional payload exceeds 16mb, we could throw meaningful exception (MaxTransactionSizeExceededException).  
 
