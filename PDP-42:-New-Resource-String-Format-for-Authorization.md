@@ -131,4 +131,4 @@ The table below shows a few examples of resource patterns that Auth Handler plug
 | `prn::/scope:MarketData/stream:*` | All streams in scope `MarketData` |
 | `prn::/scope:MarketData/stream:str*` | All streams with names starting from `str` |
 | `prn::/scope:MarketData/key-value-table:*` | All key-value tables (KVT) in scope `MarketData` |
-|| `prn::/scope:MarketData/key-value-table:kvt123` | A KVT with name `kvt123` |
+| `prn::/scope:MarketData/key-value-table:kvt123` | A KVT with name `kvt123` |
