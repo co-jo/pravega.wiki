@@ -38,6 +38,8 @@ The data they write is accumulated on the client. The data is buffered on the cl
 4. User calls commit on the transaction 
 When a user issues a commit, it is sent over to segment store via append block protocol. The segment writer sends append block end which results in the all events being included atomically.   
 
+Once a transaction is committed, we could reuse the same transaction object for subsequent transactions. This avoids setting up the state and new attributes on the segment store for a new writer.  
+
 ## Lightweight Transaction: 
 
 The above approach only requires to be implemented on pravega client by creating new abstraction classes for Lightweight transaction with transaction segment writer class.  
@@ -148,30 +150,29 @@ In case the client had issued an append block end, it would reuse the same write
 
 #### Segment Sealed 
 
-If a segment is found to be sealed, the LightweightTranscation object will request LWTWriter for the successor segment and replace the previous LWTSegmentOutputStream with the successor segment writer and initiate a new setup append with the segment store for the new segment and retransmit all the events from the buffer.  
+If a segment is found to be sealed, the SingleRoutingKeyTranscation object will request LWTWriter for the successor segment and replace the previous LWTSegmentOutputStream with the successor segment writer and initiate a new setup append with the segment store for the new segment and retransmit all the events from the buffer.  
 
-If the writer had already issued AppendBlockEnd but there was a connection glitch followed by a segment sealed, the writer will check the state with the sealed segment to determine the last event sequence number and if the transaction is not committed already, then it’s events will be retransmitted to successor segment. 
+If the writer had already issued AppendBlockEnd but there was a connection glitch followed by a segment sealed, the writer will check the state with the sealed segment to determine the last event isequence number and if the transaction is not committed already, then it’s events will be retransmitted to successor segment. 
 
 
 #### Unhandled failure case: 
 There is a corner case which also plagues pravega’s exactly once write guarantees – client encounters network glitch after issuing Setup block end and when it reconnects it finds the segment to have been deleted. In such cases there is no way for the client to determine if the previous attempt to write was successful or not. But this is very improbable and can happen only if during the network glitch time the stream is scaled and then truncated which deletes the said segment. The exactly once guarantee for writes is impossible to ascertain in this situation for both regular writers and light weight transactions as they rely on segment attributes of previous segment to determine if their write had succeeded or not.  
 
- 
-
 ### Automatically Aborting or timing out transactions 
 
-Users can either explicitly abort a transaction or it would be timed out if no user activity is performed on the transaction within the desired time. This will ensure that we release any buffers on client that were created for the data for this transaction. Since these are lightweight transactions and there is no centralized coordination, we can keep the default timeouts small. However, the timeout should not automatically compute time difference between start of transaction and current time, as the time could have been spent in retrying due handleable failure conditions. So the timer should be triggered after completion of each user call (`writeEvent` or `commit`). If the time elapsed between two write event calls or between writeEvent or commit call is greater than timeout period, only then should the transaction be aborted automatically. This will ensure that a transaction is automatically aborted only due to caller’s delay in working on the transaction rather than due to any environmental or mechanization induced delays.  
-
- 
+Users can either explicitly abort a transaction or it would be timed out if users do not issue a commit on the transaction within a desired time. This will ensure that we release any buffers on client that were created for the ta for this transaction. Since these are lightweight transactions and there is no centralized coordination, we can keep the default timeouts small. But since this timeout only affects the resources on the client, we can tolerate arbitrarily large timeouts too. 
 
 ## Limitations:  
 
-The drawback of lightweight transaction approach is that since this is a client side only approach, the client is required to maintain all the state of transaction in its memory, which includes buffering all the inflight events until user calls commit. We need to do this primarily to tackle failure scenarios like network glitches or segment sealed events. This means we ought to impose some limits on the amount of data in a single transaction otherwise it could overwhelm the client memory and possibly require wasteful network retransmissions.  
+The drawback of lightweight transaction approach is that since this is a client side only approach, the client is required to maintain all the state of transaction in its memory, which includes buffering all the inflight events until user calls commit. We need to do this primarily to tackle failure scenarios like network glitches or segment sealed events. This means we ought to impose some limits on the amount of data in a single transaction otherwise it could overwhelm the client memory and possibly require wasteful network retransmissions. 
 
-There is an equivalent cost on the segment store also because it buffers the append blocks until an append block end is received. Which means we ought to limit the size of the buffer or a user could use it to attack segment store.  
+There is an equivalent cost on the segment store also because it buffers the append blocks until an append block end is received. Without a limit on the size of an append block, arbitrarily large amounts of data could potentially be required to be buffered on the server, which would be detrimental. 
 
 The question is what is a reasonable limit and should it be based on serialized size or number of events? If its serialized blob’s size, users have no real way of controlling the serialized size explicitly most of the times as they rely on third party libraries for serialization. If its number of events, that may not be a good idea either because that does not really constraint the size. We could keep it open but that opens us up for all sorts of misuses.  
 
-Currently the writer batching size is bounded by a fixed upper bound of 16 mb. But that size limit doesn’t impact the user’s business logic, instead if only affects when the data is flushed to segment store. With a light weight transaction we cannot flush and complete the blocks implicitly, and hence the limit should be somehow communicated to the user and enforced. We can start with the same 16 mb limit on cumulative sizes of all serialized events (though the append block may be slightly higher because of event boundary markers (event sizes) in the payload. And if the size of transactional payload exceeds 16mb, we could throw meaningful exception which suggests users to use regular transactions for writing bigger amounts of data.  
+Currently the writer batching size is bounded by a fixed upper bound of 16 mb. But that size limit doesn’t impact the user’s business logic, instead if only affects when the batch is flushed to segment store. 
+With a light weight transaction we intend to accumulate the batch locally and then perform a single flush, so limiting this to 16 mbs ensures that the append batches never exceed 16 mb limit. 
+
+This limit needs to be communicated to the user and enforced in a meaningful fashion. And if the size of transactional payload exceeds 16mb, we could throw meaningful exception (MaxTransactionSizeExceededException).  
 
  
