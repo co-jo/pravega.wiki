@@ -14,15 +14,15 @@ By limiting the scope for atomicity to a single routing key, since all data woul
 
 ## Proposal 
 
-We propose to introduce a new concept called a “lightweight transaction”. This lightweight transaction abstraction is scoped to a single routing key and promises to provide atomic writes guarantees for batch of events with same routing key. Generally, all events from a routing key are written into the same stream segment. However, in case of scaling, the segment may be sealed and replaced. For sake of simplicity we will first describe how the approach will work for a single segment and then describe how we will provide exactly once write and atomicity guarantees across network glitches and segment sealed events.  
+We propose to introduce a new concept called a “singleRoutingKey transaction”. This singleRoutingKey transaction abstraction is scoped to a single routing key and promises to provide atomic writes guarantees for batch of events with same routing key. Generally, all events from a routing key are written into the same stream segment. However, in case of scaling, the segment may be sealed and replaced. For sake of simplicity we will first describe how the approach will work for a single segment and then describe how we will provide exactly once write and atomicity guarantees across network glitches and segment sealed events.  
 
 The mechanism for batch updates is conceived by leveraging the Append Batch wire protocol that pravega writers use for writing data to pravega. The append batch protocol is initiated when a writer sets up a new append with the segment store and then serialized bytes corresponding to the events are transmitted to the segment store in Append Block packets until an Append Block End packet is sent indicating the end of the batch. The append blocks are buffered on the server until an append block end is send, which is when all the data is written into the segment.  
 
-For the new lightweight transactions proposal we intend to use the append block protocol to transfer the data for a transaction. 
+For the new singleRoutingKey transactions proposal we intend to use the append block protocol to transfer the data for a transaction. 
 
 Here is the sequence of actions from the user’s perspective: 
 
-1. Users initiate a new lightweight transaction object by specifying a “routing key”.  
+1. Users initiate a new singleRoutingKey transaction object by specifying a “routing key”.  
 
 This would include talking to controller to get the active stream segments and their location and then selecting the segment which is responsible for the data corresponding to the routing key. A new Segment writer is instantiated for this segment whose range includes the consistent hash for the routing key. 
 
@@ -40,22 +40,22 @@ When a user issues a commit, it is sent over to segment store via append block p
 
 Once a transaction is committed, we could reuse the same transaction object for subsequent transactions. This avoids setting up the state and new attributes on the segment store for a new writer.  
 
-## Lightweight Transaction: 
+## Single Routing Key Transaction: 
 
-The above approach only requires to be implemented on pravega client by creating new abstraction classes for Lightweight transaction with transaction segment writer class.  
+The above approach only requires to be implemented on pravega client by creating new abstraction classes for SingleRoutingKey transaction with transaction segment writer class.  
 
-Just like a regular transaction, a lightweight transaction writer could be created using the clientFactory. 
-The lightweight transaction writer can then be used to create transaction objects which are then used to write data into the transaction. 
-Following are the interfaces for LightweightTransaction - 
+Just like a regular transaction, a SingleRoutingKey transaction writer could be created using the clientFactory. 
+The SingleRoutingKey transaction writer can then be used to create transaction objects which are then used to write data into the transaction. 
+Following are the interfaces for SingleRoutingKeyTranscation - 
 ```
 /**
- * A light weight transaction(LWT) writer that is similar to {@link TransactionalEventStreamWriter} writer with constraints
+ * A single routing key transaction writer that is similar to {@link TransactionalEventStreamWriter}, however it imposes constraints
  * on size of payload and routing keys. 
- * This writer uses the {@link LightweightTransaction} to write multiple events with same routing key atomically into a pravega stream. 
+ * This writer uses the {@link SingleRoutingKeyTransaction} to write multiple events with same routing key atomically into a pravega stream. 
  * 
  * Prior to committing a transaction, the events written to it cannot be read or otherwise seen by readers.
  */
-public interface LightweightTransactionalEventStreamWriter<Type> extends AutoCloseable  {
+public interface SingleRoutingKeyTransactionWriter<Type> extends AutoCloseable  {
     
     /**
      * Start a new transaction on this stream. This allows events written to the transaction be written an committed atomically.
@@ -63,7 +63,7 @@ public interface LightweightTransactionalEventStreamWriter<Type> extends AutoClo
      * 
      * @return A transaction through which multiple events can be written atomically.
      */
-    LightweightTransaction<Type> beginTxn();
+    SingleRoutingKeyTransaction<Type> beginTxn();
     
     /**
      * Closes the writer. (No further methods may be called)
@@ -76,18 +76,17 @@ public interface LightweightTransactionalEventStreamWriter<Type> extends AutoClo
 ```
 /**
  * Provides a mechanism for writing multiple events with the same routing key atomically. 
- * Users can create new lightweight transactions for a routing key. After writing events into the transaction
+ * Users can create new singleRoutingKey transactions for a routing key. After writing events into the transaction
  * they can call commit on it which will atomically write all events in the stream. 
- * A Lightweight Transaction is bounded in both size and time. Maximum allowed serialized size for all the events 
- * in the transaction is 16mb. There is also a notion of time limit on the transaction - if there is no user activity 
- * (writes or commit) on a transaction for the specified period then it is automatically aborted and all the events 
- * are discarded.
+ * A SingleRoutingKey Transaction is bounded in both size and time. Maximum allowed serialized size for all the events 
+ * in the transaction is 16mb. There is also a notion of time limit on the transaction - if the user does not issue a
+ * commit on a transaction for the specified period then it is automatically aborted and all the events are discarded.
  * 
  * All methods on this class may block.
  *
  * @param <Type> The type of events in the associated stream.
  */
-public interface LightweightTransaction<Type> {
+public interface SingleRoutingKeyTransaction<Type> {
     /**
      * Sends an event to the stream just like {@link EventStreamWriter#writeEvent} but with the caveat that
      * the message will not be visible to anyone until {@link #commit()} is called.
@@ -114,15 +113,15 @@ public interface LightweightTransaction<Type> {
     void abort();
 }
 ```
-The new LightweightTransactionWriter implementation will be responsible for creating new lightweight transactions on the stream. This will maintain a state which will include the underlying stream segment corresponding to the routing key. When begin transaction is invoked on it, it will result in a new `LightweightTransaction` object being created. Logically this implementation will be a modified SegmentOutputStream object which will be responsible for performing the Append block wire protocol over a new connection. This new segment output stream writer will be similar to SegmentOutputStream but without automatic batching. This segment writer would maintain state about all the inflight events and the writer id and the event sequence numbers. 
+The new SingleRoutingKeyTransactionWriter implementation will be responsible for creating new singleRoutingKey transactions on the stream. This will maintain a state which will include the underlying stream segment corresponding to the routing key. When begin transaction is invoked on it, it will result in a new `SingleRoutingKeyTransaction` object being created. Logically this implementation will be a modified SegmentOutputStream object which will be responsible for performing the Append block wire protocol over a new connection. This new segment output stream writer will be similar to SegmentOutputStream but without automatic batching. This segment writer would maintain state about all the inflight events and the writer id and the event sequence numbers. 
 
 This class will also need to tackle failure scenarios like connection glitches or segment sealed events. To handle those cases, the segment writer will buffer all the data in the transaction locally and retransmit the data in case it was interrupted due to one of the handleable failure scenarios.  
 
 ### Sample usage: 
 ```
-        LightweightTransactionWriter<String> txnWriter = clientFactory.lightweightTransactionWriter("myRoutingKey", new JavaSerializer<String>()); 
+        SingleRoutingKeyTransactionWriter<String> txnWriter = clientFactory.singleRoutingKeyTransactionWriter("myRoutingKey", new JavaSerializer<String>()); 
 
-        LightweightTransaction<String> txn = txnWriter.beginTransaction(); 
+        SingleRoutingKeyTransaction<String> txn = txnWriter.beginTransaction(); 
 
         txn.writeEvent("first txn 1") 
               .thenCompose(v -> txn.writeEvent("first txn 2")) 
@@ -131,7 +130,7 @@ This class will also need to tackle failure scenarios like connection glitches o
 
         txn.commit();  
 
-        LightweightTransaction<String> txn2 = txnWriter.beginTransaction(); 
+        SingleRoutingKeyTransaction<String> txn2 = txnWriter.beginTransaction(); 
 
         txn2.writeEvent("second txn 1") 
               .thenCompose(v -> txn.writeEvent("second txn 2")) 
@@ -160,11 +159,11 @@ There is a corner case which also plagues pravega’s exactly once write guarant
 
 ### Automatically Aborting or timing out transactions 
 
-Users can either explicitly abort a transaction or it would be timed out if users do not issue a commit on the transaction within a desired time. This will ensure that we release any buffers on client that were created for the ta for this transaction. Since these are lightweight transactions and there is no centralized coordination, we can keep the default timeouts small. But since this timeout only affects the resources on the client, we can tolerate arbitrarily large timeouts too. 
+Users can either explicitly abort a transaction or it would be timed out if users do not issue a commit on the transaction within a desired time. This will ensure that we release any buffers on client that were created for the ta for this transaction. Since these are singleRoutingKey transactions and there is no centralized coordination, we can keep the default timeouts small. But since this timeout only affects the resources on the client, we can tolerate arbitrarily large timeouts too. 
 
 ## Limitations:  
 
-The drawback of lightweight transaction approach is that since this is a client side only approach, the client is required to maintain all the state of transaction in its memory, which includes buffering all the inflight events until user calls commit. We need to do this primarily to tackle failure scenarios like network glitches or segment sealed events. This means we ought to impose some limits on the amount of data in a single transaction otherwise it could overwhelm the client memory and possibly require wasteful network retransmissions. 
+The drawback of singleRoutingKey transaction approach is that since this is a client side only approach, the client is required to maintain all the state of transaction in its memory, which includes buffering all the inflight events until user calls commit. We need to do this primarily to tackle failure scenarios like network glitches or segment sealed events. This means we ought to impose some limits on the amount of data in a single transaction otherwise it could overwhelm the client memory and possibly require wasteful network retransmissions. 
 
 There is an equivalent cost on the segment store also because it buffers the append blocks until an append block end is received. Without a limit on the size of an append block, arbitrarily large amounts of data could potentially be required to be buffered on the server, which would be detrimental. 
 
