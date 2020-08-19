@@ -155,7 +155,7 @@ If the writer had already issued AppendBlockEnd but there was a connection glitc
 
 
 #### Unhandled failure case: 
-There is a corner case which also plagues pravega’s exactly once write guarantees – client encounters network glitch after issuing Setup block end and when it reconnects it finds the segment to have been deleted. In such cases there is no way for the client to determine if the previous attempt to write was successful or not. But this is very improbable and can happen only if during the network glitch time the stream is scaled and then truncated which deletes the said segment. The exactly once guarantee for writes is impossible to ascertain in this situation for both regular writers and light weight transactions as they rely on segment attributes of previous segment to determine if their write had succeeded or not.  
+There is a corner case which also plagues pravega’s exactly once write guarantees – client encounters network glitch after issuing Setup block end and when it reconnects it finds the segment to have been deleted. In such cases there is no way for the client to determine if the previous attempt to write was successful or not. But this is very improbable and can happen only if during the network glitch time the stream is scaled and then truncated which deletes the said segment. The exactly once guarantee for writes is impossible to ascertain in this situation for both regular writers and singleroutingkey transactions as they rely on segment attributes of previous segment to determine if their write had succeeded or not.  
 
 ### Automatically Aborting or timing out transactions 
 
@@ -170,7 +170,7 @@ There is an equivalent cost on the segment store also because it buffers the app
 The question is what is a reasonable limit and should it be based on serialized size or number of events? If its serialized blob’s size, users have no real way of controlling the serialized size explicitly most of the times as they rely on third party libraries for serialization. If its number of events, that may not be a good idea either because that does not really constraint the size. We could keep it open but that opens us up for all sorts of misuses.  
 
 Currently the writer batching size is bounded by a fixed upper bound of 16 MB. But that size limit doesn’t impact the user’s business logic, instead if only affects when the batch is flushed to segment store. 
-With a light weight transaction we intend to accumulate the batch locally and then perform a single flush, so limiting this to 16 MBs ensures that the append batches are contained within that size. 
+With a single routing key weight transaction we intend to accumulate the batch locally and then perform a single flush, so limiting this to 16 MBs ensures that the append batches are contained within that size. 
 
 This limit needs to be communicated to the user and enforced in a meaningful fashion. And if the size of transactional payload exceeds 16mb, we could throw meaningful exception (MaxTransactionSizeExceededException).  
 
