@@ -43,7 +43,7 @@ group shared the same name, providing access to one'd provide access to the othe
 
 ## Key Requirements
 
-1. The new scheme must allow for **distinguishing** resources of different types. 
+1. The new scheme must allow for distinguishing resources of different types. 
 2. The format should work uniformly for resources in Pravega, Schema Registry, and components that may be introduced in the future. 
 
 # Proposed Resource String Format
