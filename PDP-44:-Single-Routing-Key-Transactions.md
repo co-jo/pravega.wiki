@@ -159,7 +159,7 @@ There is a corner case which also plagues pravega’s exactly once write guarant
 
 ### Automatically Aborting or timing out transactions 
 
-Users can either explicitly abort a transaction or it would be timed out if users do not issue a commit on the transaction within a desired time. This will ensure that we release any buffers on client that were created for the ta for this transaction. Since these are singleRoutingKey transactions and there is no centralized coordination, we can keep the default timeouts small. But since this timeout only affects the resources on the client, we can tolerate arbitrarily large timeouts too. 
+Users can either explicitly abort a transaction or it would be timed out if users do not issue a commit on the transaction within a desired time. This will ensure that we release any buffers on client that were created for this transaction. Since these are singleRoutingKey transactions and there is no centralized coordination, we can keep the default timeouts small. But since this timeout only affects the resources on the client, we can tolerate arbitrarily large timeouts too. 
 
 ## Limitations:  
 
