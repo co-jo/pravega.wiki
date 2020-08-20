@@ -51,6 +51,8 @@ Once the steps above are done, we need to make version changes to both `master` 
 *  In `master`, create an issue and corresponding pull request to change the `pravegaVersion` in `gradle.properties` to `0.4.0-SNAPSHOT`. Note that we are bumping up the middle digit because, in our example, we are releasing `0.3.0`. If we were releasing say `1.0.0`, then we would change `pravegaVersion` to `1.1.0-SNAPSHOT`.
 * In `r0.3`, create an issue and corresponding pull request to change the `pravegaVersion` in `gradle.properties` to `0.3.0`. Once that change is merged, we need to tag the commit point in the same way we described for a bug-fix release. See instructions in the previous section.
 
+**Note:** Ask the admin to prevent direct pushes of commits to the new branch except by the member performing the release and one or two other committers. Changes to the branch will then require an approved pull request. 
+
 # Pushing a release candidate out
 
 ## Step 1: Create a release on GitHub
