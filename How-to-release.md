@@ -62,6 +62,8 @@ On the GitHub repository page, go to releases and create a new draft. On the dra
 * Mark it as a "pre-release". 
 * Fill out the tag field and select the appropriate branch. Note that this is a release candidate, so the tag should look like `vX.Y.Z-rcA`
 
+Save it as a draft. You will make it visible once you get all the release notes and uploaded artifacts in order.
+
 ## Step 2: Build the distribution
 
 Run the following commands, assuming for the sake of example that the branch we are working on is `r0.3`:
