@@ -124,5 +124,12 @@ pravegaservice.enableTlsReload=true
 ```
 6. Wait for the cluster to get deployed. Verify that you are able to access the cluster. Then, wait for an appropriate duration based on the `duration` and `renewBefore` set earlier for the certificate to get reloaded. Once the certificate is reloaded, you should observe statements that indicate certificate reload in segment store logs. 
 
+```
+2020-07-08 11:08:06,937 801732 [Thread-2] INFO  i.p.s.s.h.s.TLSConfigChangeHandler - Current reload count = 1
+2020-07-08 11:22:36,998 1671793 [Thread-2] INFO  i.p.s.s.h.s.TLSConfigChangeHandler - Current reload count = 2
+2020-07-08 11:37:47,054 2581849 [Thread-2] INFO  i.p.s.s.h.s.TLSConfigChangeHandler - Current reload count = 3
+2020-07-08 11:52:47,105 3481900 [Thread-2] INFO  i.p.s.s.h.s.TLSConfigChangeHandler - Current reload count = 4
+```
+
 
 
