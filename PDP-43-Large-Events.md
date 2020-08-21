@@ -7,7 +7,7 @@ Table of Contents:
 2. [Requirements](#requirements)  
 3. [Other Considered Approaches](#other-considered-approaches)
 4. [Design](#design)  
-5. [Client API](#client-api)  
+5. [Client](#client)  
 6. [Segment Store Changes](#server-side-changes)  
 7. [Client and Wire Protocol Changes](#client-and-wire-protocol-changes)
 
@@ -116,19 +116,33 @@ Using the approach above will deviate from our pattern of accepting a Java Objec
 Given the sheer size of the Events we are dealing with, it is hard to imagine how a plain Java Object could be serialized to such a large value. However, there might be cases where each such Large Event may have some tiny metadata (relatively speaking) that is associated with it. In this case, we may recommend encoding this data along with the rest of the object using the `ByteStreamWriter`. Since this essentially extends `OutputStream`, the user can easily wrap that in a `DataOutputStream` which will allow encoding typed data.
 
 # Client
-The following changes are expected on the Client side API
-- `class SegmentedEventStreamWriter extends OutputStream`
-    - `void abort()` - deletes Transient Segment and closes the instance.
-    - `void close()` - commits Transient Segment and closes the instance.
+From an API perspective, on the Client we will be creating a separate API for writing large events and reuse existing APIs (with certain changes) for reading. The Client API will be fully backwards compatible, with no changes required to any applications that are currently written against the API.
+
+On the **Writer** side:
+- `EventStreamWriter`. No changes; this will work exactly as it does now. It will continue to require a `Serializer` and accept up to 8MB Events.
+- `LargeEventStreamWriter`. A sibling to `EventStreamWriter`, this can be used to write Events of any size **without the need for a Serializer**.
+    - `EventWriter streamEvent(String routingKey)` - returns an `EventWriter` object that can be used to "stream" the contents of an Event in.
+    - Multiple `EventWriter` objects can be opened concurrently.
+- `class EventWriter extends OutputStream`
+    - `void commit()` - commits Transient Segment and closes the instance.
+    - `void close()` - if `commit()` has not been invoked, deletes Transient Segment and closes the instance.
+    - `void flush()` - flushes any buffered data onto the wire to the Transient Segment.
+    - `void write(ByteBuffer)` - similar to `write(byte[], int, int)` but accepts a `ByteBuffer`
     - Uses `ByteStreamWriter` underneath. We don't want inheriting from this one since it exposes additional methods that we do not want the application to use.
-- `class SegmentedEventStreamReader extends InputStream`
-    - Uses `ByteStreamReader` underneath. We don't want inheriting from this one since it exposes additional methods that we do not want the application to use.    
-- `EventStreamWriter`
-    - `SegmentedEventStreamWriter beginLargeAppend(String routingKey)`
-        - Begins a Large Append (see [Writer Side](#writer-side)).
+    - Optimization: Only create the Transient Segment on the first invocation to `flush()`. If the total amount of accumulated data is less than 8MB (buffered on the client), invoking `commit` will convert this to a regular Append on the target segment (and thus preclude the need for a Transient Segment in the first place).
+
+On the **Reader** side
+- Define `EventTooLargeException extends RuntimeException`
+    - We will allow the `Serializer.deserialize` to throw this if it has been programmed to accept a maximum event size. We will not throw it directly from the Client code (see below).
 - `EventRead<>` (returned as part of `EventStreamReader.readNextEvent`).
-    - `T getEvent()` will throw a `EventTooLargeException` (a `RuntimeException`) if the event to return exceeds 8MB
-    - `SegmentedEventStreamReader beginGetEvent()`
+    - `T getEvent()` will work as before and **attempt to** fetch the whole Event and deserialize it. Since this does not pose any OOM danger to the Segment Store, we will allow Events of any size to be deserialized with this method. If the said Event is too large to fit in the Client Application's memory, an OOM/HeapOOM will be thrown by the runtime. In addition, the `Serializer` can be configured with a maximum deserialization limit, in which case it may choose to throw an `EventTooLargeException` if the Event data was indeed buffered in memory but it cannot be deserialized.
+    - It is worth noting that `EventRead.getEventPointer().getLength()` can be used to get the length of an Event prior to invoking `getEvent`.
+    - `EventReader streamEvent()` - will return an `EventReader` instance that can be used to read the raw Event data.
+    - Note: some changes may be required in the `EventStreamWriterImpl` in case it pre-fetches the whole event when returning an `EventRead`. We may choose to buffer it out of the SegmentStore in 8MB increments.
+- `EventStreamReader.fetchEvent(EventPointer p)`
+    - This method is not currently supported for large events and we are not planning to add equivalent support for them. See `EventRead.getEvent` above.
+- `class EventReader extends InputStream`
+    - Uses `ByteStreamReader` underneath that begins at `EventPointer.getSegmentOffset` and is bounded to at most `EventPointer.getLength()` bytes. We don't want inheriting from this one since it exposes additional methods that we do not want the application to use.    
 
 # Segment Store Changes
 Support for Transient Segments:
