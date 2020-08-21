@@ -87,6 +87,9 @@ for file in ./*.zip ; do shasum -a 1 $file > $file.sha1 ; done
 for file in ./*.zip ; do shasum -a 256 $file > $file.sha256 ; done
 for file in ./*.zip ; do gpg --armor --output $file.asc --detach-sig $file ; done
 ```
+**Note:** 
+* If you are using `Ubuntu`, you will need to replace `md5` command with `md5sum`. On Mac `md5` will work.
+* Executing the `gpg` command may require executing the script using `sudo`. 
 
 This script assumes the presence of a GPG key to sign the artifacts. Make sure to generate a key in the case you don't have one and to upload it to your GitHub profile. Here is a pointer on how to do it:
 
