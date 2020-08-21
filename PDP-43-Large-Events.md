@@ -30,6 +30,7 @@ After PDP 43 is implemented, Pravega should:
 Out of scope:
 - Large appends will not be supported cross-scaling boundaries. If an Append is initiated on Segment A, and Segment A is then sealed (as a result of a split/merge), then the Append should be aborted and retried by the calling code (the user).
     - Cross-scaling support may be added in a future Pravega release.
+- Large appends will not be supported on Transactions. This may be done in a future release.
 
 # Other Considered Approaches
 ## Brute force
