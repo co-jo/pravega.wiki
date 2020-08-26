@@ -38,7 +38,7 @@ MarketData,READ_UPDATE;MarketData/StockPriceUpdates,READ_UPDATE;
 MarketData/_RGPriceChangeCalculator,READ_UPDATE;MarketData/_MARKStockPriceUpdates,READ_UPDATE
 ```
 
-The admin/operator could use wildcard characters to simply the ACL as shown below, but this ACL provides even broader permissions to the user. 
+The admin/operator could use wildcard characters to simply the ACL, as shown below, but this ACL provides even broader permissions to the user. 
 ```
 MarketData,READ_UPDATE;MarketData/*,READ_UPDATE;
 ```
@@ -49,7 +49,7 @@ Why does reading data from a stream require `write` permissions? Here are a few 
 
 |S. No. | Resource | Example | Why is the permission needed for the resource? |
 |:-----:|:--------:|:--------:|:------------------------------------------------|
-| 1. | The scope | `MarketData` | Creating a reader group (RG) requires creation of internal streams, which in turn require write access to the scope.|
+| 1. | The scope | `MarketData` | Creating a reader group (RG) requires the creation of internal streams, which in turn require write access to the scope.|
 | 2. | The stream | `MarketData/StockPriceUpdates` | `getSegments` call to Controller requires write permissions. That call is invoked in the read path, for fetching the segments of the stream for reading. Fetching delegation tokens from the server via the Controller's `getDelegationToken` operation also requires this permission. |
 | 3. | The internal stream for the reader group | `MarketData/_RGPriceChangeCalculator` | `getCurrentSegments` call to Controller requires write permissions. In the read path, that call is invoked for this internal stream.  |
 | 4. | The internal watermark stream for the stream  | `MarketData/_MARKStockPrices` | `getCurrentSegments` call to Controller requires write permissions. In the read path, that call is invoked for this internal stream. |
@@ -60,7 +60,7 @@ The following sub-sections describe the proposed changes.
 
 ## I. Reduce permissions required for methods returning delegation tokens to `read`
 
-The following Controller gRPC operations require the caller to possess `write` (`READ_UPDATE`) permissions, today. All three return delegation tokens, and are invoked for both read/writes. 
+Today, the following Controller gRPC operations require the caller to possess `write` (`READ_UPDATE`) permissions. All three return delegation tokens, and are invoked for both read/writes. 
 
 1. `getDelegationToken(StreamInfo) returns (DelegationToken)`
 2. `getCurrentSegments(StreamInfo) returns (SegmentRanges)`
@@ -92,7 +92,7 @@ Let's first distinguish between two different types of permission that apply to 
 
 The previous sub-section #A was about changing the "required permission" to `read`. However, doing that throws up a different problem: the "target permission" and the "required permission" are both the same for those operations. So, reducing the required permissions to `read` will result in the delegation tokens having `read` permissions assigned to the bearer. While reads will work, writes will fail, as appends to segments require write permissions. 
 
-The solution is to distinguish the two types of permsisions. The three operations can be enhanced to take the target permission as input too, and to use it for authorization and delegation token generation. In the absence of the target permission, the required permission `read` can be used for authorization. 
+The solution is to distinguish the two types of permissions. The three operations can be enhanced to take the target permission as input too and to use it for authorization and delegation token generation. In the absence of the target permission, the required permission `read` can be used for authorization. 
 
 The existing `StreamInfo` message can be modified to include the target permission. That'll cover the first two operations `getDelegationToken` and `getCurrentSegments`. 
 
