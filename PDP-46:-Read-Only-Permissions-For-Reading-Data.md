@@ -12,9 +12,9 @@
 
 # Motivation
 
-Today, reading data from a stream requires `write` permissions. 
+Today, reading data from a stream requires `write` (`READ_UPDATE`) permission. 
 
-Say, you have a reader group application `PriceChangeCalculator` that needs to read data from a stream `StockPriceUpdates` in `MarketData` scope. The application will need to be run using an account with `write` (`READ_UPDATE`) permissions for these resources: 
+Say, you have a reader group application `PriceChangeCalculator` that reads data from a stream `StockPriceUpdates` in `MarketData` scope. The application will need to be run using an account having `write` permissions for the following resources: 
 
 * `MarketData` (the scope)
 * `MarketData/StockPriceUpdates` (the stream)
@@ -25,13 +25,13 @@ This is problematic in at least three respects.
 
 *Firstly*, it is plain counterintuitive that reads require `write` - and not `read` - permissions. 
 
-*Secondly*, `write` permissions provide broader permissions to the account than what is warranted for reads alone. For example, write permissions to the stream `MarketData/StockPriceUpdates` not only enables the user account to read data from the stream but also allows it to:
+*Secondly*, `write` permissions provide broader permissions to the account than what is warranted for reads alone. It not only enables the user account to read data from the stream but also allows it to:
 1. Update the stream's configuration
 2. Delete the stream
 3. Write data to the stream
-So, providing the user write permission to the stream violates the "principal of least privilege". 
+So, providing the user write permission to the stream violates the "principle of least privilege". 
 
-*Thirdly*, reads not only require access to the scope and the stream but also to internal streams used for storing reader group states and watermarks. This exposes internal abstractions to the admin/operator. For example, when using the Password Auth Handler, the admin shall need to configure the following Access Control List (ACL) for the user account: 
+*Thirdly*, reads not only require access to the scope and the stream but also to the internal streams (`_RGPriceChangeCalculator` and `_MARKStockPriceUpdates` in the earlier example) used for storing reader group states and watermarks. This exposes internal abstractions to the admin/operator. For example, when using the Password Auth Handler, the admin shall need to configure the following Access Control List (ACL) for the user account: 
 
 ```
 MarketData,READ_UPDATE;MarketData/StockPriceUpdates,READ_UPDATE;
