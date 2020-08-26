@@ -12,9 +12,9 @@
 
 # Motivation
 
-Today, reading from a stream requires `write` permissions. Moreover, reads require those permissions for various resources. 
+Today, reading data from a stream requires `write` permissions. 
 
-To make the above points tangible, let's consider an example scenario. Say, you have a reader group application `PriceChangeCalculator` that needs to read data from a stream `StockPriceUpdates` in `MarketData` scope. The application will need to be run using an account that has write permissions (`READ_UPDATE`) to these resources: 
+Say, you have a reader group application `PriceChangeCalculator` that needs to read data from a stream `StockPriceUpdates` in `MarketData` scope. The application will need to be run using an account that has `write` (`READ_UPDATE`) permissions for these resources: 
 
 * `MarketData` (the scope)
 * `MarketData/StockPriceUpdates` (the stream)
@@ -23,9 +23,9 @@ To make the above points tangible, let's consider an example scenario. Say, you 
 
 This is problematic in at least three respects. 
 
-*Firstly*, it is plain counterintuitive that reading data from a stream requires `write` - not `read` - permissions. 
+*Firstly*, it is plain counterintuitive that reads require `write` - and not `read` - permissions. 
 
-*Secondly*, write permissions provide broader permissions to the account than what is warranted for reads. For example, write permissions to the stream `MarketData/StockPriceUpdates` not only enables the user account to read data from the stream, but also allows it to:
+*Secondly*, `write` permissions provide broader permissions to the account than what is warranted for reads. For example, write permissions to the stream `MarketData/StockPriceUpdates` not only enables the user account to read data from the stream, but also allows it to:
 1. Update the stream's configuration
 2. Delete the stream
 3. Write data to the stream
