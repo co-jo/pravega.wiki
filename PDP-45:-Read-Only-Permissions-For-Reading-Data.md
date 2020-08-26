@@ -14,7 +14,7 @@
 
 Today, reading data from a stream requires `write` permissions. 
 
-Say, you have a reader group application `PriceChangeCalculator` that needs to read data from a stream `StockPriceUpdates` in `MarketData` scope. The application will need to be run using an account that has `write` (`READ_UPDATE`) permissions for these resources: 
+Say, you have a reader group application `PriceChangeCalculator` that needs to read data from a stream `StockPriceUpdates` in `MarketData` scope. The application will need to be run using an account with `write` (`READ_UPDATE`) permissions for these resources: 
 
 * `MarketData` (the scope)
 * `MarketData/StockPriceUpdates` (the stream)
@@ -25,27 +25,27 @@ This is problematic in at least three respects.
 
 *Firstly*, it is plain counterintuitive that reads require `write` - and not `read` - permissions. 
 
-*Secondly*, `write` permissions provide broader permissions to the account than what is warranted for reads. For example, write permissions to the stream `MarketData/StockPriceUpdates` not only enables the user account to read data from the stream, but also allows it to:
+*Secondly*, `write` permissions provide broader permissions to the account than what is warranted for reads alone. For example, write permissions to the stream `MarketData/StockPriceUpdates` not only enables the user account to read data from the stream but also allows it to:
 1. Update the stream's configuration
 2. Delete the stream
 3. Write data to the stream
 So, providing the user write permission to the stream violates the "principal of least privilege". 
 
-*Thirdly*, reads not only require access to the scope and the stream, but also to internal streams used for storing reader group states and watermarks. This aspect exposes internal abstractions to the admin/operator. For example, when using the Password Auth Handler, the admin shall need to configure the following Access Control List (ACL) to the user account: 
+*Thirdly*, reads not only require access to the scope and the stream but also to internal streams used for storing reader group states and watermarks. This exposes internal abstractions to the admin/operator. For example, when using the Password Auth Handler, the admin shall need to configure the following Access Control List (ACL) for the user account: 
 
 ```
 MarketData,READ_UPDATE;MarketData/StockPriceUpdates,READ_UPDATE;
 MarketData/_RGPriceChangeCalculator,READ_UPDATE;MarketData/_MARKStockPriceUpdates,READ_UPDATE
 ```
+
 The admin/operator could use wildcard characters to simply the ACL as shown below, but this ACL provides even broader permissions to the user. 
 ```
 MarketData,READ_UPDATE;MarketData/*,READ_UPDATE;
 ```
 
-
 # Analysis
 
-Why does reading data from a stream require write permissions? Here are a few technical reasons: 
+Why does reading data from a stream require `write` permissions? Here are a few technical reasons: 
 
 |S. No. | Resource | Example | Why is the permission needed for the resource? |
 |:-----:|:--------:|:--------:|:------------------------------------------------|
@@ -110,9 +110,9 @@ Since, the `GetSegmentsRequest` request message includes `StreamInfo` internally
 
 ## III. Do not require the same level of permissions for internal streams 
 
-Currently, internal sreams created for reader groups and watermarking are authorized exactly the same way as normal streams in both read and write paths. For example, when a reader group is setup on the client-side, an internal stream of the form `scopeName/_RGreaderGroupName` is created. Stream creation requires write permissions on the scope, which is problematic for read-only clients. Similarly, the readers publish state to the `_RG` stream, which requires write permissions on the stream. 
+Currently, internal streams created for reader groups and watermarking are authorized exactly the same way as normal streams in both read and write paths. For example, when a reader group is set up on the client-side, an internal stream of the form `scopeName/_RGreaderGroupName` is created. Stream creation requires `write` permissions on the scope, which is problematic for read-only clients. Similarly, the readers publish state to the `_RG` stream, which requires write permissions on the stream. 
 
-The solution is to treat these internal streams differently, w.r.t. authorization. Operations that require write permissions for the stream, should require only read permissions for the internal streams. The downside from a security perspective, is that internal streams can be updated with data using a user account that has read-only permissions. That might not be a big problem for these reasons: 
+The solution is to treat these internal streams differently, w.r.t. authorization. Operations that require write permissions for the stream, should require only read permissions for the internal streams. The downside from a security perspective is that internal streams can be updated with data using a user account that has read-only permissions. That might not be a big problem for these reasons: 
 
 1. Client applications cannot deal in internal streams directly. The client API prevents them from doing so. That doesn't entirely prevent all security attacks through the internal stream vector, but it does make it harder to compromise it.
 2. Even with read permissions, client applications must be authenticated and have explicit permissions on the internal streams to compromise them. Besides, audit logging can be used to identify potential attempts to compromise them. 
