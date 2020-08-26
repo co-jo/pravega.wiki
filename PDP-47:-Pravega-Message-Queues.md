@@ -1,6 +1,7 @@
 # Introduction
 
 _Message Queues vs Event logs_
+
 Messaging systems are at the heart of event driven and micro-services based architectures.
 Messaging systems can be classified as queue-based vs log-based.
 
@@ -28,20 +29,20 @@ Though it can be used as a "queue", its efficacy in this case is lower.
 The objective of this feature is to provide enhanced support for the use of Pravega Streams as Message Queues, including in low-footprint environments (IoT Edge), without adversely impacting its use as an "event-log". The idea is not to build a full-featured MOM (Message Oriented Middleware) or compete with existing MOMs (RabbitMQ, SQS-SNS, etc.....) 
 
 # Requirements
-Here are some basic features of Message Queues, that are already provided by Pravega Streams:
+Here are some basic features of Message Queues, that are **already provided** by Pravega Streams:
 
-Ability to asynchronously send/receive messages between a publisher and subscriber.
-Fan-out/fan-in options: 1-to-1, 1-to-many, Many-to-1 and many-to-many messaging capability between publishers and subscribers. 
-Tracking read positions in the queue.  (done by Client using State Synchronizer) 
-Durable writes. 
-Durable subscriptions - If the consumer is down, it’ll still receive messages after it comes back up. 
-Message delivery guarantee – at least once. 
-Message delivery mechanism – pull based.  
-Batching Support: Messages can be published and consumed in batches.
-Real-time message delivery with high availability and consistent performance at scale. 
-Message Ordering – ordered by routing key. 
+* Ability to asynchronously send/receive messages between a publisher and subscriber.
+* Fan-out/fan-in options: 1-to-1, 1-to-many, Many-to-1 and many-to-many messaging capability between publishers and subscribers. 
+* Tracking read positions in the queue.  (done by Client using State Synchronizer) 
+* Durable writes. 
+* Durable subscriptions - If the consumer is down, it’ll still receive messages after it comes back up. 
+* Message delivery guarantee – at least once. 
+* Message delivery mechanism – pull based.  
+* Batching Support: Messages can be published and consumed in batches.
+* Real-time message delivery with high availability and consistent performance at scale. 
+* Message Ordering – ordered by routing key. 
+
 Most Message Brokers do not store messages for long-term storage (archival) and messages are deleted after all subscribers have consumed them. 
-
 This is a feature Pravega Streams lack today. 
 
 ## In Scope
@@ -66,3 +67,45 @@ Here are some advance features offered by Message Queuing systems that are curre
 * Integration with other software systems – e.g Serverless functions for event driven computing. 
 
 # Design
+
+## Consumption Based Retention 
+A Consumption Based Retention Policy on Streams, guarantees that a message will not be deleted until all subscribed Reader Groups have read it.
+
+Currently, Pravega Streams do not have a concept of “Subscription”.
+A Reader Group can read from one or more Streams and start/stop reading from a Stream at any point during its lifetime.
+Reader Group state is maintained on the Client using State Synchronizer.
+Stream truncation, on the other hand, is handled by the Controller but it does not have any knowledge of Reader Groups or their read positions.
+If we want a Stream to be truncated based on read positions of its Reader Group(s), it is necessary that these positions be published to the Controller at regular intervals.
+It is also necessary for the Controller to know reads of which Reader Groups should impact truncation. This intent is expressed with "Subscription".
+A Stream can be read by both "Subscriber" and "Non-Subscriber" reader groups, but the reads of only Subscriber Reader Groups would impact Stream truncation.
+
+_Reader Group as Subscriber vs. Non-Subscriber_
+
+There may be transient Reader Groups that read a Stream temporarily (between Stream Cuts) but would not want these reads to impact the Stream's truncation policy.
+These should be configured as "Non-Subscriber" RGs.
+
+### CBR Policy Configuration
+
+A Consumption Based Retention Policy on a Stream would have the following parameters:
+
+* Retention Type = "CONSUMPTION"
+* Subscriber Timeout - 'x' minutes  - If a Reader group has not updated its checkpoint to the Controller in the last 'x' minutes, its Stream Cut will not be considered when generating the truncation Stream-Cut.
+* Fallback Policy timeout - 'y' minutes If this Stream does not have any "active" readers for the last 'y' minutes, we disable CBR and fall back to "Time/Space" based retention policy. Users can also skip configuring a fall-back policy.
+* Fallback policy configuration, if a fall-back policy is opted for. This would be the configuration for a Space/Time based Retention policy.
+
+### Reader Group Subscription
+
+_Creating New Subscriber Reader Groups_
+
+When creating a new Reader Group, the ReaderGroupConfiguration currently specifies :-
+* Streams & StreamCuts from which the RG would read messages/events.
+* A flag indicating if automatic-checkpointing is enabled.
+Two new boolean fields would be added to Reader Group Configuration:
+* isSubscriber - A flag to indicate if the RG should be a "Subscriber" for all CBR Streams
+* truncateAtEveryCheckpoint - A flag that indicates if Client should auto-publish all check-points (automated & manual) as truncation Stream-Cuts to Controller. This will mean as soon as data is read by an RG it will be eligible for truncation. Most applications may want to retain data till each read event is also processed and then make it available for truncation. Such applications should instead do manual check-pointing and choose a certain manual checkpoint as truncation checkpoint.
+When a new RGs is created with the "isSubscriber" flag set, the Client would invoke `addSubscriber` API on Controller, for each Stream in the RG Configuration :
+`void addSubscriber (String RGName, String scopeName, String streamName)`
+On Controller, the RG name would be stored as a "Subscriber" in the Stream's metadata tables.
+
+Note that this would be stored irrespective of the Streams current Retention Policy, as the policy could change to CBR in the future and adding RGs as Subscribers at that point is not possible.
+
