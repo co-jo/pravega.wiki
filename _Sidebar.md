@@ -32,3 +32,4 @@
     * [PDP-43: Large Events](https://github.com/pravega/pravega/wiki/PDP-43-Large-Events)
     * [PDP-44: Lightweight Transactions](https://github.com/pravega/pravega/wiki/PDP-44:-Single-Routing-Key-Transactions)
     * [PDP-45: Healthcheck](https://github.com/pravega/pravega/wiki/PDP-45-Pravega-Healthcheck)
+    * [PDP-46: Read Only Permissions For Reading Data](https://github.com/pravega/pravega/wiki/PDP-46:-Read-Only-Permissions-For-Reading-Data)
