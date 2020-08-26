@@ -56,13 +56,13 @@ This is a feature Pravega Streams lack today.
 ## In Scope
 Address these two gaps in the use of Pravega Streams as an MQ: 
 
-1. Consumption Based Retention: Pravega Streams provide support for time and space-based retention policies. With these, we do not track if the messages being truncated have been consumed by Readers (Subscribers). However, in case of MQs, messages need to be retained at least till all Durable-Subscribers have consumed them.
+1. **Consumption Based Retention**: Pravega Streams provide support for time and space-based retention policies. With these, we do not track if the messages being truncated have been consumed by Readers (Subscribers). However, in case of MQs, messages need to be retained at least till all Durable-Subscribers have consumed them.
 
 Enabling consumption-based retention on Pravega Streams ensures: 
 * The stream carries only unconsumed data and is space efficient.
 * Messages are not deleted before they are consumed by all Subscribers. 
 
-2. Optional Long-Term Storage: LTS is necessary for Pravega to operate. MQs do not need Long Term Storage and so mandating it works against the use of Pravega Streams as MQs in low-resource environments (IoT Edge Deployments).   
+2. **Optional Long-Term Storage**: LTS is necessary for Pravega to operate. MQs do not need Long Term Storage and so mandating it works against the use of Pravega Streams as MQs in low-resource environments (IoT Edge Deployments).   
 
 ## Out of Scope 
 Here are some advance features offered by Message Queuing systems that are currently out of scope for Pravega MQ but could be considered in the future:
