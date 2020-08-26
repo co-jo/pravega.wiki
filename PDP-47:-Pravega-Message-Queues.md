@@ -270,3 +270,7 @@ At every truncation cycle, if a Stream's retention policy is set to CBR, the Con
 The Stream would then be truncated at this new Stream Cut.
 
 TBD: Algorithm for generating a truncation Stream Cut from Stream Cuts of multiple subscriber RGs.
+
+## Open Issues
+1. The checkpoint based Consumption Based Retention policy does not work with Batch Clients as Batch Clients do not support a concept of "Stream-Cuts" and could read events with the same routing key out of order.
+2. As per above design, Check-pointing is necessary for Consumption Based Retention to work and so Native Clients would need to support "checkpoints" or have a parallel abstraction that can be converted to a Stream-Cut.
