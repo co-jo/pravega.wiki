@@ -90,9 +90,12 @@ Let's first distinguish between two different types of permission that apply to 
 1. _The "minimum required permission (MRP)"_: The minimum permission that is required for authorizing the call.  
 2. _The "requested permission (RP)"_: The permission that the caller wants to be assigned on the delegation token issued by the server (Controller). 
 
-The previous sub-section #A was about changing the MRP to `read`. Currently, RP is the same as the MRP for those operations. So, reducing the MRP to `read` will result in the delegation tokens having `read` permissions assigned to the caller too. While reads will work, writes will fail as appends to segments require write permissions. 
+The previous sub-section #I was about changing the MRP to `read`. Currently, RP is the same as the MRP for those operations. So, reducing the MRP to `read` will also result in the delegation tokens having `read` permissions assigned to the caller, which will not work for writes. 
 
-The solution is to distinguish the two types of permissions. The three operations can be enhanced to take the target permission as input too and to use it for authorization and delegation token generation. In the absence of the target permission, the required permission `read` can be used for authorization. 
+The solution is to distinguish the two types of permissions. Request messages of operations that return delegation tokens shall be enhanced to take RP as an optional input parameter, which will be used in the authorization and delegation token generation process as follows:
+1. If the RP is not specified in the input, authorization is done solely based on the MRP. The delegation tokens the operations return will have the MRP assigned to the bearer. 
+2. If the RP is specified and it is the same as the MRP, the call is authorized based on the RP/MRP and the delegation tokens are assigned for the same. 
+3. If the RP is specified and it is different from the MRP the call is authorized based on the MRP, but the server also checks that the caller possessed the requested permission before issuing a delegation token. The token itself contains the RP. 
 
 The existing `StreamInfo` message can be modified to include the target permission. That'll cover the first two operations `getDelegationToken` and `getCurrentSegments`. 
 
