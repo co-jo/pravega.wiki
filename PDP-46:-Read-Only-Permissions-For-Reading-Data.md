@@ -87,10 +87,10 @@ Reducing their permission to `read` will enable readers to read data with read-o
 
 Let's first distinguish between two different types of permission that apply to the three Controller gRPC operations mentioned in the previous section: 
 
-1. The "required permission": The permission that is required for authorizing the call. The required permission is pre-configured on the server. 
-2. The "target permission": The permission that the caller wants the Controller to assign it on the delegation token for the given stream. The desired permission in this case comes from the caller. 
+1. _The "minimum required permission (MRP)"_: The minimum permission that is required for authorizing the call.  
+2. _The "requested permission (RP)"_: The permission that the caller wants to be assigned on the delegation token issued by the server (Controller). 
 
-The previous sub-section #A was about changing the "required permission" to `read`. However, doing that throws up a different problem: the "target permission" and the "required permission" are both the same for those operations. So, reducing the required permissions to `read` will result in the delegation tokens having `read` permissions assigned to the bearer. While reads will work, writes will fail, as appends to segments require write permissions. 
+The previous sub-section #A was about changing the MRP to `read`. Currently, RP is the same as the MRP for those operations. So, reducing the MRP to `read` will result in the delegation tokens having `read` permissions assigned to the caller too. While reads will work, writes will fail as appends to segments require write permissions. 
 
 The solution is to distinguish the two types of permissions. The three operations can be enhanced to take the target permission as input too and to use it for authorization and delegation token generation. In the absence of the target permission, the required permission `read` can be used for authorization. 
 
