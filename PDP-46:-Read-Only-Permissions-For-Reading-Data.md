@@ -104,9 +104,8 @@ The existing `StreamInfo` message can be modified to include the target permissi
        string scope = 1;
        string stream = 2;
        
-       // New parameter
-       string targetPermission = 3 [default = "READ"];
-   }
+       // New parameter. Default value is empty string as per https://developers.google.com/protocol-buffers/docs/proto3#default. 
+       string targetPermission = 3
    ```
 Since, the `GetSegmentsRequest` request message includes `StreamInfo` internally, the third operation `getSegments` can is also covered. 
 
