@@ -152,7 +152,7 @@ For this step, you need a Sonatype account. See this [guide](http://central.sona
 Once you are ready, run the following steps:
 * Build with the following command:
 ```
-# Note: Add your signing key id to `signing.keyId` property in gradle.properties before you run this command. 
+# Note: Add your signing key id (example: 00B5050F) to `signing.keyId` property in gradle.properties before you run this command. 
 ./gradlew clean assemble publish -PdoSigning=true -Psigning.password=<signing-password> -PpublishUrl=mavenCentral -PpublishUsername=<sonatype-username> -PpublishPassword=<sonatype-password>
 ```
 * Login to Nexus Repository Manager using sonatype credentials with write access to io.pravega group.
