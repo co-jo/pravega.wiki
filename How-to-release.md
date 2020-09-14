@@ -2,7 +2,7 @@ If you are releasing a version of Pravega, then you must read and follow the ins
 
 # Before you Begin
 
-Before you begin to perform a Pravega release, take a moment to ensure that you have the following:
+Before you begin, take a moment to ensure that you have the following:
 
 * Pravega GPG signing key
 * Pravega GPG signing key password
@@ -116,8 +116,10 @@ In the pre-release draft on GitHub, upload all the files under `build/distributi
 ## Step 4: Release notes
 
 Create a release notes text file containing the following:
+
 1. Some introductory text, highlighting the important changes going in the release.
 2. A full list of commits that you can get with the following command:
+
 ```
    > git log <commit-id-of-last-release>..<current-commit-id>
 ```
