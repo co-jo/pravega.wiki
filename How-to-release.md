@@ -1,11 +1,20 @@
 If you are releasing a version of Pravega, then you must read and follow the instructions. The steps here are based on the experience we are building across releases, so if you see any point that requires changes or more detail, feel free to raise it or modify the document.
 
-To perform a release of pravega, you will need the following:
+# Before you Begin
 
-* pravega GPG signing key
-* pravega GPG signing key password
-* dockerhub username/password with access to the pravega repository
-* sonatype username/password with access to the io.pravega group
+Before you begin to perform a Pravega release, take a moment to ensure that you have the following:
+
+* Pravega GPG signing key
+* Pravega GPG signing key password
+* Dockerhub username/password with access to the Pravega repository
+* Sonatype username/password with access to the io.pravega group
+
+Also, note the following:
+
+* Read the instructions carefully. Also, read ahead a few steps to avoid errors. 
+* Some of the instructions (like the Checksum step) below assume that you are doing the release on a particular environment like Mac. You may have to customize the commands if you are releasing from a different environment. 
+* Some of the preparatory work for the release begins days in advance. For example, you will likely need to prepare the release notes in advance.
+* The entire process from beginning to end may span more than a day. For example, you might cut a release a branch (say, `r0.8`) on one day and release from that branch another day. Similarly, before you publish a release in Maven Central it is staged there and manually verified for the release, which can take more than a day. 
 
 # Preparing the branch
 
