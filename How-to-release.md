@@ -156,6 +156,8 @@ Once you are ready, run the following steps:
 * `./gradlew clean docker dockerPush` (this pushes the specific version tags)
 * `docker push pravega/pravega:latest pravega/bookkeeper:latest` (this updates the latest tags, if desired)
 
+Note: You might need to use `sudo` to run the last two commands. Also, for the second one, you might need to run push separately for the two images. 
+
 ## Publishing on Sonatype -> Maven Central
 
 For this step, you need a Sonatype account. See this [guide](http://central.sonatype.org/pages/ossrh-guide.html) for how to create an account. Your account also needs to be associated to Pravega to be able to publish the artifacts. 
