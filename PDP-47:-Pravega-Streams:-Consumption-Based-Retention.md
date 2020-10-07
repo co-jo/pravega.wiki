@@ -6,16 +6,14 @@
 * Stream truncation based on space/time limits for the Stream.
 * Stream truncation is agnostic of message consumption by Reader Groups.
 
-Pravega Streams provide support for only time and space-based truncation. 
-We do not track if the messages being truncated have been consumed by Readers or not. 
-
+Pravega Streams provide support for only time and space-based truncation.
 A Consumption based retention mechanism for a Pravega Stream would ensure:
 
- 1. The stream carries only unconsumed data and is space efficient.
+1.  The stream carries only unconsumed data and is space efficient.
 
- 2. Messages are not deleted before they are consumed by all consumer(subscribers). 
+2.  Messages are not deleted before they are consumed by all consumer(subscribers). 
 
-This helps particularly when using a Pravega Stream as a message queue and for edge use-cases where we may not need to keep data in the Stream after it has been pushed to the Core.
+This is particularly useful when using a Pravega Stream as a message queue and for edge use-cases where we may not need to keep data in the Stream after it has been pushed to the Core.
 
 # Terminology
 **Reader Group (RG)** - A Pravega Reader Group that reads from one or more Pravega Streams. A Reader Group can have multiple Readers each reading from 1 or more Segments in the Stream.
@@ -24,7 +22,7 @@ This helps particularly when using a Pravega Stream as a message queue and for e
 
 **Consumption Based Retention** (CBR) - A Retention Policy on a Pravega Stream that requires data to be truncated from the Stream only after all Subscribers have read it. A Stream can have both "durable" and "non-durable" Subscribers and read positions of only "durable" subscribers will be tracked by CBR policy for truncation.
 
-**Position **- A 'Position' object representing the position of a Reader in a Pravega Stream. It is a map of segments owned by the Reader and their read offsets. A Stream-Cut can be generated from a set of "Position" objects for all Readers in the Reader Group.
+**Position** - A 'Position' object representing the position of a Reader in a Pravega Stream. It is a map of segments owned by the Reader and their read offsets. A Stream-Cut can be generated from a set of "Position" objects for all Readers in the Reader Group.
 
 **Stream-Cut** - A set of <segment-offset> pairs for a single stream that represent a consistent position in the Stream. A Stream-Cut covers the complete key-space at a given point in time. The offset always points to the event boundary and hence there will be no offset pointing to an incomplete event.
 
@@ -41,8 +39,6 @@ A "Subscriber RG" is a Reader Group whose read positions are considered for comp
 **Non-Subscriber Reader Group** - 
 A Non-Subscriber Reader Group (default) is the one that wants to read from a Stream, but does not want the consumption to impact Stream truncation.  When this Reader Group goes down and comes back up, it may have lost some messages in the queue because those were deleted while it was away. 
 
-Publisher - An Pravega writer that writes messages to a Pravega Stream.
-
 # Design
 
 ## New Concepts
@@ -50,12 +46,14 @@ Publisher - An Pravega writer that writes messages to a Pravega Stream.
 A Stream can be read by one or more Reader Groups and they can start/stop reading from a Stream at any point during its lifetime. The Reader Groups' state, including read positions, is maintained on the Client using the State Synchronizer. Stream truncation, on the other hand, is handled by the Controller but it is not aware of Reader Groups or their read positions. 
 
 _Stream Subscription_
+
 Currently, Pravega Streams do not have a concept of “Subscription”.
 A Reader Group or set of Reader Groups may be the primary consumers of a Stream, such that once data is read by them, it can be discarded from the Stream. In Consumption based retention, we want that read/processed positions of such a Reader Group must impact the Stream's truncation. This intent is expressed with "Subscription".
 A Stream can be read by both "Subscriber" and "Non-Subscriber" reader groups, but the reads of only Subscriber Reader Groups would impact Streams' truncation.
 There may be transient Reader Groups that read a Stream temporarily (between Stream Cuts) but we would not want these reads to impact the Stream's truncation policy and hence these should be configured as "Non-Subscriber" Reader Groups.
 
 _User Acknowledgement_
+
 Users acknowledge till what position in the Stream they have “processed” data and so it can be deleted.
 With EventStreamReader, since everything till the last checkpoint is considered “processed”, the last checkpoint can be considered as the processed boundary on the Stream , once all Readers have read past it.
 These acks are cumulative and indicate  that all events preceding that position in the Stream are "processed" and can be safely removed.
