@@ -75,7 +75,7 @@ A Subscriber Reader Group would periodically publish truncation Stream-Cuts to C
 
 The following 2 new boolean fields should be added to ReaderGroupConfiguration:
 
-1. _isSubscriber _: A reader group can be made a "Subscriber" by setting this flag to true. Default would be false. Setting this flag to true, should invoke Controller "addSubscriber" API to add this ReaderGroup name as "subscriber" for each Stream in the RGConfiguration. Similarly, when a ReaderGroup is deleted, or the isSubscriber flag is flipped to "false", a "removeSubscriber" API call should be made to remove the ReaderGroup from the list of Stream Subscribers.
+1. _isSubscriber_ : A reader group can be made a "Subscriber" by setting this flag to true. Default would be false. Setting this flag to true, should invoke Controller "addSubscriber" API to add this ReaderGroup name as "subscriber" for each Stream in the RGConfiguration. Similarly, when a ReaderGroup is deleted, or the isSubscriber flag is flipped to "false", a "removeSubscriber" API call should be made to remove the ReaderGroup from the list of Stream Subscribers.
 
 2. _autoTruncateAtLastCheckpoint_: When this flag is set, we publish the StreamCut corresponding to the lastCheckpoint from Client to Controller as "truncation StreamCut" for the Reader Group. 
 
@@ -95,7 +95,11 @@ If a Stream is added to RG Configuration, the RG should be added to Subscriber l
 The Controller should know truncation Stream-cut for each "Subscriber" on the Stream, to be able to arrive at a common truncation Stream-Cut.
 This Truncation StreamCut needs to be published by each Subscriber ReaderGroup on Client periodically.
 
-If auto-checkpointing is enabled or manual checkpointing is happening and the flag _autoTruncateAtLastCheckpoint_ = true, then Subscriber RG should publish the last generated checkpoint stream cut as truncationStreamCut to Controller using controller API `updateTruncationStreamCut`
+If auto-checkpointing is enabled or manual checkpointing is happening and the flag _autoTruncateAtLastCheckpoint_ = true, then Subscriber RG should publish the last generated checkpoint StreamCut as truncationStreamCut to Controller using controller API `updateTruncationStreamCut`.
+
+If checkpointing is not enabled and there is no manual check-pointing as well, users need to identify StreamCuts upto which they have completed processing in the Stream and publish the same to Controller Client API `updateTruncationStreamCut` that would internally invoke the Controller API updateTruncationStreamCut.
+
+
 
 
 
