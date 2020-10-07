@@ -51,14 +51,16 @@ _Stream Subscription_
 
 Currently, Pravega Streams do not have a concept of “Subscription”.
 A Reader Group or set of Reader Groups may be the primary consumers of a Stream, such that once data is read by them, it can be discarded from the Stream. In Consumption based retention, we want that read/processed positions of such a Reader Group must impact the Stream's truncation. This intent is expressed with "Subscription".
+
 A Stream can be read by both "Subscriber" and "Non-Subscriber" reader groups, but the reads of only Subscriber Reader Groups would impact Streams' truncation.
+
 There may be transient Reader Groups that read a Stream temporarily (between Stream Cuts) but we would not want these reads to impact the Stream's truncation policy and hence these should be configured as "Non-Subscriber" Reader Groups.
 
 _User Acknowledgement_
 
 Users acknowledge till what position in the Stream they have “processed” data and so it can be deleted.
 With EventStreamReader, since everything till the last checkpoint is considered “processed”, the last checkpoint can be considered as the processed boundary on the Stream , once all Readers have read past it.
-These acks are cumulative and indicate  that all events preceding that position in the Stream are "processed" and can be safely removed.
+
 Reference: http://pravega.io/docs/latest/javadoc/clients/io/pravega/client/stream/EventRead.html
 
 ## How CBR would work
