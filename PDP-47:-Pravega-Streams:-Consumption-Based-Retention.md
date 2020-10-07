@@ -134,14 +134,35 @@ When the Truncation Cycle runs, if a Stream has _Consumption_ based retention co
 * For example, if time limit = 30 min, prior to consumption based truncation, if the head of Stream is less than 30 mins old, consumption based truncation would not be attempted.
 * Note:  While this can cause more data to be retained than necessary, specifying this limit is optional.
 
+
+# Changing Retention policy for a Stream
+
+## Moving from Time/Space based Retention to CBR
+If the Retention Policy for a Stream is changed from Time/Space based to Consumption based, but RG Configuration is not changed to make it a "Subscriber" , the Stream would not get truncated, since the Stream configuration on Controller would not have any Subscribers with their StreamCuts.
+
+Here it is necessary to update both the `RetentionPolicy` on the Stream (Controller) as well as the `RG configuration` on Client for CBR to work.
+
+## Moving from CBR to Time/Space based Retention
+
+When updating RetentionPolicy from CBR to Time/Space based Retention, it may be good to update the RG configuration and switch off the "Subscriber" flag.
+
+This can help reduce unnecessary API calls from Client to Controller for updating the truncation Stream Cut. 
+
+It however won't impact working of Time/Space based retention policy.
+
+## Manual Stream Truncation
+As in case of Streams with Time/Space based Retention policies, a user can manually truncate a Stream with CBR.
+
+The truncation would work, but policy related guarantees won't not hold good in this case.
+
+Users are not expected to arbitrarily truncate a Stream manually, if it is being consumed by multiple Reader Groups and has a Retention Policy set.
+
+But to enforce this we could have a security policy (rights for "truncate Stream operation) that only an "admin" user can have. 
+
 # FAQ
 _Can aggressive check-pointing overwhelm the system?_
 Aggressive checkpointing does not help truncate faster, as Controller truncates only when the truncation cycle runs (every truncation interval)
 Automatic checkpointing runs every 30 secs by default for each RG. The checkpointing interval is configurable and can be lower bounded to a certain value to prevent over aggressive checkpointing.
-
-_Is Manual Stream truncation supported with CBR?_
-Yes it is supported, but it would break guarantees provided by the configured Retention policy.
-A role based security policy can guard against arbitrary manual truncation.
 
 _Do we support acknowledgments and deletes at per event level ?_
 No, we only support cumulative acknowledgements.
