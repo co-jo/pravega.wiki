@@ -161,19 +161,24 @@ To enforce this requirement we could have a security policy that allows only "ad
 
 # FAQ
 _Can aggressive check-pointing overwhelm the system?_
+
 Aggressive checkpointing does not help truncate faster, as Controller truncates only when the truncation cycle runs (every truncation interval)
 Automatic checkpointing runs every 30 secs by default for each RG. The checkpointing interval is configurable and can be lower bounded to a certain value to prevent over aggressive checkpointing.
 
 _Do we support acknowledgments and deletes at per event level ?_
+
 No, we only support cumulative acknowledgements.
 
 _Can a new Subscriber read messages published prior to its joining?_
+
 Yes, a new Subscriber can read from anywhere in the Stream. This could be changed in the future if needed, to limit it to reading only messages published after the Subscriber has joined.
 
 _Can a slow subscriber slow down Stream Truncation?_
+
 Yes. This can happen. A space/time based upper limit would ensure the Stream does not grow unbounded. If it is important to never loose messages users can skip specifying the upper bound.
 
 _Do we have also have a TTL per message with Consumption based retention policy?_
+
 The time based upper bound works as a TTL.
 
 
