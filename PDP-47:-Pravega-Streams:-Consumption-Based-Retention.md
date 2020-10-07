@@ -81,6 +81,8 @@ The following 2 new boolean fields should be added to ReaderGroupConfiguration:
 
 1. _isSubscriber_ : A reader group can be made a "Subscriber" by setting this flag to true. Default would be false. Setting this flag to true, should invoke Controller "addSubscriber" API to add this ReaderGroup name as "subscriber" for each Stream in the RGConfiguration. Similarly, when a ReaderGroup is deleted, or the isSubscriber flag is flipped to "false", a "removeSubscriber" API call should be made to remove the ReaderGroup from the list of Stream Subscribers.
 
+Note: A Reader Group will be a _Subscriber_ for all Streams in its Configuration, regardless of the Stream's truncation policy. As such the RG needs to publish truncation StreamCuts for every Stream in its Configuration.
+
 2. _autoTruncateAtLastCheckpoint_: When this flag is set, we publish the StreamCut corresponding to the lastCheckpoint from Client to Controller as "truncation StreamCut" for the Reader Group. 
 
 ### Updating Reader Group Configuration
