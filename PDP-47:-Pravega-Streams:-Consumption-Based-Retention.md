@@ -147,12 +147,12 @@ _Do we support acknowledgments and deletes at per event level ?_
 No, we only support cumulative acknowledgements.
 
 _Can a new Subscriber read messages published prior to its joining?_
-Yes, a new Subscriber can read from anywhere in the Stream. This can be changed in the future, if needed, to limit it to reading only messages published after the Subscriber joined.
+Yes, a new Subscriber can read from anywhere in the Stream. This could be changed in the future if needed, to limit it to reading only messages published after the Subscriber has joined.
 
 _Can a slow subscriber slow down Stream Truncation?_
-Yes. This can happen. A space/time based upper limit will ensure Stream does not grow unbounded. If it is important to never loose messages users can skip specifying the upper bound.
+Yes. This can happen. A space/time based upper limit would ensure the Stream does not grow unbounded. If it is important to never loose messages users can skip specifying the upper bound.
 
-_Do we have also have a TTL per message with Consumption based retention policy? _
+_Do we have also have a TTL per message with Consumption based retention policy?_
 The time based upper bound works as a TTL.
 
 
