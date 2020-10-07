@@ -68,7 +68,7 @@ Reference: http://pravega.io/docs/latest/javadoc/clients/io/pravega/client/strea
 * Stream Retention Policy ="CONSUMPTION“
 * On Client, at least one RG reading from the Stream must be a “Subscriber”.
 * On Client, each Subscriber RG periodically publishes a truncation Stream-Cut to Controller. This could be the Stream-Cut of the last-Checkpoint or a custom Stream-Cut provided by user.
-* On Controller, a "Truncation Stream-Cut"  would be stored against each RG. When the truncation cycle runs, a common truncation Stream-Cut would be calculated based on truncation Stream-Cuts from all RGs.
+* On Controller, a "Truncation Stream-Cut"  would be stored for each Subscriber. When the truncation cycle runs, a common truncation Stream-Cut would be calculated based on truncation Stream-Cuts of all Subscribers.
 * On Controller, the stream would be truncated at this common truncation Stream-Cut.
 
 ## Client Changes
