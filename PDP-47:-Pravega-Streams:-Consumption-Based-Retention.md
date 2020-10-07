@@ -111,24 +111,24 @@ Controller should support these 3 new APIs :
 `Status removeSubscriber (String RGName, String scopeName, String streamName)`
 `Status updateTruncationCheckpoint(String RGName,  String checkpointName)`
 
-Consumption Based Retention
-Controller should support processing Consumption based Retention Policy on Streams.
-For this it would need to maintain data about Subscribers and their last published truncationStreamCut.
+_Consumption Based Retention_
+Controller should support processing Consumption Based Retention Policy on Streams.
+For this, it would need to maintain data about Subscribers and their last published truncationStreamCut.
 When the Truncation Cycle runs, if a Stream has _Consumption_ based retention configured, Controller should pull up StreamCuts corresponding to all Subscribers and arrive at a common truncation Stream-Cut and then truncate the Stream at this point.
 
 ## CBR Fallback Policy
 
 ### Handling Subscriber Failures
-If no Subscribers publish truncation Stream-Cuts for a very long time, the Stream size can grow unbounded.
-A space or time based *maximum* limit can be configured in the CBR policy.
-For example, if space limit = 50G and after consumption based truncation, if Stream Size > 50G, the Stream will be truncated to retain not more than 50 GB.
-Note: This can cause unconsumed messages to be deleted, and impact delivery guarantees, so specifying this limit is optional.
+* If no Subscribers publish truncation Stream-Cuts for a very long time, the Stream size can grow unbounded.
+* A space or time based *maximum* limit can be configured in the CBR policy.
+* For example, if space limit = 50G and after consumption based truncation, if Stream Size > 50G, the Stream will be truncated to retain not more than 50 GB.
+* Note: This can cause unconsumed messages to be deleted, and impact delivery guarantees, so specifying this limit is optional.
 
 ### Handling late Subscribers 
-If a Stream has multiple subscribing RGs, and some subscribers join late, the early subscribers may truncate the Stream before the other Subscribers have had a chance to consume.
-A space or time based *minimum* limit can be configured in the CBR policy.
-For example, if time limit = 30 min, prior to consumption based truncation, if the head of Stream is less than 30 mins old, consumption based truncation would not be attempted.
-Note:  While this can cause more data to be retained than necessary, specifying this limit is optional.
+* If a Stream has multiple subscribing RGs, and some subscribers join late, the early subscribers may truncate the Stream before the other Subscribers have had a chance to consume.
+* A space or time based *minimum* limit can be configured in the CBR policy.
+* For example, if time limit = 30 min, prior to consumption based truncation, if the head of Stream is less than 30 mins old, consumption based truncation would not be attempted.
+* Note:  While this can cause more data to be retained than necessary, specifying this limit is optional.
 
 # FAQ
 _Can aggressive check-pointing overwhelm the system?_
