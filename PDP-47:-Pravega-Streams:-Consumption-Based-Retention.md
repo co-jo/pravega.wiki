@@ -86,8 +86,8 @@ The following 2 new boolean fields should be added to ReaderGroupConfiguration:
 ReaderGroupConfiguration can be updated in the following ways:
 
 1. The set of Streams to read from can be updated in RGConfiguration:
-> If a Stream is removed from RG Configuration, the RG should correspondingly be removed from its list of Subscribers by invoking the `removeSubscriber` API on Controller.
-> If a Stream is added to RG Configuration, the RG should be added to Subscriber list for the Stream by invoking `addSubscriber` API on Controller for the new Stream
+* If a Stream is removed from RG Configuration, the RG should correspondingly be removed from its list of Subscribers by invoking the `removeSubscriber` API on Controller.
+* If a Stream is added to RG Configuration, the RG should be added to Subscriber list for the Stream by invoking `addSubscriber` API on Controller for the new Stream
 
 2. If a "Subscriber" RG becomes "Non-Subscriber" , the Client should invoke `removeSubscriber` API on all Streams in the configuration for this RG.
 
@@ -129,6 +129,27 @@ If a Stream has multiple subscribing RGs, and some subscribers join late, the ea
 A space or time based *minimum* limit can be configured in the CBR policy.
 For example, if time limit = 30 min, prior to consumption based truncation, if the head of Stream is less than 30 mins old, consumption based truncation would not be attempted.
 Note:  While this can cause more data to be retained than necessary, specifying this limit is optional.
+
+# FAQ
+_Can aggressive check-pointing overwhelm the system?_
+Aggressive checkpointing does not help truncate faster, as Controller truncates only when the truncation cycle runs (every truncation interval)
+Automatic checkpointing runs every 30 secs by default for each RG. The checkpointing interval is configurable and can be lower bounded to a certain value to prevent over aggressive checkpointing.
+
+_Is Manual Stream truncation supported with CBR?_
+Yes it is supported, but it would break guarantees provided by the configured Retention policy.
+A role based security policy can guard against arbitrary manual truncation.
+
+_Do we support acknowledgments and deletes at per event level ?_
+No, we only support cumulative acknowledgements.
+
+_Can a new Subscriber read messages published prior to its joining?_
+Yes, a new Subscriber can read from anywhere in the Stream. This can be changed in the future, if needed, to limit it to reading only messages published after the Subscriber joined.
+
+_Can a slow subscriber slow down Stream Truncation?_
+Yes. This can happen. A space/time based upper limit will ensure Stream does not grow unbounded. If it is important to never loose messages users can skip specifying the upper bound.
+
+_Do we have also have a TTL per message with Consumption based retention policy? _
+The time based upper bound works as a TTL.
 
 
 
