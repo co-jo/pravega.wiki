@@ -151,13 +151,13 @@ This can help reduce unnecessary API calls from Client to Controller for updatin
 It however won't impact working of Time/Space based retention policy.
 
 ## Manual Stream Truncation
-As in case of Streams with Time/Space based Retention policies, a user can manually truncate a Stream with CBR.
+As in case of Time/Space based Retention, a user can manually truncate a Stream with Consumption based policy.
 
 The truncation would work, but policy related guarantees won't not hold good in this case.
 
-Users are not expected to arbitrarily truncate a Stream manually, if it is being consumed by multiple Reader Groups and has a Retention Policy set.
+Users are expected to **not** arbitrarily truncate a Stream manually, if it is being consumed by multiple Reader Groups and has a Retention Policy set.
 
-But to enforce this we could have a security policy (rights for "truncate Stream operation) that only an "admin" user can have. 
+To enforce this requirement we could have a security policy that allows only "admin" users to have rights to truncate a Stream manually. 
 
 # FAQ
 _Can aggressive check-pointing overwhelm the system?_
