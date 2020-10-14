@@ -143,11 +143,10 @@ The Consumption based Retention Policy should have the following fields:
 
 Policy Type: CONSUMPTION
 
-MAX_LIMIT - TYPE (TIME/SPACE)
-MAX_LIMIT - long 
+MAX_LIMIT - TYPE (TIME/SPACE), value (long)
 
-MIN_LIMIT - TYPE (TIME/SPACE)
-MIN_LIMIT - long
+MIN_LIMIT - TYPE (TIME/SPACE), value (long)
+
 
 # Changing Retention policy for a Stream
 
