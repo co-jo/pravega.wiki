@@ -65,7 +65,7 @@ Reference: http://pravega.io/docs/latest/javadoc/clients/io/pravega/client/strea
 
 ## How CBR would work
 
-* Stream Retention Policy ="CONSUMPTION“
+* Stream Retention Policy ="CONSUMPTION"
 * On Client, at least one RG reading from the Stream must be a “Subscriber”.
 * On Client, each Subscriber RG periodically publishes a truncation Stream-Cut to Controller. This could be the Stream-Cut of the last-Checkpoint or a custom Stream-Cut provided by user.
 * On Controller, a "Truncation Stream-Cut"  would be stored for each Subscriber. When the truncation cycle runs, a common truncation Stream-Cut would be calculated based on truncation Stream-Cuts of all Subscribers.
@@ -121,7 +121,8 @@ _Consumption Based Retention_
 
 Controller should support Consumption Based Retention Policy on Streams.
 For this, it would need to maintain data about Subscribers and their last published truncationStreamCut.
-When the Truncation Cycle runs, if a Stream has _Consumption_ based retention configured, Controller should pull up StreamCuts corresponding to all Subscribers and arrive at a common truncation Stream-Cut and then truncate the Stream at this point.
+At every Truncation Cycle runs, if a Stream has _Consumption_ based retention configured, Controller should pull up StreamCuts corresponding to all Subscribers and arrive at a common truncation Stream-Cut and then truncate the Stream at this point.
+**Note:** Additionally, for Streams with Consumption based retention, the truncation process should also generate a new StreamCut and add it to the Retention Set at every truncation cycle. Though this is not useful for CBR, it would be necessary to allow truncations once the policy has changed from CBR to a Time/Space based retention policy.
 
 ## CBR Fallback Policy
 
