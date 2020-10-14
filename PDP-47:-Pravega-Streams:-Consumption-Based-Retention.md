@@ -130,13 +130,17 @@ At every Truncation Cycle runs, if a Stream has _Consumption_ based retention co
 * If no Subscribers publish truncation Stream-Cuts for a very long time, the Stream size can grow unbounded.
 * A space or time based *maximum* limit can be configured in the CBR policy.
 * For example, if space limit = 50G and after consumption based truncation, if Stream Size > 50G, the Stream will be truncated to retain not more than 50 GB.
+
 * Note: This can cause unconsumed messages to be deleted, and impact delivery guarantees, so specifying this limit is optional.
 
 ### Handling late Subscribers 
+
 * If a Stream has multiple subscribing RGs, and some subscribers join late, the early subscribers may truncate the Stream before the other Subscribers have had a chance to consume.
 * A space or time based *minimum* limit can be configured in the CBR policy.
 * For example, if time limit = 30 min, prior to consumption based truncation, if the head of Stream is less than 30 mins old, consumption based truncation would not be attempted.
+
 * Note:  While this can cause more data to be retained than necessary, specifying this limit is optional.
+
 
 ## Consumption Based Retention Policy 
 
@@ -159,11 +163,13 @@ Here it is necessary to update both the `RetentionPolicy` on the Stream (Control
 
 ## Moving from CBR to Time/Space based Retention
 
-When updating RetentionPolicy from CBR to Time/Space based Retention, it may be good to update the RG configuration and switch off the "Subscriber" flag.
+When changing the Retention Policy from CBR to Time/Space based, it may be good to update the RG configuration and switch off the "Subscriber" flag.
 
 This can help reduce unnecessary API calls from Client to Controller for updating the truncation Stream Cut. 
 
 It however won't impact working of Time/Space based retention policy.
+
+Since Consumption based retention continues to generate Stream-Cuts at every truncation cycle, after moving to a Time/Space based policy we should have Stream-Cuts in the Retention-Set to truncate at.
 
 ## Manual Stream Truncation
 
