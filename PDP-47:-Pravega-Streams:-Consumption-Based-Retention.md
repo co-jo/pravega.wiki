@@ -106,17 +106,20 @@ If auto-checkpointing is enabled or manual checkpointing is happening and the fl
 
 If checkpointing is not enabled and there is no manual check-pointing as well, users need to identify StreamCuts upto which they have completed processing in the Stream and publish the same to Controller Client API `updateTruncationStreamCut` that would internally invoke the Controller API updateTruncationStreamCut.
 
-
 ## Controller Changes
 
 Controller should support these 3 new APIs :
 
 `Status addSubscriber (String RGName, String scopeName, String streamName) `
+
 `Status removeSubscriber (String RGName, String scopeName, String streamName)`
+
 `Status updateTruncationCheckpoint(String RGName,  String checkpointName)`
 
+
 _Consumption Based Retention_
-Controller should support processing Consumption Based Retention Policy on Streams.
+
+Controller should support Consumption Based Retention Policy on Streams.
 For this, it would need to maintain data about Subscribers and their last published truncationStreamCut.
 When the Truncation Cycle runs, if a Stream has _Consumption_ based retention configured, Controller should pull up StreamCuts corresponding to all Subscribers and arrive at a common truncation Stream-Cut and then truncate the Stream at this point.
 
@@ -134,10 +137,22 @@ When the Truncation Cycle runs, if a Stream has _Consumption_ based retention co
 * For example, if time limit = 30 min, prior to consumption based truncation, if the head of Stream is less than 30 mins old, consumption based truncation would not be attempted.
 * Note:  While this can cause more data to be retained than necessary, specifying this limit is optional.
 
+## Consumption Based Retention Policy 
+
+The Consumption based Retention Policy should have the following fields:
+
+Policy Type: CONSUMPTION
+
+MAX_LIMIT - TYPE (TIME/SPACE)
+MAX_LIMIT - long 
+
+MIN_LIMIT - TYPE (TIME/SPACE)
+MIN_LIMIT - long
 
 # Changing Retention policy for a Stream
 
 ## Moving from Time/Space based Retention to CBR
+
 If the Retention Policy for a Stream is changed from Time/Space based to Consumption based, but RG Configuration is not changed to make it a "Subscriber" , the Stream would not get truncated, since the Stream configuration on Controller would not have any Subscribers with their StreamCuts.
 
 Here it is necessary to update both the `RetentionPolicy` on the Stream (Controller) as well as the `RG configuration` on Client for CBR to work.
@@ -151,6 +166,7 @@ This can help reduce unnecessary API calls from Client to Controller for updatin
 It however won't impact working of Time/Space based retention policy.
 
 ## Manual Stream Truncation
+
 As in case of Time/Space based Retention, a user can manually truncate a Stream with Consumption based policy.
 
 The truncation would work, but policy related guarantees won't not hold good in this case.
