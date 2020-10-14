@@ -122,6 +122,7 @@ _Consumption Based Retention_
 Controller should support Consumption Based Retention Policy on Streams.
 For this, it would need to maintain data about Subscribers and their last published truncationStreamCut.
 At every Truncation Cycle runs, if a Stream has _Consumption_ based retention configured, Controller should pull up StreamCuts corresponding to all Subscribers and arrive at a common truncation Stream-Cut and then truncate the Stream at this point.
+
 **Note:** Additionally, for Streams with Consumption based retention, the truncation process should also generate a new StreamCut and add it to the Retention Set at every truncation cycle. Though this is not useful for CBR, it would be necessary to allow truncations once the policy has changed from CBR to a Time/Space based retention policy.
 
 ## CBR Fallback Policy
