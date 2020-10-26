@@ -7,7 +7,7 @@ framework, some typical integration and usage of HealthCheck on different levels
 
 ### Readiness Check
 The Readiness Check is invoked periodically to determine whether the target service instance should start receiving requests or not.
-If Readiness Check fails, the service instance will not be killed; instead request routing mechanism just stops sendings service requests to the instance.
+If Readiness Check fails, the service instance will not be killed; instead request routing mechanism just stops sending service requests to the instance.
 
 ### Health Check (aka Liveness Check)
 The Health Check is invoked periodically to determine whether the target service instance is functioning as expected.
@@ -33,9 +33,9 @@ health of each Health Aspect and the entire service instance.
 ![Architecture Diagram](https://user-images.githubusercontent.com/24516773/91490565-7f1b6a00-e867-11ea-9c4b-33c882eec30b.png)
 
 ## API of the HealthCheck Framework
-### Kep Concepts of the Design
+### Key Concepts of the Design
 <ol>
-<li>HealthInfo - Object to storage HealthCheck result, which is compriosed of status code and details</li>
+<li>HealthInfo - Object to storage HealthCheck result, which is comprised of status code and details</li>
 <li>HealthUnit - smallest system component to provide HealthInfo</li>
 <li>HealthAspect - An HealthAspect is comprised of zero, one or more HealthUnits with the same health concern.
 e.g. all Segment Containers form a SegmentContainer HealthAspect; Metric HealthAspect may contain zero HealthUnit if metrics is turned off. There is one and only one HealthUnit to form System HealthAspect</li>
@@ -60,7 +60,7 @@ The component needs to register HealthUnit objects upon component's initializati
 ### Resource Analysis
 Each HealthUnit only holds a HealthInfo Supplier lambda for returning HealthInfo. It doesn't hold other resources for HealthCheck purpose.<br/>
 The HealthInfo Supplier should be implemented in a light and non-blocking way, using information immediately available to the component as much as possible.<br/>
-HealthRegistry holds weak references to the registered HealthUnits, so if an HealthUnit becomes Garbege Collection available, 
+HealthRegistry holds weak references to the registered HealthUnits, so if an HealthUnit becomes Garbage Collection available, 
 it will also be removed automatically from HealthRegistry to prevent memory leaking.<br/>
 HealthUnits are pulled periodically using separate thread, giving no burden to system components holding HealthUnit.<br/>
 The final HealthInfo will also be cached, so HealthCheck is essentially throttled. By default we could set the internal to 10 seconds.<br/>
