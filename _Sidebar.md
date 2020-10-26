@@ -31,6 +31,6 @@
     * [PDP-42: New Resource String Format for Authorization](https://github.com/pravega/pravega/wiki/PDP-42:-New-Resource-String-Format-for-Authorization)
     * [PDP-43: Large Events](https://github.com/pravega/pravega/wiki/PDP-43-Large-Events)
     * [PDP-44: Lightweight Transactions](https://github.com/pravega/pravega/wiki/PDP-44:-Single-Routing-Key-Transactions)
-    * [PDP-45: Healthcheck](https://github.com/pravega/pravega/wiki/PDP-45-Pravega-Healthcheck)
+    * [PDP-45: Healthcheck](PDP-45-Pravega-Healthcheck)
     * [PDP-46: Read Only Permissions For Reading Data](https://github.com/pravega/pravega/wiki/PDP-46:-Read-Only-Permissions-For-Reading-Data)
     * [PDP-47: Pravega Message Queues](https://github.com/pravega/pravega/wiki/PDP-47:-Pravega-Message-Queues)
