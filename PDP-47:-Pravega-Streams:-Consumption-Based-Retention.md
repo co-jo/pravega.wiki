@@ -110,11 +110,11 @@ If checkpointing is not enabled and there is no manual check-pointing as well, u
 
 Controller should support these 3 new APIs :
 
-`Status addSubscriber (String RGName, String scopeName, String streamName) `
+`Boolean addSubscriber (String RGName, String scopeName, String streamName) `
 
-`Status removeSubscriber (String RGName, String scopeName, String streamName)`
+`Boolean removeSubscriber (String RGName, String scopeName, String streamName)`
 
-`Status updateTruncationCheckpoint(String RGName,  String checkpointName)`
+`Boolean updateTruncationStreamCut(String RGName, String scopeName, String streamName, Map<long, long> streamCut)`
 
 
 _Consumption Based Retention_
