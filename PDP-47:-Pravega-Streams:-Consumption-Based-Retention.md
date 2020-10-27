@@ -21,7 +21,7 @@ This is particularly useful when using a Pravega Stream as a message queue and i
 
 **Retention Policy (RP)** - A Stream Configuration that tells on what basis the Stream will be truncated. Currently supported policies are Time and Space based policies. These truncate data in a Stream if it is older than a configured time interval or if Stream size is beyond a certain configured size limit.
 
-**Consumption Based Retention** (CBR) - A Retention Policy on a Pravega Stream that requires data to be truncated from the Stream only after all Subscribers have read it. A Stream can have both "durable" and "non-durable" Subscribers and read positions of only "durable" subscribers will be tracked by CBR policy for truncation.
+**Consumption Based Retention** (CBR) - A Retention Policy on a Pravega Stream that requires data to be truncated from the Stream only after all Subscribers have read it. A Stream can have both "subscribing" and "non-subscribing" Reader-Groups and only Subscribing Reader Groups publish truncation Stream-Cuts to Controller.
 
 **Position** - A 'Position' object representing the position of a Reader in a Pravega Stream. It is a map of segments owned by the Reader and their read offsets. A Stream-Cut can be generated from a set of "Position" objects for all Readers in the Reader Group.
 
