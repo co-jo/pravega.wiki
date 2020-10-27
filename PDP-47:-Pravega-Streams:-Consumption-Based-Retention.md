@@ -56,10 +56,10 @@ A Stream can be read by both "Subscriber" and "Non-Subscriber" reader groups, bu
 
 There may be transient Reader Groups that read a Stream temporarily (between Stream Cuts) but we would not want these reads to impact the Stream's truncation policy and hence these should be configured as "Non-Subscriber" Reader Groups.
 
-_User Acknowledgement_
+_Acknowledgement using Truncation Stream-Cuts_
 
-Users acknowledge till what position in the Stream they have “processed” data and so it can be deleted.
-With EventStreamReader, since everything till the last checkpoint is considered “processed”, the last checkpoint can be considered as the processed boundary on the Stream , once all Readers have read past it.
+Users acknowledge till what position in the Stream they have “processed” data and so all data before that point in the Stream can be deleted.
+With EventStreamReader, since everything till the last checkpoint is considered “processed”, the last checkpoint can be considered as the processed boundary on the Stream, once all Readers have read past it.
 
 Reference: http://pravega.io/docs/latest/javadoc/clients/io/pravega/client/stream/EventRead.html
 
@@ -129,7 +129,7 @@ At every Truncation Cycle runs, if a Stream has _Consumption_ based retention co
 
 ### Handling Subscriber Failures
 * If no Subscribers publish truncation Stream-Cuts for a very long time, the Stream size can grow unbounded.
-* A space or time based *maximum* limit can be configured in the CBR policy.
+* A space or time based *maximum* limit [MAX_LIMIT] can be configured in the CBR policy.
 * For example, if space limit = 50G and after consumption based truncation, if Stream Size > 50G, the Stream will be truncated to retain not more than 50 GB.
 
 * Note: This can cause unconsumed messages to be deleted, and impact delivery guarantees, so specifying this limit is optional.
@@ -137,7 +137,7 @@ At every Truncation Cycle runs, if a Stream has _Consumption_ based retention co
 ### Handling late Subscribers 
 
 * If a Stream has multiple subscribing RGs, and some subscribers join late, the early subscribers may truncate the Stream before the other Subscribers have had a chance to consume.
-* A space or time based *minimum* limit can be configured in the CBR policy.
+* A space or time based *minimum* limit [MIN_LIMIT] can be configured in the CBR policy.
 * For example, if time limit = 30 min, prior to consumption based truncation, if the head of Stream is less than 30 mins old, consumption based truncation would not be attempted.
 
 * Note:  While this can cause more data to be retained than necessary, specifying this limit is optional.
