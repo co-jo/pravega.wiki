@@ -97,6 +97,8 @@ ReaderGroupConfiguration can be updated in the following ways:
 
 3. If a "Non-Subscriber" RG becomes "Subscriber, the Client should invoke `addSubscriber` API on all Streams in the RG configuration.
 
+4. When a "Subscriber" ReaderGroup is deleted, Client should invoke `deleteSubscriber` API on Controller to remove the corresponding subscriber from Stream metadata for all Streams in Subscriber Configuration.
+
 ### Updating Truncation Stream-Cut to Controller
 
 The Controller should know truncation Stream-cut for each "Subscriber" on the Stream, to be able to arrive at a common truncation Stream-Cut.
