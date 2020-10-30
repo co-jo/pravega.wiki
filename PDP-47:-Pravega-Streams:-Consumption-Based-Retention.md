@@ -4,10 +4,9 @@
 
 * No event/message level deletes.
 * Stream truncation happens at periodic intervals along Stream-Cuts.
-* Stream truncation based on space/time limits for the Stream.
+* At the time of this writing, Stream truncation can be done only based on space/time limits for the Stream.
 * Stream truncation is agnostic of message consumption by Reader Groups.
 
-Pravega Streams provide support for only time and space-based truncation.
 A Consumption based retention mechanism for a Pravega Stream would ensure:
 
 1.  The stream carries only unconsumed data and is space efficient.
