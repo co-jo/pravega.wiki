@@ -62,14 +62,16 @@ With EventStreamReader, since everything till the last checkpoint is considered 
 
 Reference: http://pravega.io/docs/latest/javadoc/clients/io/pravega/client/stream/EventRead.html
 
-## Moving an existing Stream to Consumption Based Retention Policy.
-An existing Stream with no or Space/Time based retention policy can be move to a Consumption Based Retention Policy, using the following Steps:
+# How CBR works
 
 * On Controller, Change Stream Retention Policy="CONSUMPTION" based (updateStream API). Specify min/max limits if required.
 * On Client, at least one RG reading from the Stream must be a “Subscriber”.
-* On Client, each Subscriber RG periodically publishes a truncation Stream-Cut to Controller. This could be the Stream-Cut of the last-Checkpoint or a custom Stream-Cut provided by user.
-* On Controller, a "Truncation Stream-Cut"  would be stored for each Subscriber. When the truncation cycle runs, a common truncation Stream-Cut would be calculated based on truncation Stream-Cuts of all Subscribers.
+* On Client, each Subscriber RG should periodically publish a truncation Stream-Cut to Controller. This could be the Stream-Cut of the last-Checkpoint or a custom Stream-Cut provided by user.
+* On Controller, the "Truncation Stream-Cut" would be stored for each Subscriber. When the truncation cycle runs, a common truncation Stream-Cut would be calculated based on truncation Stream-Cuts of all Subscribers.
 * On Controller, the stream would be truncated at this common truncation Stream-Cut.
+
+Note that publishing a StreamCut from Client to Controller does not cause the Stream to be truncated at that Stream-Cut.
+Truncation would happen "asynchronously" and "eventually" based on the common truncation Stream-Cut.
 
 ## Client Changes
 A Stream with "Consumption" based retention policy can be read by Subscriber as well as non-Subscriber Reader Groups.
@@ -154,15 +156,21 @@ MAX_LIMIT - value (long)
 MIN_LIMIT - value (long)
 
 Note that if both Min and Max limits are specified, both can be SPACE based or both can be TIME based.
-Specifying a Fallback Policy with Time based Min limit and Space based max limit or vice versa is currently **not** supported.
+Specifying a Fallback Policy with a Time based Min limit and a Space based Max limit or vice versa is currently **not** supported.
 
 # Changing the Retention policy for a Stream
 
-## Moving from Time/Space based Retention to CBR
+## Moving from Time/Space/ based or NO Retention Policy to CBR
 
-If the Retention Policy for a Stream is changed from Time/Space based to Consumption based, but RG Configuration is not changed to make it a "Subscriber" , the Stream would not get truncated, since the Stream configuration on Controller would not have any Subscribers with their StreamCuts.
+If the Retention Policy for a Stream is changed from None/Time/Space based to Consumption based, but RG Configuration is not changed to make it a "Subscriber", the Stream would not get truncated, since the StreamCuts would not get published to Controller unless a Reader Group is a Subscriber.
 
 Here it is necessary to update both the `RetentionPolicy` on the Stream (Controller) as well as the `RG configuration` on Client for CBR to work.
+For Streams that were created using older versions of Pravega( prior to this feature) is necessary to first change the Retention Policy of the Stream on Controller to "Consumption" based and then addSubscribers to the Stream on Client. 
+
+Steps for moving an existing Stream to Consumption Based Retention Policy.
+
+* On Controller, Change Stream Retention Policy="CONSUMPTION" based (updateStream API). Specify min/max limits if required.
+* On Client, change configuration for at least one RG reading from the Stream to be a “Subscriber” and specify autoTruncateAtLastChecpoint=true/false depending on weather StreamCuts need to be auto published or provided by Users.
 
 ## Moving from CBR to Time/Space based Retention
 
