@@ -4,8 +4,8 @@
 
 * No event/message level deletes.
 * Stream truncation happens at periodic intervals along Stream-Cuts.
-* At the time of this writing, Stream truncation can be done only based on space/time limits for the Stream.
-* Stream truncation is agnostic of message consumption by Reader Groups.
+* At the time of this writing, Stream truncation could only be done based on space/time limits for the Stream.
+* Stream truncation was agnostic of message consumption by Reader Groups.
 
 A Consumption based retention mechanism for a Pravega Stream would ensure:
 
@@ -62,9 +62,10 @@ With EventStreamReader, since everything till the last checkpoint is considered 
 
 Reference: http://pravega.io/docs/latest/javadoc/clients/io/pravega/client/stream/EventRead.html
 
-## How CBR would work
+## Moving an existing Stream to Consumption Based Retention Policy.
+An existing Stream with no or Space/Time based retention policy can be move to a Consumption Based Retention Policy, using the following Steps:
 
-* Stream Retention Policy ="CONSUMPTION"
+* On Controller, Change Stream Retention Policy="CONSUMPTION" based (updateStream API). Specify min/max limits if required.
 * On Client, at least one RG reading from the Stream must be a “Subscriber”.
 * On Client, each Subscriber RG periodically publishes a truncation Stream-Cut to Controller. This could be the Stream-Cut of the last-Checkpoint or a custom Stream-Cut provided by user.
 * On Controller, a "Truncation Stream-Cut"  would be stored for each Subscriber. When the truncation cycle runs, a common truncation Stream-Cut would be calculated based on truncation Stream-Cuts of all Subscribers.
@@ -143,19 +144,19 @@ At every Truncation Cycle runs, if a Stream has _Consumption_ based retention co
 
 * Note:  While this can cause more data to be retained than necessary, specifying this limit is optional.
 
-
 ## Consumption Based Retention Policy 
 
 The Consumption based Retention Policy should have the following fields:
 
-Policy Type: CONSUMPTION
+Retention Policy Type: CONSUMPTION
+Fallback_Limit_Type - NONE/SPACE/TIME Based. 
+MAX_LIMIT - value (long)
+MIN_LIMIT - value (long)
 
-MAX_LIMIT - TYPE (TIME/SPACE), value (long)
+Note that if both Min and Max limits are specified, both can be SPACE based or both can be TIME based.
+Specifying a Fallback Policy with Time based Min limit and Space based max limit or vice versa is currently **not** supported.
 
-MIN_LIMIT - TYPE (TIME/SPACE), value (long)
-
-
-# Changing Retention policy for a Stream
+# Changing the Retention policy for a Stream
 
 ## Moving from Time/Space based Retention to CBR
 
