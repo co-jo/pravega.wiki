@@ -151,16 +151,21 @@ At every Truncation Cycle runs, if a Stream has _Consumption_ based retention co
 The Consumption based Retention Policy should have the following fields:
 
 Retention Policy Type: CONSUMPTION
+
 Fallback_Limit_Type - NONE/SPACE/TIME Based. 
+
 MAX_LIMIT - value (long)
+
 MIN_LIMIT - value (long)
 
 Note that if both Min and Max limits are specified, both can be SPACE based or both can be TIME based.
+
 Specifying a Fallback Policy with a Time based Min limit and a Space based Max limit or vice versa is currently **not** supported.
+
 
 # Changing the Retention policy for a Stream
 
-## Moving from Time/Space/ based or NO Retention Policy to CBR
+## Moving from NONE/Time/Space based Retention Policy to CBR
 
 If the Retention Policy for a Stream is changed from None/Time/Space based to Consumption based, but RG Configuration is not changed to make it a "Subscriber", the Stream would not get truncated, since the StreamCuts would not get published to Controller unless a Reader Group is a Subscriber.
 
