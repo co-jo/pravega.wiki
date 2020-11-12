@@ -1,5 +1,3 @@
-# Health Check(s)
-
 ## Motivation
 
 One of the many challenges in distributed computing environments is determining whether a particular, or group of components
