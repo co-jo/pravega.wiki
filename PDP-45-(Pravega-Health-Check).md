@@ -36,7 +36,6 @@ This document will cover the following areas:
 * ...
 
 ## Feature Goals
----
 Pravega can in principle be run on any orchestration system, but only gives first class support to Kubernetes based systems.
 As a result of this, some of the design decisions have been inspired by certain Kubernetes concepts but is in no way tied
 to any specific implementation.
@@ -62,7 +61,7 @@ the `readiness` and `liveness` of the component. Once defined, the service shoul
 formats.
 
 ## HealthService (Framework) Class/Interface Overview
----
+
 * `Health`: This class is the result of performing a `health` check on a given component. It is the object deserialized into JSON
 used to serve the various health related requests.
     * `Status`: An enumeration of all the different health states a component will be in.
@@ -88,7 +87,6 @@ run the various health related duties.
 * `HealthComponentConfig`: Defines a builder like pattern, used to define (and validate) a structured hierachy for the various `HealthContributor` and `HealthComponent`. It is validated to ensure that there are no cyclic references.
 
 ## Architecture/Design Overview
----
 
 At a high level this service is very simple: `HealthComponents` are mappings defined at instantiation time which can be used to group `HealthIndicator` objects.
 A `HealthIndicator` (which carries out individual user-defined health queries) is registered under some `HealthComponent` and aggregates their results. This aggregation creates a `Health` object representing the state of the `HealthComponent`, made available via a HTTP server.
@@ -100,7 +98,6 @@ These processes are made available via a *singleton* `HealthService` instance. A
 [diagram-to-be-inserted]
 
 ## Design Philosophy
----
 Some of the decisions made have been based in some of the following principles:
 * `HealthComponent` objects describe a high level structure (hierarchy) about the make-up of the components used to arrive at a health decision. This structure should ***not*** be dynamic and therefore `HealthComponent` objects should *only* be registered, but not removed.
 
@@ -111,7 +108,6 @@ Some of the decisions made have been based in some of the following principles:
 
 
 ## Interfacing with the Health Service
----
 
 #### **HealthService Startup**
 Referencing the `HealthServiceImpl` class initialize a *singleton* `HealthService` that will be used as the interface to initializing the `HealthService`. 
@@ -154,7 +150,6 @@ class Throttler implements ..., ... {
 ```
 
 ## Rest API
----
 
 The REST API can be segregated into two parts, ones that target a specific `HealthComponent` and ones that don't.
 
@@ -189,7 +184,6 @@ return some subset of key-value pairs in the following *JSON* (the serialization
 The `HealthComponentEndpoint` class defines most of said routes, prefixed with a `id` path parameter, used to specific a particular `HealthComponent` of interest.
 
 ## Areas of Consideration
----
 
 The following areas are places where the exact direction that should be taken is unclear, work has yet to be done, or some particular challenges that have been presnted.
 
