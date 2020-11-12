@@ -1,260 +1,206 @@
-# Pravega Health Check
+# Health Check(s)
+
+## Motivation
+
+One of the many challenges in distributed computing environments is determining whether a particular, or group of components
+are considered 'healthy' -- i.e in an operable state and able to perform its expected duties. Many container orchestration
+systems provide first-class support for various health related mechanisms. For example:
+
+* Kubernetes has the notion of readiness, startup and liveness probes <sup>1</sup>.
+* Marathon (Mesosphere) provides health checks at different levels of abstraction <sup>2</sup>.
+* Docker Swarm implements a more primitive version of (container) health checking via attaching a shell command
+to be run at regular intervals <sup>3</sup>.
+
+As of writing this document (11/10/2020) there is no first class support for any similar mechanisms. If a majority of SegmentStore
+instances (containers) are in an `Error` state, the health of a Pravega Deployment (`PravegaCluster`) can be reasoned about indirectly,
+but there is no interface relaying this information to the orchestration system.
+
+A HealthCheck service not only hopes to bridge this gap, but also allow the core components of Pravega to provide their own
+idiomatic logic to determine the health status of the component, as well as exporting any health related information.
+This information will allow us to gain further insight to the status of any given component and if necessary, provide 
+more advanced lifecycle logic.
 
 ## Summary
-This PDP(Pravega Design Proposal) proposes a design of Pravega HealthCheck. It covers the requirements of the features, 
-the main considerations and concerns behind the design, the system architecture, the Java API and the REST API of the 
-framework, some typical integration and usage of HealthCheck on different levels, and the implementations of some HealthAspects.
 
-### Readiness Check
-The Readiness Check is invoked periodically to determine whether the target service instance should start receiving requests or not.
-If Readiness Check fails, the service instance will not be killed; instead request routing mechanism just stops sending service requests to the instance.
+This document will cover the following areas:
 
-### Health Check (aka Liveness Check)
-The Health Check is invoked periodically to determine whether the target service instance is functioning as expected.
-If Heath Check failed, the service instance will be killed by management process, such as Kubernetes or system operator.
+##### Health Service Framework
+* Feature Goals
+* Architecture
+* Integration
+* REST API
+* Concerns & Challenges
 
-### HealthInfo Aggregation
-HealthInfos are usually collected from various components, hence certain aggregation rules are needed to determine the 
-health of each Health Aspect and the entire service instance.
+##### Health Service
 
-### Main Considerations & Functional Requirements
-<ol>
-<li>Supports Health (Liveness) Check</li>
-<li>Supports Readiness Check</li>
-<li>Returned HealthInfo should contain both specific status for machine reading and details for human reading</li>
-<li>The design should reflect the layered notion of Pravega Health - from individual unit (e.g. a segment container), to aspect (e.g. all the segment containers in an SegmentStore instance form an aspect),
- to individual service instance (e.g. one Segmentstore instance), up to the service level (e.g. all the Segmentstore instances as Segmentstore service)</li>
-<li>REST API client interface</li>
-<li>PULL mode - HealthCheck will only be invoked upon request from client</li>
-<li>HealthInfo will be cached to reduce the consumption of system resource</li>
-</ol>
+* ...
 
-### Architecture Diagram
-![Architecture Diagram](https://user-images.githubusercontent.com/24516773/91490565-7f1b6a00-e867-11ea-9c4b-33c882eec30b.png)
+## Feature Goals
+---
+Pravega can in principle be run on any orchestration system, but only gives first class support to Kubernetes based systems.
+As a result of this, some of the design decisions have been inspired by certain Kubernetes concepts but is in no way tied
+to any specific implementation.
 
-## API of the HealthCheck Framework
-### Key Concepts of the Design
-<ol>
-<li>HealthInfo - Object to storage HealthCheck result, which is comprised of status code and details</li>
-<li>HealthUnit - smallest system component to provide HealthInfo</li>
-<li>HealthAspect - An HealthAspect is comprised of zero, one or more HealthUnits with the same health concern.
-e.g. all Segment Containers form a SegmentContainer HealthAspect; Metric HealthAspect may contain zero HealthUnit if metrics is turned off. There is one and only one HealthUnit to form System HealthAspect</li>
-<li>Aspect Level Aggregation - HealthAspect must have an aggregation rule defined to aggregate potential multiple HealthInfos received to determine the overall healthiness of the aspect.
-E.g. For SegmentContainer HealthAspect we could apply majority rule to determine the healthiness of Segment Container as an aspect</li>
-<li>Instance Level Aggregation - with HealthInfo returned from all HealthAspects, the rule to determine the overall healthiness of the service instance</li>
-<li>HealthRegistry - A container to hold references to all the HealthUnits. Upon HealthCheck request, the registry pulls all the HealthUnits for HealthInfo,
-then aggregates HealthInfos on Aspect and Instance levels in order to return the final HealthInfo to HealthCheck client</li>
-</ol>
+Expanding upon what has already described in the [Motivation](#motivation) section, the following will provide more concrete
+feature goals of this Health Service.
 
-### Basic Flow
-<ol>
-<li>Those system components with the ability to provide HealthInfo could create one or more <strong>HealthUnit</strong> objects and store them inside the component. 
-The component needs to register HealthUnit objects upon component's initialization and unregister the HealthUnit objects upon the component's closure.</li>
-<li>Each HealthUnit object created must specify which <strong>HealthAspect</strong> it is coming from</li>
-<li>Upon HealthCheck request, <strong>HealthRegistry</strong> polls all the registered HealthUnits to retrieve <strong>HealthInfo</strong></li>
-<li>After receiving all the available HealthInfo, <strong>Aggregation Rules</strong> are applied on HealthAspect level and the instance level to get the final HealthInfo</li>
-<li>REST interface is provided to client</li>
-<li>Each HealthCheck is also a <strong>metrics event</strong>, so user could view Healthcheck history and HealthInfo distribution at backend, such as Grafana</li>
-</ol>
+* *Readiness Endpoint* - A readiness endpoint will describe if the component can be considered 'ready'. A pod should be marked
+as 'ready' if is capable of processing requests, and should receive traffic from Kubernetes.
+* *Liveness Endpoint* - A liveness endpoint determines if the component is either 'alive' or not. A component that is *not*
+alive should be attempted to be restarted (replaced) by Kubernetes.
+* *Details Endpoint* - The information provided by this endpoint is not used to make certain lifecycle decisions, but is instead
+a means to export information that the service believes is relevant to assessing the health of the component.
+* *Flexible Aggregation Logic* - A component (logic or concrete) may have one or more sub-components that provide their own health status. 
+The logic defining whether something (in the aggregate) is considered healthy can not be static. Various Aggregration rules should
+be defined.
+* *Pull Mode* - In order to minimize the cost of this framework, we should (ideally) only query each of the components when explicilty
+requested by the client. However this introduces complications with introducing stale data.
+* *Automatic Registration* - It should be as easy as possible to integrate any one of the Pravega components (and it's sub-components) 
+with the `HealthService`. A client will at a minimum have to define the information (`Details`) it wants to export and the logic defining
+the `readiness` and `liveness` of the component. Once defined, the service should automatically pick up this health monitor.
+* *Serialization/Deserializaton* - The data aggregated and exported by the service should provide both machine and human readable
+formats.
 
-### Resource Analysis
-Each HealthUnit only holds a HealthInfo Supplier lambda for returning HealthInfo. It doesn't hold other resources for HealthCheck purpose.<br/>
-The HealthInfo Supplier should be implemented in a light and non-blocking way, using information immediately available to the component as much as possible.<br/>
-HealthRegistry holds weak references to the registered HealthUnits, so if an HealthUnit becomes Garbage Collection available, 
-it will also be removed automatically from HealthRegistry to prevent memory leaking.<br/>
-HealthUnits are pulled periodically using separate thread, giving no burden to system components holding HealthUnit.<br/>
-The final HealthInfo will also be cached, so HealthCheck is essentially throttled. By default we could set the internal to 10 seconds.<br/>
-Given the above measurement and consideration, the HealthCheck process should be lightweight, non-blocking, using minimum memory and CPU resources.
+## HealthService (Framework) Class/Interface Overview
+---
+* `Health`: This class is the result of performing a `health` check on a given component. It is the object deserialized into JSON
+used to serve the various health related requests.
+    * `Status`: An enumeration of all the different health states a component will be in.
+    * `Details`: 
+* `HealthContributor`:  An interface used to convey that some component provides a `Health` object to be used.
+    * `HealthIndicator`: An abstract class that serves as the main interface between the `HealthService` and some client. Logically
+    a `HealthIndicator` is what peforms the *actual* health check on client components and generates the data used during aggregation.
+    * `CompositeHealthContributor`: Unlike a `HealthIndicator`, it does not generate new data, but acts as a container for
+    other `HealthContributors`. As a result, a `StatusAggregator` is requried to reconcile all the `Status` objects and reduce
+        them into one.
+    * `HealthComponent`: The extending class of `CompositeHealthContributor`. A `HealthComponent` is a logically defined contributor
+    that can be used to group both `HealthIndiactor` and other `HealthComponent` in order to define some hierarchical/tree-like structure.
+       * The `HealthComponent` exists to prevent cyclic relations between `HealthContributor`s.
 
-### HealthCheck Java API
-```java
+* `ContributorRegistry`: Performs the registration and removal of `HealthContributor` objects. It also maintains references to each `HealthContributor` actively registered, as well as the relations between `HealthComponent`(`CompositeHealthContributor`) and other `HealthContributor`s.
+* `HealthService`: The top level interface which incapsulates all the operations needed to
+run the various health related duties.
+    * `HealthServer`: The interface which defines operations to start, initialize and stop an HTTP server.
+    * `HealthEndpoint`: The route defintions used to query health information from the  default component (`ROOT_COMPONENT`).
+    * `HealthComponentEndpoint`: Similar to above, but the `HealthComponent` to query is configurable.
 
-@Data
-public class HealthInfo {
-    public enum Status {
-        /* The result of the health-check is considered healthy */
-        HEALTH,
-        /* The result of the health-check is considered unhealthy */
-        UNHEALTH,
-        /* The result of the health-check is unknown, due to time-out, interruption or other exception happened */
-        UNKNOWN
-    }
+* `HealthServiceConfig`: Uses the `ConfigBuilder` to create a basic service level config.
+* `HealthComponentConfig`: Defines a builder like pattern, used to define (and validate) a structured hierachy for the various `HealthContributor` and `HealthComponent`. It is validated to ensure that there are no cyclic references.
 
-    /*
-     * The status of the health-check
-     */
-    private final Status status;
+## Architecture/Design Overview
+---
 
-    /*
-     * The details of the health-check
-     */
-    private final String details;
-}
+At a high level this service is very simple: `HealthComponents` are mappings defined at instantiation time which can be used to group `HealthIndicator` objects.
+A `HealthIndicator` (which carries out individual user-defined health queries) is registered under some `HealthComponent` and aggregates their results. This aggregation creates a `Health` object representing the state of the `HealthComponent`, made available via a HTTP server.
 
-/**
- * HealthAspect is Pravega's notion of health-check on top of individual HealthUnit.
- *
- * For a highly distributed system such as Pravega, the failure of one or more components is completely expected or
- * sometimes even designed, so in addition to the health-check of individual HealthUnit,
- * we have to aggregate all the health-check results from the aspect to determine the healthiness of the aspect.
- *
- * For example, during a scaling-up period, we may see some Segment Containers being shut down while some other
- * being created. We have to collect the HealthInfo from all the Segment Containers (HealthUnit) in order to determine
- * the healthiness of the overall Segment Container aspect.
- */
-public enum HealthAspect {
+These processes are made available via a *singleton* `HealthService` instance. A singleton service should help simplifying the `HealthIndicator` registration process.
 
-    SYSTEM("System", healthInfos -> {
-        return HealthInfoAggregationRules.singleOrNone(healthInfos);
-    }),
-    CONTROLLER("Controller", healthInfos -> {
-        return HealthInfoAggregationRules.majority(healthInfos);
-    }),
-    SEGMENT_CONTAINER("Segment Container", healthInfos -> {
-        return HealthInfoAggregationRules.majority(healthInfos);
-    }),
-    CACHE("Cache Manager", healthInfos -> {
-        return HealthInfoAggregationRules.oneVeto(healthInfos);
-    }),
-    LONG_TERM_STORAGE("Long Term Storage", healthInfos -> {
-        return HealthInfoAggregationRules.singleOrNone(healthInfos);
-    }),
-    METRICS("Metrics", healthInfos -> {
-        return HealthInfoAggregationRules.singleOrNone(healthInfos);
-    });
+`Health` information is gathered and aggregated upon each client request, or performed at regular intervals if specified in the `HealthServiceConfig`.
 
-    private final String name;
-    private final Function<Collection<HealthInfo>, Optional<HealthInfo>> aspectAggregationRule;
+[diagram-to-be-inserted]
 
-    /**
-     *
-     * @param name - the name of the aspect
-     * @param aspectAggregationRule - the rule to determine aspect level healthiness
-     */
-    HealthAspect(String name, Function<Collection<HealthInfo>, Optional<HealthInfo>> aspectAggregationRule) {
-        Preconditions.checkArgument(aspectAggregationRule != null, "Aspect Aggregation Rule cannot be null");
-        this.name = name;
-        this.aspectAggregationRule = aspectAggregationRule;
-    }
+## Design Philosophy
+---
+Some of the decisions made have been based in some of the following principles:
+* `HealthComponent` objects describe a high level structure (hierarchy) about the make-up of the components used to arrive at a health decision. This structure should ***not*** be dynamic and therefore `HealthComponent` objects should *only* be registered, but not removed.
 
-    /**
-     * Get the HealthAspect name.
-     *
-     * @return the HealthAspect name
-     */
-    public String getName() {
-        return this.name;
-    }
+    It makes little sense (in an abstract way) to define some method used to gauge the health of a system and then be able to maniuplate them at will. If we think of them as requirements for health, we are changing contract we originally imposed. This would then also complicate matters for any outside observers monitoring the health of this system.
 
-    /**
-     * Get the rule for the aggregation of all the HealthInfo from the HealthAspect.
-     *
-     * @return the Function to aggregate all HealthInfo from the HealthAspect
-     */
-    public Function<Collection<HealthInfo>, Optional<HealthInfo>> getAspectAggregationRule() {
-        return this.aspectAggregationRule;
-    }
-}
+    Founded on the above, `HealthComponentConfig` is viewed as a way to define this contract. The `HealthComponent` objects must be defined ahead of time but the individual `HealthInidcator` can (currently) be registered to a `HealtComponent` on the fly. 
+    * This partially contradicts my statements above, but is as such due to uncertainty in the best way to register these 'workers'.
 
-@Data
-public class HealthUnit {
 
-    /**
-     * Id to uniquely identify the HealthUnit from the aspect it belongs to.
-     * Usually this id can be derived from an existing id, such as the id of the hosting component.
-     */
-    final String healthUnitId;
+## Interfacing with the Health Service
+---
 
-    /**
-     * The HealthAspect this HealthUnit is coming from.
-     */
-    final HealthAspect healthAspect;
+#### **HealthService Startup**
+Referencing the `HealthServiceImpl` class initialize a *singleton* `HealthService` that will be used as the interface to initializing the `HealthService`. 
+* The `configure` method either configures the service with defaults (if called implicitly) or accepts both a `HealthServiceConfig` (which provides configuration of server related properties) and `HealthComponentConfig` which defines the logical groupings that should exist.
+* To complete the initialization (create registry and start HTTP service) the `start` method must be called.
 
-    /**
-     * Supplier to supply HealthInfo of the hosting component upon health-check request.
-     */
-    final Supplier<HealthInfo> healthInfoSupplier;
-}
+#### **HealthIndicator Creation & Registration**
+Once the `HealthService` has started, the client can begin to register `HealthIndicator` objects. The best way to register these is *still unconsideration* but currently one would create a sub-class that `extends HealthIndicator` and implements the `doHealthCheck` function, which performs the 'real' health check functions.
+* Currently you must explicitly register via `HealthService.register(...)` but ideally this process would be automatic.
+* Another appoach to try instead of using a nested class is to instead refactor the `HealthIndicator` as a functional interface.
 
-/**
- * The interface of the container holds HealthUnit references, which must provide the ability to
- * register and unregister HealthUnit.
- */
-public interface HealthRegistry {
-
-    /**
-     * Register an HealthUnit.
-     *
-     * @param unit HealthUnit object
-     */
-    void registerHealthUnit(HealthUnit unit);
-
-    /**
-     * Unregister an HealthUnit.
-     *
-     * @param unit HealthUnit object
-     */
-    void unregisterHealthUnit(HealthUnit unit);
-}
+Using a contrived example:
 
 ```
+import io.pravega.shared.health.impl.HealthServiceImpl;
 
-### REST API
-| request            | Response                                                                                  |
-|--------------------|-------------------------------------------------------------------------------------------|
-| /health            | {"health": 0}<br>{"health": -1}                                                           |
-| /ready             | {"ready": 0}<br>{"ready": -1}                                                             |
-| /healthDetails     | {"health status": -1,<br>"SegmentContainerAspect": "5 healthy, 1 unhealthy",<br>"SystemAspect": "memory 12G/16G",<br>"Long Term Storage Aspect": "ECS, storage full",<br>"Cache Aspect": "throttling at 10s"<br>"Operation Log":"Unknown"} |
+class Throttler implements ..., ... {
 
-## Implementations of HealthUnits and HealthAspects
+    private final static HealthService HEALTH_SERVICE = HealthServiceImpl.INSTANCE;
 
-### Reference Implementation of HealthUnit
-```java
-
-public class SampleSystemComponent implements AutoCloseable {
-
-    final String componentId;
-    final HealthRegistry healthRegistry;
-    final HealthUnit systemHealthUnit;
-    final HealthUnit segmentContainerHealthUnit;
-
-    public SampleSystemComponent(String id, HealthRegistry healthRegistry) {
-
-        this.componentId = id;
-        this.healthRegistry = healthRegistry;
-        systemHealthUnit = new HealthUnit(this.componentId, HealthAspect.SYSTEM, () -> new HealthInfo(...));
-        segmentContainerHealthUnit = new HealthUnit(this.componentId, HealthAspect.SEGMENT_CONTAINER, () -> new HealthInfo(...));
-        this.healthRegistry.registryHealthUnit(systemHealthUnit);
-        this.healthRegistry.registryHealthUnit(segmentContainerHealthUnit);
+    Throttler(...) {
+        HEALTH_SERVICE.register(new ThrottlerHealthIndicator("segmentstore-throttler"));
     }
 
-    @Override
-    public void close() {
-        healthRegistry.unregisterHealthUnit(systemHealthUnit);
-        healthRegistry.unregisterHealthUnit(segmentContainerHealthUnit);
+    ...
+
+    class ThorttlerHealthIndicator extends HealthIndicator {
+        void doHealthCheck(Health.HealthBuilder builder) throws Exception {
+            if (currentDelay.get().remaining.getRemaining().getSeconds() >= ARBITRARY_CUTOFF) {
+                build.status(Status.WARNING);
+            } else {
+                build.status(Status.UP);
+            }
+            build.alive(true);
+            build.ready(true);
+        }
+    }
+
+}
+```
+
+## Rest API
+---
+
+The REST API can be segregated into two parts, ones that target a specific `HealthComponent` and ones that don't.
+
+The `HealthEndpoint` class defines the routes made available:
+
+* `/ping`
+* `/health`
+* `/health/readiness`
+* `/health/liveness`
+* `/health/components`
+* `/health/details`
+
+With the exception of `/health/components` which returns a list of strings, each `/health/...` route will
+return some subset of key-value pairs in the following *JSON* (the serialization of `Health`) blob.
+```
+{
+    "name": ".*",
+    "status": "UP|DOWN|WARNING|UNKNOWN",
+    "readiness": "true|false",
+    "liveness": "true|false",
+    "children": [
+        ...
+    ],
+    "details: {
+        "key": "value",
+        ...
+        "key": "value"
     }
 }
 ```
-### SegmentContainer HealthAspect
 
-### System HealthAspect
+The `HealthComponentEndpoint` class defines most of said routes, prefixed with a `id` path parameter, used to specific a particular `HealthComponent` of interest.
 
-### Cache HealthAspect
+## Areas of Consideration
+---
 
-### Long Term Storage HealthAspect
+The following areas are places where the exact direction that should be taken is unclear, work has yet to be done, or some particular challenges that have been presnted.
 
-## Healthcheck Usages or Integrations
-| Access Level           | Query Example                                                                                            | Response Example                                                    | Use Cases                                                       |
-|------------------------|----------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------|-----------------------------------------------------------------|
-| Local                  | curl http://localhost:10080/health                                                                       | {"health": 0}<br>{"health": -1}                                     | Fundamental Healthcheck <br>for SegmentStore                    |
-| Local                  | curl http://localhost:10080/ready                                                                        | {"ready": 0}                                                        | Fundamental Readiness Check<br>for SegmentStore                 |
-| Local                  | curl http://localhost:10090/healthDetails                                                                | {"health": -1,<br> "details": "No Active SegmentContainer"}         | Fundamental Healthcheck<br>for Controller                       |
-| K8S pod                | curl -v http://10.100.200.125:10080/health; curl -v http://10.100.200.125:10090/ready                    |                                                                     | Troubleshooting inside K8S                                      |
-| Operator               | {LivenessProbe: exec: Command: <br>curl -v /health<br> ReadinessProbe: Exec: Command:<br> curl -v /ready |                                                                     | Operator exposes Pravega Liveness<br>and Readiness check to K8S |
-| Service (CLI)          | health -[Segmentstore&#124;Controller&#124;All]                                                          | {"health": 0,<br> "details": "5 stores healthy, 1 store unhealthy"} | Service level healthcheck<br>aggregation                        |
-| Database<br>(Influxdb) | SELECT health-check-events <br>from PravegaMetricsStore ...                                              |                                                                     | History and distribution of health<br>information available now |
-| Metrics<br>(Grafana)   | Metrics backend User Interface                                                                           |                                                                     | Integration with BK/ZK metrics possible now                     |
+* Registration of `HealthIndicator` objects.
+* `HealthComponentConfig` format.
+* Improve graceful shutdown/cleanup of resources (`@AutoClosable`).
+* Should `HealthIndicator` objects also be defined statically?
+* 
 
-## Discarded approaches
-https://github.com/pravega/pravega/pull/1902
+## References
 
+1. https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/
+2. https://mesosphere.github.io/marathon/docs/health-checks.html
+3. https://docs.docker.com/engine/reference/builder/#healthcheck
