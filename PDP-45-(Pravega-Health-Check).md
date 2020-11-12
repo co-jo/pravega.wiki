@@ -119,7 +119,7 @@ Once the `HealthService` has started, the client can begin to register `HealthIn
 
 Using a contrived example:
 
-```
+```java
 import io.pravega.shared.health.impl.HealthServiceImpl;
 
 class Throttler implements ..., ... {
