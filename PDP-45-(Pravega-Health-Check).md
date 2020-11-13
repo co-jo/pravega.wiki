@@ -169,11 +169,11 @@ return some subset of key-value pairs in the following *JSON* (the serialization
     "readiness": "true|false",
     "liveness": "true|false",
     "children": [
-        ...
+        //...
     ],
-    "details: {
+    "details": {
         "key": "value",
-        ...
+        //...
         "key": "value"
     }
 }
