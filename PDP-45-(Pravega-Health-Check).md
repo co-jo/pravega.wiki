@@ -169,7 +169,7 @@ return some subset of key-value pairs in the following *JSON* (the serialization
     "readiness": "true|false",
     "liveness": "true|false",
     "children": [
-        //...
+        {}
     ],
     "details": {
         "key": "value",
@@ -196,3 +196,5 @@ The following areas are places where the exact direction that should be taken is
 1. https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/
 2. https://mesosphere.github.io/marathon/docs/health-checks.html
 3. https://docs.docker.com/engine/reference/builder/#healthcheck
+4. https://docs.spring.io/spring-boot/docs/current/reference/html/production-ready-features.html#production-ready-health
+5. https://github.com/spring-projects/spring-boot (Much inspiration was taken from spring-boot, however most similarities end at the naming convetions.)
