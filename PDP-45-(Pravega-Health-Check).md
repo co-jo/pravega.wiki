@@ -162,7 +162,7 @@ The `HealthEndpoint` class defines the routes made available:
 
 With the exception of `/health/components` which returns a list of strings, each `/health/...` route will
 return some subset of key-value pairs in the following *JSON* (the serialization of `Health`) blob.
-```
+```json
 {
     "name": ".*",
     "status": "UP|DOWN|WARNING|UNKNOWN",
