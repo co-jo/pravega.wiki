@@ -93,7 +93,84 @@ These processes are made available via a *singleton* `HealthService` instance. A
 
 `Health` information is gathered and aggregated upon each client request, or performed at regular intervals if specified in the `HealthServiceConfig`.
 
-![](https://user-images.githubusercontent.com/13041044/99115349-1c548780-25a7-11eb-9b1e-a3eadc6228b1.png)
+```
+                                                                                                                                            
+                                                                                                                                            
+                                                                                                                                            
+                                                                                                                                            
+                                                                                                                                            
+                               ┌───────── health() ──────────┐                                                                              
+                               │                             │                                                                              
+                               │                             ▼                                                                              
+      ┌────────────────────────┼────────────────────── HealthService ───────────────────────────────────────────────┐                       
+      │                        │                             │                                                      │                       
+      │      ┌───────────HealthDaemon────────────┐           │  ┌──────────── HealthComponent (ROOT)────────────┐   │░░                     
+      │      │                 │                 │           │  │                                               │   │░░                     
+      │      │                                   │           │  │  HealthIndicator ─┐                           │   │░░                     
+      │      │       scheduleAtFixedRate() ──────┼───────────┘  │                   │ (4)                       │   │░░                     
+      │      │                                   │              │        ...        │ ───> StatusAggregator ─ ┐ │   │░░                     
+      │      │                                   │   ┌─────────>│                   │                           │   │░░                     
+      │      │                                   │   │          │  HealthIndicator ─┘                         │ │   │░░                     
+      │      └───────────────────────────────────┘   │ (3)      │                                               │   │░░                     
+      │                                              │          └─────────────────────────────────────────────┼─┘   │░░                     
+      │     ┌────────── HealthContributorRegistry ───┼─────┐       │                                                │░░                     
+      │     │                                        │     │       │    ┌──────────────────────────────────┐  │     │░░                     
+      │     │  ROOT <HealthComponent──────────  health()   │       ├────│ HealthComponent (ReadIndex)      │        │░░                     
+      │     │                ▲                   │   ▲     │       │    └──────────────────────────────────┘  │     │░░                     
+      │     │                │                             │  {id} │    ┌──────────────────────────────────┐        │░░                     
+      │     │  Map<String, HealthComponent>      │   │     │       ├────│ HealthComponent (Durable Log)    │< ┼ ─ ─ ┼░─ ─ ─                 
+      │     │ ┏                            ┓               │       │    └──────────────────────────────────┘        │░░   │                 
+      │     │ ┃            <K:V>           ┃     │   │     │       │    ┌──────────────────────────────────┐  │     │░░                     
+      │     │ ┃             ...            ┃               │       └────│ HealthComponent (StorageWriter)  │        │░░   │                 
+      │     │ ┃            <K:V>           ┃     │   │     │            └──────────────────────────────────┘  │     │░░                     
+      │     │ ┗                            ┛               │                                                        │░░   │                 
+      │     └────────────────────────────────────┼───┼─────┘                                                  │     │░░                     
+      │                      ▲                        ─ ─ ── ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─      │░░   │                 
+      │                      │ GET (2)           │                                                                  │░░                     
+      │                      │                                                                                      │░░   │                 
+      │     ┌────────────────┴─────── HealthServer - http://<>/:10090 (Grizzly HTTP)─────────────────────────┐      │░░                     
+      │     │                                                                                                │      │░░   │                 
+      │     │   ┌──────── HealthEndpoint - / ────────┐   ▐   ┌─────── HealthComponentEndpoint - / ───────┐   │      │░░                     
+      │     │   │                                    │   ▐   │                                           │   │      │░░   │                 
+      │     │   │  * /details                        │   ▐   │  * /details/{id}                          │   │      │░░                     
+      │     │   │  * /readiness                      │   ▐   │  * /readiness/{id}                        │   │      │░░   │                 
+      │     │   │  * /liveness                       │   ▐   │  * /liveness/{id}                         │   │      │░░                     
+      │     │   │  * /status                         │   ▐   │  * /status/{id}                           │   │      │░░   │                 
+      │     │   │  * /components                     │   ▐   │  * /health/{id}                           │   │      │░░                     
+      │     │   │  * /ping                           │   ▐   │                                           │   │      │░░   │                 
+      │     │   │  * /health                         │   ▐   │                                           │   │      │░░                     
+      │     │   │                                    │   ▐   │                                           │   │      │░░   │                 
+      │     │   └────────────────────────────────────┘   ▐   └───────────────────────────────────────────┘   │      │░░                     
+      │     │                      ▲            │                                                            │      │░░   │                 
+      │     └──────────────────────┼─────────────────────────────────────────────────────────────────────────┘      │░░                     
+      │                            │            │                                                                   │░░   │                 
+      └────────────────────────────┼────────────────────────────────────────────────────────────────────────────────┘░░                     
+        ░░░░░░░░░░░░░░░░░░░░░░░░░░░│░░░░░░░░░░░░│░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░   │                 
+        ░░░░░░░░░░░░░░░░░░░░░░░░░░░│░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░                     
+                                   │            │                                           ▲                             │                 
+                                   │(1)           (5)                                       │                                               
+        Client                     │            ▼                                           │   imports;                  │                 
+       ╭───────────────────────────┴──────────────╮                                         │                                               
+       │ ◎ ○ ○ ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░│                                        ◆                             │                 
+       ├──────────────────────────────────────────┤    ┌─────────────────────────────── SegmentStore ──────────────────────────────┐        
+       │ $ curl .../status                        │    │                                                                  │        │        
+       │                                          │    │  HealthService service;                                                   │        
+       │  {                                       │    │                                                                  │        │        
+       │      "status": "UP"                      │    │   * register(...)                                                         │        
+       │  }                                       │    │   * health(...)                                                  │        │        
+       │                                          │    │                                                                           │        
+       │ $                                        │    │                                                                  │        │        
+       │                                          │    │  HealthComponentConfig config;  ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─         │        
+       │                                          │    │                                                                           │        
+       │                                          │    │    * HealthComponentConfig.builder()                                      │        
+       │                                          │    │       .define("read-index", StatusAggregatorImpl.MAJORITY)                │        
+       │                                          │    │       .define("durable-log", StatusAggregatorImpl.ANY)                    │        
+       │                                          │    │       .define("storage-writer", StatusAggregatorImpl.UNANIMOUS)           │        
+       └──────────────────────────────────────────┘    │       .build();                                                           │        
+                                                       │                                                                           │        
+                                                       │                                                                           │        
+                                                       └───────────────────────────────────────────────────────────────────────────┘        
+```
 
 ## Design Philosophy
 Some of the decisions made have been based in some of the following principles:
