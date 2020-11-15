@@ -62,8 +62,11 @@ formats.
 
 * `Health`: This class is the result of performing a `health` check on a given component. It is the object deserialized into JSON
 used to serve the various health related requests.
-    * `Status`: An enumeration of all the different health states a component will be in.
-    * `Details`: 
+    * `Status`: An enumeration of all the different health states a component can be in.
+    * `Details`: An optional object (map) that allows a `HealthIndicator` to register a `Supplier` to a key of type `String`. The `Supplier` supplies
+    any arbitrary type (`Object`) but is expected that the `toString` of said `Object` will have a meaningful human-readable representation.
+    
+
 * `HealthContributor`:  An interface used to convey that some component provides a `Health` object to be used.
     * `HealthIndicator`: An abstract class that serves as the main interface between the `HealthService` and some client. Logically
     a `HealthIndicator` is what peforms the *actual* health check on client components and generates the data used during aggregation.
@@ -72,12 +75,13 @@ used to serve the various health related requests.
         them into one.
     * `HealthComponent`: The extending class of `CompositeHealthContributor`. A `HealthComponent` is a logically defined contributor
     that can be used to group both `HealthIndiactor` and other `HealthComponent` in order to define some hierarchical/tree-like structure.
-       * The `HealthComponent` exists to prevent cyclic relations between `HealthContributor`s.
+       * The `HealthComponent` exists to help prevent cyclic relations between `HealthContributor`s.
+       * `Health` object generation is recursive; `health()` is called on each of its dependencies which will then aggregate the result(s) using its 
+       supplied `StatusAggreagator`. 
 
 * `ContributorRegistry`: Performs the registration and removal of `HealthContributor` objects. It also maintains references to each `HealthContributor` actively registered, as well as the relations between `HealthComponent`(`CompositeHealthContributor`) and other `HealthContributor`s.
 * `HealthService`: The top level interface which incapsulates all the operations needed to
 run the various health related duties.
-    * `HealthServer`: The interface which defines operations to start, initialize and stop an HTTP server.
     * `HealthEndpoint`: The route defintions used to query health information from the  default component (`ROOT_COMPONENT`).
     * `HealthComponentEndpoint`: Similar to above, but the `HealthComponent` to query is configurable.
 
@@ -87,7 +91,7 @@ run the various health related duties.
 ## Architecture/Design Overview
 
 At a high level this service is very simple: `HealthComponents` are mappings defined at instantiation time which can be used to group `HealthIndicator` objects.
-A `HealthIndicator` (which carries out individual user-defined health queries) is registered under some `HealthComponent` and aggregates their results. This aggregation creates a `Health` object representing the state of the `HealthComponent`, made available via a HTTP server.
+A `HealthIndicator` (which carries out individual user-defined health queries) is registered under some `HealthComponent` and aggregates their results. This aggregation creates a `Health` object representing the state of the `HealthComponent`.
 
 These processes are made available via a *singleton* `HealthService` instance. A singleton service should help simplifying the `HealthIndicator` registration process.
 
@@ -103,7 +107,7 @@ These processes are made available via a *singleton* `HealthService` instance. A
   │      │                 │                 │           │  │                                               │   │░░
   │      │                                   │           │  │  HealthIndicator ─┐                           │   │░░
   │      │       scheduleAtFixedRate() ──────┼───────────┘  │                   │ (4)                       │   │░░
-  │      │                                   │              │        ...        │────> StatusAggregator ─ ┐ │   │░░
+  │      │                                   │              │        ...        │ ───> StatusAggregator ─ ┐ │   │░░
   │      │                                   │   ┌─────────>│                   │                           │   │░░
   │      │                                   │   │          │  HealthIndicator ─┘                         │ │   │░░
   │      └───────────────────────────────────┘   │ (3)      │                                               │   │░░
@@ -121,50 +125,55 @@ These processes are made available via a *singleton* `HealthService` instance. A
   │     │ ┗                            ┛               │                                                      │ │░░
   │     └────────────────────────────────────┼───┼─────┘                                                  │     │░░
   │                      ▲                        ─ ─ ── ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─    │ │░░
-  │                      │ GET (2)           │                                                                  │░░
-  │                      │                                                                                    │ │░░
-  │     ┌────────────────┴─────── HealthServer - http://<>/:10090 (Grizzly HTTP)─────────────────────────┐      │░░
-  │     │                                                                                                │    │ │░░
-  │     │   ┌──────── HealthEndpoint - / ────────┐   ▐   ┌─────── HealthComponentEndpoint - / ───────┐   │      │░░
-  │     │   │                                    │   ▐   │                                           │   │    │ │░░
-  │     │   │  * /details                        │   ▐   │  * /details/{id}                          │   │      │░░
-  │     │   │  * /readiness                      │   ▐   │  * /readiness/{id}                        │   │    │ │░░
-  │     │   │  * /liveness                       │   ▐   │  * /liveness/{id}                         │   │      │░░
-  │     │   │  * /status                         │   ▐   │  * /status/{id}                           │   │    │ │░░
-  │     │   │  * /components                     │   ▐   │  * /health/{id}                           │   │      │░░
-  │     │   │  * /ping                           │   ▐   │                                           │   │    │ │░░
-  │     │   │  * /health                         │   ▐   │                                           │   │      │░░
-  │     │   │                                    │   ▐   │                                           │   │    │ │░░
-  │     │   └────────────────────────────────────┘   ▐   └───────────────────────────────────────────┘   │      │░░
-  │     │                      ▲            │                                                            │    │ │░░
-  │     └──────────────────────┼─────────────────────────────────────────────────────────────────────────┘      │░░
-  │                            │            │                                                                 │ │░░
-  └────────────────────────────┼────────────────────────────────────────────────────────────────────────────────┘░░
-    ░░░░░░░░░░░░░░░░░░░░░░░░░░░│░░░░░░░░░░░░│░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░│░░░░
-    ░░░░░░░░░░░░░░░░░░░░░░░░░░░│░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
-                               │            │                                           ▲                     │
-                               │(1)           (5)                                       │
-    Client                     │            ▼                                           │   imports;          │
-   ╭───────────────────────────┴──────────────╮                                         │
-   │ ○ ○ ○ ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░│                                         ◆                     │
-   ├──────────────────────────────────────────┤    ┌──────────────────────── SegmentStore ────────────────────────┐
-   │ $ curl .../status                        │    │                                                          │   │
-   │                                          │    │  HealthService service;                                      │
-   │  {                                       │    │                                                          │   │
-   │      "status": "UP"                      │    │ * register(...)                                              │
-   │  }                                       │    │ * health(...)                                            │   │
-   │                                          │    │                                                              │
-   │ $                                        │    │                                                          │   │
-   │                                          │    │ HealthComponentConfig config;   ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─    │
-   │                                          │    │                                                              │
-   │                                          │    │ * HealthComponentConfig.builder()                            │
-   │                                          │    │    .define("read-index", StatusAggregatorImpl.MAJORITY)      │
-   │                                          │    │    .define("durable-log", StatusAggregatorImpl.ANY)          │
-   │                                          │    │    .define("storage-writer", StatusAggregatorImpl.UNANIMOUS) │
-   └──────────────────────────────────────────┘    │    .build();                                                 │
-                                                   │                                                              │
-                                                   │                                                              │
-                                                   └──────────────────────────────────────────────────────────────┘   
+  │                      │                   │                                                                  │░░
+  │                      └──────────(2)──────┬──────────────────────────────────┐                             │ │░░
+  │                                                                             │                               │░░
+  └──────────────────────────────────────────┼──────────────────────────────────┼─────────────────────────────┼─┘░░
+    ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░│░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
+    ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░│░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░│░░░░░░░░░░░░░░░░░░░░░░░░░░░░░│░░░░
+                                                                                │
+                                             │   ┌──────────────────────── Controller ────────────────────────┼─────┐
+                                                 │                                                                  │
+                                             │   │                                                            │     │
+                                  (5)            │   ┌───── HealthComponentEndpoint - / ────┐                       │
+                                             │   │   │                                      │                 │     │
+                          ─ ─ ─ ─ ─ ─ ─ ─ ─ ─    │   │ * /readiness/{id} * /health/{id}     │                       │
+                         │                       │   │ * /liveness/{id}  * /status/{id}     │                 │     │
+                                                 │   │ * /details/{id}                      │                       │
+                         │                       │   │                                      │                 │     │
+                                                 │   └──────────────────────────────────────┘                       │
+                         │                       │                                                            │     │
+                                                 │   ┌────────── HealthEndpoint - / ─────────┐                      │
+                         │                       │   │                                       │                │     │
+                                                 │   │ * /details   * /health                │                      │
+                         │                       │   │ * /readiness * /components            │                │     │
+                                                 │   │ * /liveness  * /status                │                      │
+    Client               ▼                       │   │                                       │                │     │
+   ╭──────────────────────────────────────────╮  │   └───────────────────────────────────────┘                      │
+   │ ○ ○ ○ ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░│  │                                                            │     │
+   ├──────────────────────────────────────────┤  │    /////////////////////////////////////////////////////         │
+   │ $ curl .../status                        │  │                                                            │     │
+   │                                          │  │    HealthService service;                                        │
+   │  {                                       │  │                                                            │     │
+   │      "status": "UP"                      │  │   * register(...)                                                │
+   │  }                                       │  │   * health(...)                                            │     │
+   │                                          │  │                                             defines              │
+   │ $                                        │  │                                                            │     │
+   │                                          │  │   HealthComponentConfig config;   ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─      │
+   │                                          │  │                                                                  │
+   │                                          │  │   * HealthComponentConfig.builder()                              │
+   │                                          │  │      .define("component-one", StatusAggregatorImpl.MAJORITY)     │
+   │                                          │  │      .define("component-two", StatusAggregatorImpl.ANY)          │
+   │                                          │  │      .define("component-three", StatusAggregatorImpl.UNANIMOUS)  │
+   └──────────────────────────────────────────┘  │      .build();                                                   │
+                         │                       │                                                                  │
+                         │                       │                                                                  │
+                         │                       └──────────────────────────────────────────────────────────────────┘
+                         │                                                        ▲
+                         └────────────────────────────────────────────────────────┘
+
+
+                                                   GET (1)
 ```
 
 ## Design Philosophy
@@ -182,7 +191,6 @@ Some of the decisions made have been based in some of the following principles:
 #### **HealthService Startup**
 Referencing the `HealthServiceImpl` class initialize a *singleton* `HealthService` that will be used as the interface to initializing the `HealthService`. 
 * The `configure` method either configures the service with defaults (if called implicitly) or accepts both a `HealthServiceConfig` (which provides configuration of server related properties) and `HealthComponentConfig` which defines the logical groupings that should exist.
-* To complete the initialization (create registry and start HTTP service) the `start` method must be called.
 
 #### **HealthIndicator Creation & Registration**
 Once the `HealthService` has started, the client can begin to register `HealthIndicator` objects. The best way to register these is *still unconsideration* but currently one would create a sub-class that `extends HealthIndicator` and implements the `doHealthCheck` function, which performs the 'real' health check functions.
