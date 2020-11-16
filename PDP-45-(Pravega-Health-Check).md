@@ -236,15 +236,16 @@ class Throttler implements ..., ... {
 }
 ```
 
-This would generate the following `Health` object (if serialized in JSON):
+Assuming the SegmentStore had a HTTP server with the following endpoint `/health/{id}`: This would generate the following `Health` JSON as a response:
 
 ```
 {
     "name": "segmentstore-throttler",
+    "status": "WARNING",
     "readiness": "true",
     "alive": "true",
     "details": {
-        "delay-remaining-seconds": "<>"
+        "delay-remaining-seconds": "${ARBITRARY_CUTOFF+1}"
     }
 }
 ```
