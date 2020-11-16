@@ -45,14 +45,14 @@ alive should be attempted to be restarted (replaced) by Kubernetes.
 * *Details Endpoint* - The information provided by this endpoint is not used to make certain lifecycle decisions, but is instead
 a means to export information that the service believes is relevant to assessing the health of the component.
 * *Flexible Aggregation Logic* - A component (logic or concrete) may have one or more sub-components that provide their own health status. 
-The logic defining whether something (in the aggregate) is considered healthy can not be static. Various Aggregration rules should
+The logic defining whether something (in the aggregate) is considered healthy can not be static. Various aggregation rules should
 be defined.
-* *Pull Mode* - In order to minimize the cost of this framework, we should (ideally) only query each of the components when explicilty
+* *Pull Mode* - In order to minimize the cost of this framework, we should (ideally) only query each of the components when explicitly
 requested by the client. However this introduces complications with introducing stale data.
 * *Automatic Registration* - It should be as easy as possible to integrate any one of the Pravega components (and it's sub-components) 
 with the `HealthService`. A client will at a minimum have to define the information (`Details`) it wants to export and the logic defining
 the `readiness` and `liveness` of the component. Once defined, the service should automatically pick up this health monitor.
-* *Serialization/Deserializaton* - The data aggregated and exported by the service should provide both machine and human readable
+* *Serialization/Deserialization* - The data aggregated and exported by the service should provide both machine and human readable
 formats.
 
 ## HealthService (Framework) Class/Interface Overview
@@ -66,26 +66,26 @@ used to serve the various health related requests.
 
 * `HealthContributor`:  An interface used to convey that some component provides a `Health` object to be used.
     * `HealthIndicator`: An abstract class that serves as the main interface between the `HealthService` and some client. Logically
-    a `HealthIndicator` is what peforms the *actual* health check on client components and generates the data used during aggregation.
+    a `HealthIndicator` is what performs the *actual* health check on client components and generates the data used during aggregation.
     * `CompositeHealthContributor`: Unlike a `HealthIndicator`, it does not generate new data, but acts as a container for
-    other `HealthContributors`. As a result, a `StatusAggregator` is requried to reconcile all the `Status` objects and reduce
+    other `HealthContributors`. As a result, a `StatusAggregator` is required to reconcile all the `Status` objects and reduce
         them into one.
     * `HealthComponent`: The extending class of `CompositeHealthContributor`. A `HealthComponent` is a logically defined contributor
-    that can be used to group both `HealthIndiactor` and other `HealthComponent` in order to define some hierarchical/tree-like structure.
+    that can be used to group both `HealthIndicator` and other `HealthComponent` in order to define some hierarchical/tree-like structure.
        * The `HealthComponent` exists to help prevent cyclic relations between `HealthContributor`s.
        * `Health` object generation is recursive; `health()` is called on each of its dependencies which will then aggregate the result(s) using its 
-       supplied `StatusAggreagator`. 
+       supplied `StatusAggregator`. 
 
 * `ContributorRegistry`: Performs the registration and removal of `HealthContributor` objects. It also maintains references to each `HealthContributor` actively registered, as well as the relations between `HealthComponent`(`CompositeHealthContributor`) and other `HealthContributor`s.
     * The `ContributorRegistry` makes no distinction between `HealthIndicator` objects and `HealthComponent`, therefore the id (`String name`) must be unique.
-* `HealthService`: The top level interface which incapsulates all the operations needed to
+* `HealthService`: The top level interface which encapsulates all the operations needed to
 run the various health related duties.
     * `HealthEndpoint`: (No current implementation) The `HealthEndpoint` will provide the abstraction layer between an importing service and how it exposes the underlying health information.
     * `HealthSerializer`: (No current implementation) The serializer that will accompany implementers of the `HealthEndpoint`.
 
-* `HealthConfig`: Defines a builder like pattern, used to define (and validate) a structured hierachy for the various `HealthContributor` and `HealthComponent`. It is validated to ensure that there are no cyclic references.
+* `HealthConfig`: Defines a builder like pattern, used to define (and validate) a structured hierarchy for the various `HealthContributor` and `HealthComponent`. It is validated to ensure that there are no cyclic references.
 * `HealthProvider`: Very similar to the approach used by the metrics framework (`MetricsProvider`). This provides access to the *SINGLETON* `HealthService` object.
-    * **Concern**: Because singleton services complicate object initialization and reduce testibility this approach is not ideal, but is currently used to simplify the client regisration process. Alternative approaches particularly welcome for this area.
+    * **Concern**: Because singleton services complicate object initialization and reduce testability this approach is not ideal, but is currently used to simplify the client registration process. Alternative approaches particularly welcome for this area.
 
 
 ## Architecture/Design Overview
@@ -190,11 +190,11 @@ These processes are made available via a *singleton* `HealthService` instance. A
 Some of the decisions made have been based in some of the following principles:
 * `HealthComponent` objects describe a high level structure (hierarchy) about the make-up of the components used to arrive at a health decision. This structure should ***not*** be dynamic and therefore `HealthComponent` objects should *only* be registered, but not removed.
 
-    It makes little sense (in an abstract way) to define some method used to gauge the health of a system and then be able to maniuplate them at will. If we think of them as requirements for health, we are changing contract we originally imposed. This would then also complicate matters for any outside observers monitoring the health of this system.
+    It makes little sense (in an abstract way) to define some method used to gauge the health of a system and then be able to manipulate them at will. If we think of them as requirements for health, we are changing contract we originally imposed. This would then also complicate matters for any outside observers monitoring the health of this system.
 
-    Founded on the above, `HealthConfig` is viewed as a way to define this contract. The `HealthComponent` objects must be defined ahead of time but the individual `HealthInidcator` can (currently) be registered to a `HealtComponent` on the fly. 
+    Founded on the above, `HealthConfig` is viewed as a way to define this contract. The `HealthComponent` objects must be defined ahead of time but the individual `HealthIndicator` can (currently) be registered to a `HealthComponent` on the fly. 
     * This partially contradicts my statements above, but is as such due to uncertainty in the best way to register these 'workers'.
-    * Some flexibility in `HealthIndicator` registration is necessary due to the dynamic nature of distributed environements.
+    * Some flexibility in `HealthIndicator` registration is necessary due to the dynamic nature of distributed environments.
 
 
 ## Interfacing with the Health Service
@@ -203,9 +203,9 @@ Some of the decisions made have been based in some of the following principles:
 Referencing the `HealthServiceImpl` class initialize a *singleton* `HealthService` that will be used as the interface to initializing the `HealthService`. 
 
 #### **HealthIndicator Creation & Registration**
-Once the `HealthService` has started, the client can begin to register `HealthIndicator` objects. The best way to register these is *still unconsideration* but currently one would create a sub-class that `extends HealthIndicator` and implements the `doHealthCheck` function, which performs the 'real' health check functions.
+Once the `HealthService` has started, the client can begin to register `HealthIndicator` objects. The best way to register these is *still under consideration* but currently one would create a sub-class that `extends HealthIndicator` and implements the `doHealthCheck` function, which performs the 'real' health check functions.
 * Currently you must explicitly register via `HealthService.register(...)` but ideally this process would be automatic.
-* Another appoach to try instead of using a nested class is to instead refactor the `HealthIndicator` as a functional interface.
+* Another approach to try instead of using a nested class is to instead refactor the `HealthIndicator` as a functional interface.
 
 Using a contrived example (the `Throttler` class was chosen for no particular reason), one of the ways to register a `HealthIndicator`:
 
@@ -220,7 +220,7 @@ class Throttler implements ..., ... {
 
     ...
 
-    class ThorttlerHealthIndicator extends HealthIndicator {
+    class ThrottlerHealthIndicator extends HealthIndicator {
         void doHealthCheck(Health.HealthBuilder builder) throws Exception {
             if (currentDelay.get().remaining.getRemaining().getSeconds() >= ARBITRARY_CUTOFF) {
                 build.status(Status.WARNING);
@@ -272,7 +272,7 @@ The `HealthEndpoint` defines (will) a contract that an implementer of a `HealthS
 }
 ```
 
-This `Health` serialization is recursive -- if specified, the `children` property cotains a `Health` serialization for each `HealthContributor` registered as a dependecy of the top level `HealthContributor`.
+This `Health` serialization is recursive -- if specified, the `children` property contains a `Health` serialization for each `HealthContributor` registered as a dependency of the top level `HealthContributor`.
 
 * `()readiness - /health/readiness`: Provides the *readiness* status as defined by the `Health` result.
 
@@ -316,15 +316,15 @@ Each of these routes should also accept an *id* parameter which requests the res
 
 ## Areas of Concern
 
-The following areas are places where the exact direction that should be taken is unclear, work has yet to be done, or some particular challenges that have been presnted.
+The following areas are places where the exact direction that should be taken is unclear, work has yet to be done, or some particular challenges that have been presented.
 
 * As noted above, the SINGLETON approach used by the `HealthProvider` is not ideal.
     * A SINGLETON is used to make `HealthIndicator` registration as easy as possible, but..
-    * Reduces testibility due to shared state between tests and complicates parallel testing.
+    * Reduces testability due to shared state between tests and complicates parallel testing.
     * Complicates proper initialization of the `ContributorRegistry`.
 * `HealthConfig`:
     * The first concern is related to the format in which this is defined.
-    * Secondly, it is not clear if it benefical in the first place. It complicates the initialization process (ensuring this config is materialized within the `ContributorRegistry`) and may not be necessary.
+    * Secondly, it is not clear if it beneficial in the first place. It complicates the initialization process (ensuring this config is materialized within the `ContributorRegistry`) and may not be necessary.
 * Improve graceful shutdown/cleanup of resources (`@AutoClosable`).
 * 
 
@@ -334,4 +334,4 @@ The following areas are places where the exact direction that should be taken is
 2. https://mesosphere.github.io/marathon/docs/health-checks.html
 3. https://docs.docker.com/engine/reference/builder/#healthcheck
 4. https://docs.spring.io/spring-boot/docs/current/reference/html/production-ready-features.html#production-ready-health
-5. https://github.com/spring-projects/spring-boot (Much inspiration was taken from spring-boot, however most similarities end at the naming convetions.)
+5. https://github.com/spring-projects/spring-boot (Much inspiration was taken from spring-boot, however most similarities end at the naming conventions.)
