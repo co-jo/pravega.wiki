@@ -143,12 +143,12 @@ These processes are made available via a *singleton* `HealthService` instance. A
     ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░│░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░│░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
                                                                                 │                            │
                                              │                                  │
-                                                ┌────────────────────────────────────────────────────────────┼───┐
+                                                ┌───────────────────────── Controller ───────────────────────┼───┐
                                              │  │                                                                │
                                  (5)            │                                                            │   │
                                              │  │   ┌───── HealthComponentEndpoint - / ────┐                     │
                         ┌ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─   │   │                                      │                 │   │
-    Client                                      │   │ * /readiness/{id} * /health/{id}     │                     │
+                                                │   │ * /readiness/{id} * /health/{id}     │                     │
                         │                       │   │ * /liveness/{id}  * /status/{id}     │                 │   │
                                                 │   │ * /details/{id}                      │                     │
                         │                       │   │                                      │                 │   │
