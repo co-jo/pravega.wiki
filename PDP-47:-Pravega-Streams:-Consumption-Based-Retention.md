@@ -101,7 +101,7 @@ ReaderGroupConfiguration can be updated in the following ways:
 
 4. When a "Subscriber" ReaderGroup is deleted, Client should invoke `deleteSubscriber` API on Controller to remove the corresponding subscriber from Stream metadata for all Streams in Subscriber Configuration.
 
-### Updating Truncation Stream-Cut to Controller
+### Pushing Truncation Stream-Cut to Controller
 
 The Controller should know truncation Stream-cut for each "Subscriber" on the Stream, to be able to arrive at a common truncation Stream-Cut.
 This Truncation StreamCut needs to be published by each Subscriber ReaderGroup on Client periodically.
