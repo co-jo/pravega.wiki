@@ -64,12 +64,11 @@ Reference: http://pravega.io/docs/latest/javadoc/clients/io/pravega/client/strea
 
 # How CBR would work
 
-* On Controller, Change Stream Retention Policy="CONSUMPTION". Specify min/max limits if required.
-* On Client, at least one RG reading from the Stream must be a “Subscriber”.
-* On Client, each Subscriber RG should periodically publish a truncation Stream-Cut to Controller.
- The truncation Stream-Cut can be published automatically ( Stream-Cut corresponding to last checkpoint) or specified by the User.
-* On Controller, one truncation Stream-Cut would be stored per Subscriber. When the truncation cycle runs, a common truncation Stream-Cut would be computed based on truncation Stream-Cuts of all Subscribers.
-* The stream would be truncated at this common truncation Stream-Cut by Controller.
+* On Controller, Stream Retention Policy should be set to "CONSUMPTION". Users can also specify min/max limits if required.
+* On Client, at least one Reader Group reading from the Stream must be a “Subscriber”.
+* On Client, each Subscriber RG would periodically publish a truncation Stream-Cut to Controller.
+ The truncation Stream-Cut could be published automatically (Stream-Cut corresponding to last Checkpoint) or specified by the User.
+* On Controller, one truncation Stream-Cut would be stored per Subscriber. When the truncation cycle runs, a common truncation Stream-Cut would be computed based on truncation Stream-Cuts of all Subscribers and the Stream would be truncated at this Stream-Cut.
 
 Note that publishing a Stream-Cut from Client to Controller does not cause the Stream to be truncated at that Stream-Cut.
 Truncation would happen "asynchronously" and "eventually" based on the common truncation Stream-Cut as well as min/max limits for the CBR Retention Policy.
