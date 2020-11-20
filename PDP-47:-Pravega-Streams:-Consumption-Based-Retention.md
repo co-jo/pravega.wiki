@@ -170,12 +170,13 @@ Note that if both Min and Max limits are specified, both can be SPACE based or b
 
 Specifying a Fallback Policy with a Time based Min limit and a Space based Max limit or vice versa is currently **not** supported.
 
+If the MAX or MIN limit is left unspecified, it will default certain values, which is 0 for min_limit and LONG_MAX for max_limit. 
 
 # Changing the Retention policy for a Stream
 
 ## Moving from NONE/Time/Space based Retention Policy to CBR
 
-If the Retention Policy for a Stream is changed from None/Time/Space based to Consumption based, but RG Configuration is not changed to make it a "Subscriber", the Stream would not get truncated, since the StreamCuts would not get published to Controller unless a Reader Group is a Subscriber.
+If the Retention Policy for a Stream is changed from None/Time/Space based to Consumption based, but RG Configuration is not changed to make it a "Subscriber", the Stream would not get truncated, since the Stream-Cuts would not get published to Controller unless a Reader Group is a Subscriber.
 
 Here it is necessary to update both the `RetentionPolicy` on the Stream (Controller) as well as the `RG configuration` on Client for CBR to work.
 For Streams that were created using older versions of Pravega( prior to this feature) is necessary to first change the Retention Policy of the Stream on Controller to "Consumption" based and then addSubscribers to the Stream on Client. 
