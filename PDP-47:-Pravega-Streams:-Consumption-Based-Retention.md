@@ -126,7 +126,8 @@ Controller should support these 3 new APIs :
 
 ### Add/Delete Subscriber API generations
 
-The 'generation' parameter is added to make sure old updates issued from Client do not overwrite the newer updates for adding/removing a Subscriber. When adding or delete a Subscriber, Controller would process operation only if the incoming generation value is greater than the stored value for that Subscriber, else the operation will be a no-op.
+The 'generation' parameter is added to make sure old API calls from Client do not overwrite the newer requests for adding/removing a Subscriber.
+When adding or deleting a Subscriber, the Controller would process the operation only if the incoming generation value is greater than the stored value for that Subscriber, else the operation would be a no-op.
  
 _Consumption Based Retention_
 
