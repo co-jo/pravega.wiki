@@ -20,7 +20,7 @@ This is particularly useful when using a Pravega Stream as a message queue and i
 
 **Retention Policy (RP)** - A Stream Configuration that tells on what basis the Stream will be truncated. Currently supported policies are Time and Space based policies. These truncate data in a Stream if it is older than a configured time interval or if Stream size is beyond a certain configured size limit.
 
-**Consumption Based Retention** (CBR) - A Retention Policy on a Pravega Stream that requires data to be truncated from the Stream only after all Subscribers have read it. A Stream can have both "subscribing" and "non-subscribing" Reader-Groups and only Subscribing Reader Groups publish truncation Stream-Cuts to Controller.
+**Consumption Based Retention** (CBR) - A Retention Policy on a Pravega Stream that requires data to be truncated from the Stream only after all Subscribers have read and acknowledged it. A Stream can have both "subscribing" and "non-subscribing" Reader-Groups and only subscribing Reader Groups publish truncation Stream-Cuts to Controller.
 
 **Position** - A 'Position' object representing the position of a Reader in a Pravega Stream. It is a map of segments owned by the Reader and their read offsets. A Stream-Cut can be generated from a set of "Position" objects for all Readers in the Reader Group.
 
@@ -62,16 +62,17 @@ With EventStreamReader, since everything till the last checkpoint is considered 
 
 Reference: http://pravega.io/docs/latest/javadoc/clients/io/pravega/client/stream/EventRead.html
 
-# How CBR works
+# How CBR would work
 
-* On Controller, Change Stream Retention Policy="CONSUMPTION" based (updateStream API). Specify min/max limits if required.
+* On Controller, Change Stream Retention Policy="CONSUMPTION". Specify min/max limits if required.
 * On Client, at least one RG reading from the Stream must be a “Subscriber”.
-* On Client, each Subscriber RG should periodically publish a truncation Stream-Cut to Controller. This could be the Stream-Cut of the last-Checkpoint or a custom Stream-Cut provided by user.
-* On Controller, the "Truncation Stream-Cut" would be stored for each Subscriber. When the truncation cycle runs, a common truncation Stream-Cut would be calculated based on truncation Stream-Cuts of all Subscribers.
-* On Controller, the stream would be truncated at this common truncation Stream-Cut.
+* On Client, each Subscriber RG should periodically publish a truncation Stream-Cut to Controller.
+ The truncation Stream-Cut can be published automatically ( Stream-Cut corresponding to last checkpoint) or specified by the User.
+* On Controller, one truncation Stream-Cut would be stored per Subscriber. When the truncation cycle runs, a common truncation Stream-Cut would be computed based on truncation Stream-Cuts of all Subscribers.
+* The stream would be truncated at this common truncation Stream-Cut by Controller.
 
-Note that publishing a StreamCut from Client to Controller does not cause the Stream to be truncated at that Stream-Cut.
-Truncation would happen "asynchronously" and "eventually" based on the common truncation Stream-Cut.
+Note that publishing a Stream-Cut from Client to Controller does not cause the Stream to be truncated at that Stream-Cut.
+Truncation would happen "asynchronously" and "eventually" based on the common truncation Stream-Cut as well as min/max limits for the CBR Retention Policy.
 
 ## Client Changes
 A Stream with "Consumption" based retention policy can be read by Subscriber as well as non-Subscriber Reader Groups.
@@ -113,21 +114,28 @@ The Client side API `updateTruncationStreamCut` can be invoked for this. It woul
 
 ## Controller Changes
 
+
 Controller should support these 3 new APIs :
 
-`Boolean addSubscriber (String RGName, String scopeName, String streamName) `
+### New APIs
 
-`Boolean removeSubscriber (String RGName, String scopeName, String streamName)`
+`Boolean addSubscriber (String RGName, String scopeName, String streamName, long generation) `
+
+`Boolean deleteSubscriber (String RGName, String scopeName, String streamName, long generation)`
 
 `Boolean updateSubscriberStreamCut(String RGName, String scopeName, String streamName, Map<long, long> streamCut)`
 
+### Add/Delete Subscriber API generations
+
+The 'generation' parameter is added to make sure old updates issued from Client do not overwrite the newer updates for adding/removing a Subscriber. When adding or delete a Subscriber, Controller would process operation only if the incoming generation value is greater than the stored value for that Subscriber, else the operation will be a no-op.
+ 
 _Consumption Based Retention_
 
 Controller should support Consumption Based Retention Policy on Streams.
-For this, it would need to maintain data about Subscribers and their last published truncationStreamCut.
-At every Truncation Cycle runs, if a Stream has _Consumption_ based retention configured, Controller should pull up StreamCuts corresponding to all Subscribers and arrive at a common truncation Stream-Cut and then truncate the Stream at this point.
+For this, it would need to maintain a list of Subscribers and their last published truncation Stream-Cuts.
+At every Truncation Cycle runs, if a Stream has _Consumption_ based retention configured, Controller should pull up Stream-Cuts corresponding to all Subscribers and arrive at a common truncation Stream-Cut and then truncate the Stream at this point.
 
-**Note:** Additionally, for Streams with Consumption based retention, the truncation process should also generate a new StreamCut and add it to the Retention Set at every truncation cycle. Though this is not useful for CBR, it would be necessary to allow truncations if the policy changes from CBR to a Time/Space based retention policy.
+**Note:** Additionally, for Streams with Consumption based retention, the truncation process should also generate a new StreamCut and add it to the Retention Set at every truncation cycle. Though this is not useful for CBR, it would be necessary to allow truncations if the policy changes from CBR to a Time/Space based retention policy later.
 
 ## CBR Fallback Policy
 
