@@ -84,7 +84,7 @@ run the various health related duties.
     * `HealthSerializer`: (No current implementation) The serializer that will accompany implementers of the `HealthEndpoint`.
 
 * `HealthConfig`: Defines a builder like pattern, used to define (and validate) a structured hierarchy for the various `HealthContributor` and `HealthComponent`. It is validated to ensure that there are no cyclic references.
-* `HealthProvider`: Very similar to the approach used by the metrics framework (`MetricsProvider`). This provides access to the *SINGLETON* `HealthService` object.
+* `HealthProvider`: Very similar to the approach used by the metrics framework (`MetricsProvider`). This provides access to the *SINGLETON* `HealthService` object (Note: Which is now attempting to be phased out).
     * **Concern**: Because singleton services complicate object initialization and reduce testability this approach is not ideal, but is currently used to simplify the client registration process. Alternative approaches particularly welcome for this area.
 
 
@@ -95,7 +95,7 @@ A `HealthIndicator` (which carries out individual user-defined health queries) i
 
 These processes are made available via a *singleton* `HealthService` instance. A singleton service should help simplifying the `HealthIndicator` registration process.
 
-`Health` information is gathered and aggregated upon each client request, or performed at regular intervals.
+`Health` information is gathered and aggregated upon each client request, and or performed at regular intervals.
 
 ```
                            ┌───────── health() ──────────┐
