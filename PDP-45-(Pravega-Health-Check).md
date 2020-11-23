@@ -10,10 +10,10 @@ systems provide first-class support for various health related mechanisms. For e
 to be run at regular intervals <sup>3</sup>.
 
 As of writing this document (11/10/2020) there is no first class support for any similar mechanisms. If a majority of SegmentStore
-instances (containers) are in an `Error` state, the health of a Pravega Deployment (`PravegaCluster`) can be reasoned about indirectly,
+instances are in an `Error` state, the health of a Pravega Deployment (`PravegaCluster`) can be reasoned about indirectly,
 but there is no interface relaying this information to the orchestration system.
 
-A HealthCheck service not only hopes to bridge this gap, but also allow the core components of Pravega to provide their own
+A HealthCheck service hopes to bridge this gap and allow the core components of Pravega to provide their own
 idiomatic logic to determine the health status of the component, as well as exporting any health related information.
 This information will allow us to gain further insight to the status of any given component and if necessary, provide 
 more advanced lifecycle logic.
@@ -27,7 +27,7 @@ This document will cover the following areas:
 * Architecture
 * Class Overview
 * Integration
-* Concerns
+* Security
 
 
 ## Feature Goals
@@ -47,8 +47,6 @@ a means to export information that the service believes is relevant to assessing
 * *Flexible Aggregation Logic* - A component (logic or concrete) may have one or more sub-components that provide their own health status. 
 The logic defining whether something (in the aggregate) is considered healthy can not be static. Various aggregation rules should
 be defined.
-* *Pull Mode* - In order to minimize the cost of this framework, we should (ideally) only query each of the components when explicitly
-requested by the client. However this introduces complications with introducing stale data.
 * *Automatic Registration* - It should be as easy as possible to integrate any one of the Pravega components (and it's sub-components) 
 with the `HealthService`. A client will at a minimum have to define the information (`Details`) it wants to export and the logic defining
 the `readiness` and `liveness` of the component. Once defined, the service should automatically pick up this health monitor.
@@ -80,13 +78,10 @@ used to serve the various health related requests.
     * The `ContributorRegistry` makes no distinction between `HealthIndicator` objects and `HealthComponent`, therefore the id (`String name`) must be unique.
 * `HealthService`: The top level interface which encapsulates all the operations needed to
 run the various health related duties.
-    * `HealthEndpoint`: (No current implementation) The `HealthEndpoint` will provide the abstraction layer between an importing service and how it exposes the underlying health information.
-    * `HealthSerializer`: (No current implementation) The serializer that will accompany implementers of the `HealthEndpoint`.
-
+    * `HealthEndpoint`: The `HealthEndpoint` will provide the abstraction layer between an importing service and how it exposes the underlying health information.
+* `HealthServiceUpdater`: Maintains a thread that will perform periodic health checks of all the `HealthComponent` objects. This provides an upperbound on how out of date
+the health information for the service can be in the event there was no other health check requests that would update it.
 * `HealthConfig`: Defines a builder like pattern, used to define (and validate) a structured hierarchy for the various `HealthContributor` and `HealthComponent`. It is validated to ensure that there are no cyclic references.
-* `HealthProvider`: Very similar to the approach used by the metrics framework (`MetricsProvider`). This provides access to the *SINGLETON* `HealthService` object.
-    * **Concern**: Because singleton services complicate object initialization and reduce testability this approach is not ideal, but is currently used to simplify the client registration process. Alternative approaches particularly welcome for this area.
-
 
 ## Architecture/Design Overview
 
@@ -95,7 +90,7 @@ A `HealthIndicator` (which carries out individual user-defined health queries) i
 
 These processes are made available via a *singleton* `HealthService` instance. A singleton service should help simplifying the `HealthIndicator` registration process.
 
-`Health` information is gathered and aggregated upon each client request, or performed at regular intervals.
+`Health` information is gathered and aggregated upon each client request, and or performed at regular intervals.
 
 ```
                            ┌───────── health() ──────────┐
@@ -103,7 +98,7 @@ These processes are made available via a *singleton* `HealthService` instance. A
                            │                             ▼
   ┌────────────────────────┼────────────────────── HealthService ───────────────────────────────────────────────┐
   │                        │                             │                                                      │
-  │      ┌───────────HealthDaemon────────────┐           │  ┌──────────── HealthComponent (ROOT)────────────┐   │░░
+  │      ┌───────HealthServiceUpdater────────┐           │  ┌──────────── HealthComponent (ROOT)────────────┐   │░░
   │      │                 │                 │           │  │                                               │   │░░
   │      │                                   │           │  │  HealthIndicator ─┐                           │   │░░
   │      │       scheduleAtFixedRate() ──────┼───────────┘  │                   │ (4)                       │   │░░
@@ -172,7 +167,7 @@ These processes are made available via a *singleton* `HealthService` instance. A
   │                                          │  │                                                            │   │
   │                                          │  │   HealthComponentConfig config;   ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─    │
   │                                          │  │                                                                │
-  │                                          │  │  * HealthComponentConfig.builder()                             │
+  │                                          │  │  * HealthComponentConfig.builder() [1]                         │
   │                                          │  │     .define("component-one", StatusAggregatorImpl.MAJORITY)    │
   │                                          │  │     .define("component-two", StatusAggregatorImpl.ANY)         │
   └──────────────────────────────────────────┘  │     .define("component-three", StatusAggregatorImpl.UNANIMOUS) │
@@ -186,14 +181,39 @@ These processes are made available via a *singleton* `HealthService` instance. A
                                                   GET (1)
 ```
 
+[1] An alternative approach considered is to instead define the health 'hierarchy' in some structured file format such as JSON or YAML. The equivalent definition defined
+by the `HealthComponentConfig` builder above would be:
+
+```
+{
+    name: 'controller-health',
+    rule: 'unanimous',
+    children: [
+        {
+            name: 'component-one',
+            rule: 'majority'
+        },
+        {
+            name: 'component-two',
+            rule: 'any'
+        },
+        {
+            name: 'component-three',
+            rule: 'unanimous'
+        }
+    ]
+}
+```
+
+Which would then be deserialized into the equivalent Java object created by aforementioned builder. This approach provides a more intuitive representation of how the health checking is structured and plays well with version control. The `HealthComponentConfig` only restricts cyclic definitions so two `HealthComponent`s existing at the same level (when viewed as a tree) can share a lower level `HealthComponent` -- using JSON may obfuscate this ability.
+
 ## Design Philosophy
 Some of the decisions made have been based in some of the following principles:
 * `HealthComponent` objects describe a high level structure (hierarchy) about the make-up of the components used to arrive at a health decision. This structure should ***not*** be dynamic and therefore `HealthComponent` objects should *only* be registered, but not removed.
 
-    It makes little sense (in an abstract way) to define some method used to gauge the health of a system and then be able to manipulate them at will. If we think of them as requirements for health, we are changing contract we originally imposed. This would then also complicate matters for any outside observers monitoring the health of this system.
+    It makes little sense (in the abstract) to define some method used to gauge the health of a system and then be able to manipulate them at will. If we think of them as requirements for health, we are changing the contract we originally imposed. This would complicate matters for any outside observers monitoring the health of this system.
 
-    Founded on the above, `HealthConfig` is viewed as a way to define this contract. The `HealthComponent` objects must be defined ahead of time but the individual `HealthIndicator` can (currently) be registered to a `HealthComponent` on the fly. 
-    * This partially contradicts my statements above, but is as such due to uncertainty in the best way to register these 'workers'.
+    `HealthConfig` is viewed as a way to define this contract. The `HealthComponent` objects must be defined ahead of time but the individual `HealthIndicator` can (currently) be registered to a `HealthComponent` on the fly. 
     * Some flexibility in `HealthIndicator` registration is necessary due to the dynamic nature of distributed environments.
 
 
@@ -236,7 +256,7 @@ class Throttler implements ..., ... {
 }
 ```
 
-Assuming the SegmentStore had a HTTP server with the following endpoint `/health/{id}`: This would generate the following `Health` JSON as a response:
+The SegmentStore using the `/health/{id}` HTTP endpoint would generate the following `Health` JSON as a response:
 
 ```
 {
@@ -245,13 +265,13 @@ Assuming the SegmentStore had a HTTP server with the following endpoint `/health
     "readiness": "true",
     "alive": "true",
     "details": {
-        "delay-remaining-seconds": "${ARBITRARY_CUTOFF+1}"
+        "delay-remaining-seconds": "1234"
     }
 }
 ```
 ## Client API
 
-The `HealthEndpoint` defines (will) a contract that an implementer of a `HealthService` must provide. The exact interface is not final, but will require the following functionality be implemented. For the purposes of this PDP, let us assume that a client will expose each function as a *REST Endpoint* (using JSON serialization):
+The `HealthEndpoint` defines a contract that an implementer of a `HealthService` must provide. The exact interface is not final, but will require the following functionality be implemented. For the purposes of this PDP, let us assume that a client will expose each function as a *REST Endpoint* (using JSON serialization):
 
 * `health() - /health`: Returns the serialization of the service wide `Health` object.
 
@@ -313,20 +333,13 @@ This `Health` serialization is recursive -- if specified, the `children` propert
 
 Each of these routes should also accept an *id* parameter which requests the result for any specific `HealthContributor`.
 
+## Security
 
-## Areas of Concern
+All health information is exported via HTTP routes and therefore we can reuse existing authentication and authorization mechanisms that the `controller` uses for its HTTP endpoints.
+To summarize, an `AuthHandler` service provider is consumed by the `AuthHandlerManager` to register all implementing classes. Where authentication is needed, the `RESTAuthHelper` inspects the provided headers and 
+references its `AuthHandlerManager` to validate the request. 
 
-The following areas are places where the exact direction that should be taken is unclear, work has yet to be done, or some particular challenges that have been presented.
-
-* As noted above, the SINGLETON approach used by the `HealthProvider` is not ideal.
-    * A SINGLETON is used to make `HealthIndicator` registration as easy as possible, but..
-    * Reduces testability due to shared state between tests and complicates parallel testing.
-    * Complicates proper initialization of the `ContributorRegistry`.
-* `HealthConfig`:
-    * The first concern is related to the format in which this is defined.
-    * Secondly, it is not clear if it beneficial in the first place. It complicates the initialization process (ensuring this config is materialized within the `ContributorRegistry`) and may not be necessary.
-* Improve graceful shutdown/cleanup of resources (`@AutoClosable`).
-* 
+By default the `PasswordAuthHandler` will be the expected validating `AuthHandler`, loading its user set from the `config/passwd` file.
 
 ## References
 
