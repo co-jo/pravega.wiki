@@ -4,18 +4,21 @@ If you are releasing a version of Pravega, then you must read and follow the ins
 
 Before you begin, take a moment to ensure that you have the following:
 
-* A set of GPG signing key and password, which will be used for signing the artifacts. Follow these [Github instructions](https://help.github.com/en/articles/generating-a-new-gpg-key) for generating and configuring one. GnuPG 2.1 switched to a new keyring format, for which the keys are stored in the pubring.kbx file. Since Pravega release requires a `secring.gpg` file, you could create one like this: 
-  ```
-  # List the keys
-  gpg --list-secret-keys --keyid-format LONG
+1. A set of GPG signing key and password, which will be used for signing the artifacts. Follow these [Github instructions](https://help.github.com/en/articles/generating-a-new-gpg-key) for generating and configuring one. 
 
-  # Locate the key id, which is of the form `Dg4D421F...`
+   GnuPG 2.1 switched to a new keyring format, for which the keys are stored in the pubring.kbx file. Since Pravega release requires a `secring.gpg` file, you could create one like this: 
 
-  # Create the secring.gpg
-  gpg --export-secret-key <Your key-id> ~/.gnupg/secring.gpg
-  ```
-* Dockerhub username/password with access to the Pravega repository
-* Sonatype username/password with access to the `io.pravega` group
+   ```
+   # List the keys
+   gpg --list-secret-keys --keyid-format LONG
+
+   # Locate the key id, which is of the form `Dg4D421F...`
+
+   # Create the secring.gpg
+   gpg --export-secret-key <Your key-id> ~/.gnupg/secring.gpg
+   ```
+2. Dockerhub username/password with access to the Pravega repository
+3. Sonatype username/password with access to the `io.pravega` group
 
 
 Also, note the following:
