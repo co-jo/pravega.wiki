@@ -11,8 +11,8 @@ The document should contain:
 * A problem statement and a description of the proposed solution (Summary)
 * A description of API changes if any (API Changes)
 * A description of the internal changes (Internal Changes)
-* A detailed description covering relevant aspects of scalability and concurrency
-* A detailed characterization of relevant failure scenarios  
+* A detailed description covering relevant aspects of scalability and concurrency (Scalability and Concurrency)
+* A detailed characterization of relevant fault scenarios (Fault Scenarios)
 * A section on backward compatibility and migration plan if necessary (Compatibility and Migration)
 * A section on discarded approaches to solve the problem (Discarded Approaches)
 * References, _e.g._, Github issue or pull request (References)
