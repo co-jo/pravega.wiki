@@ -14,6 +14,7 @@ The document should contain:
 * A detailed description covering relevant aspects of scalability and concurrency (Scalability and Concurrency)
 * A detailed characterization of relevant fault scenarios (Fault Scenarios)
 * A section on backward compatibility and migration plan if necessary (Compatibility and Migration)
+* A list of new metrics or metrics to be changed (Metrics)
 * A section on discarded approaches to solve the problem (Discarded Approaches)
 * References, _e.g._, Github issue or pull request (References)
 
