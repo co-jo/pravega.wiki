@@ -1,3 +1,5 @@
+**Status: COMPLETE & MERGED.**
+
 # Summary
 This PDP discusses a change to our Tier 2 implementation that would remove the need for uncommon features and requiring only simplified operations to be supported by any Tier 2 Storage that Pravega is bound to.
 
