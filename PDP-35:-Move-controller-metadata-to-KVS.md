@@ -1,3 +1,5 @@
+**Status: COMPLETE & MERGED.**
+
 ## Motivation
 We currently use zookeeper as the durable store for metadata stored by controller. This limits our scalability story of the controller because a)  zookeeper is not efficient for very large volumes of writes b) we are limited by storage capacity of provisioned zookeeper cluster.
 
