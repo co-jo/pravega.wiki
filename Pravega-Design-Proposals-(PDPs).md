@@ -13,6 +13,7 @@ The document should contain:
 * A description of the internal changes (Internal Changes)
 * A detailed description covering relevant aspects of scalability and concurrency (Scalability and Concurrency)
 * A detailed characterization of relevant fault scenarios (Fault Scenarios)
+* A description of any potential performance impact (Performance)
 * A section on backward compatibility and migration plan if necessary (Compatibility and Migration)
 * A list of new metrics or metrics to be changed (Metrics)
 * A section on discarded approaches to solve the problem (Discarded Approaches)
