@@ -7,7 +7,7 @@ Code review is a very important task in the process of getting code changes read
 
 Validation via code reviews can help us to catch problems early. Be grateful that others are spending time with your changes and make everything in your hands to keep reviewers engaged.
 
-# Workflow -- Starting a pull request and selecting reviewers
+# Starting a pull request and selecting reviewers
 
 I have a set of changes and I want to contribute my code, what do I do?
 
