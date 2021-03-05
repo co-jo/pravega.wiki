@@ -187,17 +187,15 @@ Segment Merge and other Layout change operations are segment level operations th
   * Whenever there is a need to rollover the segment or when large write needs to be split in smaller writes, new chunks is added as needed and metadata updated.
 
 ## Metadata-only Operations
+
+(When upgrade is supported - If segment header record does not exist, then attempt is made to create and populate segment header and chunk records using files found on tier-2.)
 #### Create
 New segment header added to KV store. No tier-2 object created.
-(If segment header record does not exist, then attempt is made to create and populate segment header and chunk records using files found on tier-2, before creating new segment header record.)
 #### OpenRead/OpenWrite
 * If segment header record exists in the KV store then the layout information from chunk metadata is read and cached.
-* If segment header record does not exist, then attempt is made to create and populate segment header and chunk records using files found on tier-2.
 
 #### Exists
 * Presence of segment header record which is marked active, indicates whether segment exists or not. 
-* Presence of segment header record which is marked active, indicates whether segment exists or not. 
-If segment header record does not exist, then attempt is made to create and populate segment header and chunk records using files found on tier-2.
 
 #### Seal
 * This is purely a metadata operation on segment header.
@@ -207,7 +205,7 @@ If segment header record does not exist, then attempt is made to create and popu
 
 #### Delete
 * Mark segment as deleted in segment header. 
-* All tier-2 objects and chunk metadata is deleted asynchronously.
+* All tier-2 objects and chunk metadata is deleted asynchronously via Garbage collection.
 
 ## Data Operations 
 #### Read
