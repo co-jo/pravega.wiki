@@ -7,7 +7,9 @@ Code review is a very important task in the process of getting code changes read
 
 Validation via code reviews can help us to catch problems early. Be grateful that others are spending time with your changes and make everything in your hands to keep reviewers engaged.
 
-# Starting a pull request and selecting reviewers
+This document has two parts, one for the [contributor](https://github.com/pravega/pravega/wiki/Code-review-guidelines/#contributor) and one for the [reviewer](https://github.com/pravega/pravega/wiki/Code-review-guidelines/#reviewer).
+
+# <a name="contributor"></a>Starting a pull request and selecting reviewers
 
 I have a set of changes and I want to contribute my code, what do I do?
 
@@ -21,7 +23,7 @@ The next step is to assign some reviewers. If you have some experience with the 
 
 Once the pull request starts getting comments, the contributor is expected to reply and address issues accordingly until all issues are clarified. A pull request is not ready until all reviewers have approved it.
 
-# Reviewing code
+# <a name="reviewer"></a>Reviewing code
 
 You're assigned to review a pull request, now what?
 
@@ -32,7 +34,7 @@ When reviewing the code, there are different aspects to pay attention to:
 1. Is the high level change sensible? Convince yourself that the change solves the problem that it is proposing to solve.
 2. Do the code changes introduce undesirable side-effects? Perhaps the change will make an API change that breaks functionality or is not backward compatible, or perhaps it will create a performance bottleneck. Raise all such concerns.
 3. One level down, is the code correct? It might make sense to use a given data structure, but is it implemented correctly?
-4. Is concurrency handled correctly in the code? Thread-safety is very important and we have guidelines for it. If you're a reviewer and not familiar with our concurrency guidelines, we suggest you go check it out.
+4. Is concurrency handled correctly in the code? Thread-safety is very important and we have guidelines for it. If you're a reviewer and not familiar with our concurrency guidelines, we suggest you go check it out ([Threading guidelines](https://github.com/pravega/pravega/wiki/Contributing#threading)).
 5. Is the code structured properly? Naming and packaging are important for clarity and visibility. It is good practice to follow the same nomenclature throughout the project rather than inventing a different name each time. Learn what terms are being used in the case you are not sure. Don't make classes and methods public unnecessarily. 
 6. Is there enough testing and do the tests follow the general guidelines of the project? For example, if a test case is unnecessarily complex, broken or has a long timeout, then those should be raised as concerns.
 7. Does the build pass? Do not approve a pull request for which the build is not passing. There are various things checked in the builds: compilation, unit tests, and code coverage. 
