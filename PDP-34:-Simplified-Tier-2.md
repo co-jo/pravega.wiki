@@ -245,7 +245,7 @@ New segment header added to KV store. No tier-2 object created.
 ### Why SLTS needs System Journal?
 
 ##### SLTS Storage System Segments.
-SLTS stores metadata about all segments and thier chunks in special metadata table segments.
+SLTS stores metadata about all segments and their chunks in special metadata table segments.
 In this document we refer them as "Storage System Segments". 
 There are two such segments
 - Container Metadata Segment (and it's attribute segment)
@@ -258,11 +258,11 @@ There are two such segments
 ##### Metadata about the Storage System Segments themselves creates circular dependency.
 - Each Storage operation must use metadata stored in Storage System Segments to fullfill the read, write or any other requests on any segment in the system. 
 - That also includes the reads and write of the Storage System Segments themselves.
-- However the metadata about the Sorage System Segments can not be stored in those segments themselves. It must be stored somewhere else. Otherwise it creates a circular dependecy.
+- However the metadata about the Storage System Segments can not be stored in those segments themselves. It must be stored somewhere else. Otherwise it creates a circular dependency.
 
 ##### The solution is to pin metadata about Storage System Segments to memory and journal the changes to those records.
 - SLTS pins metadata about Storage System Segments to memory - which means it is never evicted from memory. 
-- The metadata about the storage system segments is thus never writtern to those segments themselves.
+- The metadata about the storage system segments is thus never written to those segments themselves.
 - In order to not loose changes when segment store is restarted and when container is relocated or otherwise tolerate any such failures, the changes to in-memory metadata are written to journal files as change log records.
 
 ##### Journals are on per container basis.
@@ -273,7 +273,7 @@ There are two such segments
 
 ##### For efficient replay of the records periodically Snapshot records are created.
 - The snapshot records record the state of Storage System Segments at given time.
-- This means if we start from the known snapshot then only the journal records which are created after snaphot need be applied.
+- This means if we start from the known snapshot then only the journal records which are created after snapshot need be applied.
 
 ### Types of changes journaled
 #### Journal Records
