@@ -277,22 +277,22 @@ There are two such segments
 
 ### Types of changes journaled
 #### Journal Records
-##### Addition of chunk
+_##### Addition of chunk_
 Following info is included in the journal record
 - Name of the segment.
 - Name of the new chunk added.
 - Offset at which the chunk is added.
 - Name of the previous last chunk.
 
-##### Truncation of segment
+_##### Truncation of segment_
 Following info is included in the journal record
 - Name of the segment.
 - Name of the new first chunk.
 - Offset inside the chunk at which valid data starts 
 - New start offset for segment
 
-#### Snapshot record
-Ecah snapshot record is saved in a separate file/object.
+_#### Snapshot record_
+Each snapshot record is saved in a separate file/object.
 Following info is included in the record
 - Epoch
 - Last journal file before snapshot is created.
@@ -300,7 +300,7 @@ Following info is included in the record
   - Segment Record
   - List of chunk records
   
-#### Checkpoint Record
+_#### Checkpoint Record_
 Check point record is simply the pointer to the latest/most recent snapshot record for given time interval.
 Following info is included in the record
 - name of the snaphot file/object 
