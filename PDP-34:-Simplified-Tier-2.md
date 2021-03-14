@@ -277,21 +277,24 @@ There are two such segments
 
 ### Types of changes journaled
 #### Journal Records
-_##### Addition of chunk_
+**_Addition of chunk_**
+
 Following info is included in the journal record
 - Name of the segment.
 - Name of the new chunk added.
 - Offset at which the chunk is added.
 - Name of the previous last chunk.
 
-_##### Truncation of segment_
+**_Truncation of segment_**
+
 Following info is included in the journal record
 - Name of the segment.
 - Name of the new first chunk.
 - Offset inside the chunk at which valid data starts 
 - New start offset for segment
 
-_#### Snapshot record_
+**_Snapshot record_**
+
 Each snapshot record is saved in a separate file/object.
 Following info is included in the record
 - Epoch
@@ -300,17 +303,17 @@ Following info is included in the record
   - Segment Record
   - List of chunk records
   
-_#### Checkpoint Record_
+**_Checkpoint Record_**
 Check point record is simply the pointer to the latest/most recent snapshot record for given time interval.
 Following info is included in the record
-- name of the snaphot file/object 
+- name of the snapshot file/object 
 - id of the checkpoint record. (Based on the predictable timestamp)
 
 However the first checkpoint of the new instance always has a fixed name that is independent of time it was created.
 
 ### Key assumptions.
 - Each instance only writes to its own journal files only.
-- The epoch is monotonically inceasing number. (Newer instances have higher epoch)
+- The epoch is monotonically increasing number. (Newer instances have higher epoch)
 - The frequency at which checkpoints are created is several orders of magnitude larger time interval than possible clock skew.
 - The frequency at which checkpoints are created is order of magnitude larger than time taken by container to boot.
 - Currently checkpoints are created **every 5 minutes**  
@@ -320,7 +323,6 @@ However the first checkpoint of the new instance always has a fixed name that is
   - names include epoch of instance writing the journal.
   - names include monotonically increasing numbers for.
 
-- 
 ### Key aspects of design.
 - journal records are written sequentially.
 - New journal files are started when
@@ -333,8 +335,8 @@ However the first checkpoint of the new instance always has a fixed name that is
 
 ### How the boot algorithm works.
 
-1. Find the latest valid snaphot. Starting from current epoch and working backwards, find the valid checkpoint written by most recent instance just before this instance. 
-2. Seqentially read and apply all the changes after latest snapshot. Starting from the last snaphot, read and apply each journal file sequentailly to this snapshot
+1. Find the latest valid snapshot. Starting from current epoch and working backwards, find the valid checkpoint written by most recent instance just before this instance. 
+2. Sequentially read and apply all the changes after latest snapshot. Starting from the last snaphot, read and apply each journal file sequentailly to this snapshot
 3. Apply final truncation changes 
 4. If applicable reconcile the length of last chunk for each storage system segment by comparing it
 5. Validate the changes and create new snapshot (Check that none of the invariants are broken and all data is consistent. For each system segment check that all chunks actually exists on the LTS.) 
