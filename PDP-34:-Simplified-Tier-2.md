@@ -242,6 +242,121 @@ New segment header added to KV store. No tier-2 object created.
 1. During Segment Store startup container metadata and storage metadata table segments are added as pinned segments
 2. During startup of the secondary services. Chunks for metadata and storage table segments are discovered and metadata about them is populated in storage metadata segment. (This is done in order to avoid circular dependency.)
 
+### Why SLTS needs System Journal?
+
+##### SLTS Storage System Segments.
+SLTS stores metadata about all segments and thier chunks in special metadata table segments.
+In this document we refer them as "Storage System Segments". 
+There are two such segments
+- Container Metadata Segment (and it's attribute segment)
+- Storage Metadata Segment (and it's attribute segment)
+
+##### Storage System Segments are table sgements
+- Note that Storage System segments are table segments and as such the data in them is regularly flushed to LTS.
+- This means sometimes to read KV pair additional read requests are issued to fetch pages from those table segments.
+
+##### Metadata about the Storage System Segments themselves creates circular dependency.
+- Each Storage operation must use metadata stored in Storage System Segments to fullfill the read, write or any other requests on any segment in the system. 
+- That also includes the reads and write of the Storage System Segments themselves.
+- However the metadata about the Sorage System Segments can not be stored in those segments themselves. It must be stored somewhere else. Otherwise it creates a circular dependecy.
+
+##### The solution is to pin metadata about Storage System Segments to memory and journal the changes to those records.
+- SLTS pins metadata about Storage System Segments to memory - which means it is never evicted from memory. 
+- The metadata about the storage system segments is thus never writtern to those segments themselves.
+- In order to not loose changes when segment store is restarted and when container is relocated or otherwise tolerate any such failures, the changes to in-memory metadata are written to journal files as change log records.
+
+##### Journals are on per container basis.
+- Each container has separate journal.
+
+##### To recreate in-memory state of Storage System Segment metadata, journal records are replayed at boot time.
+- During the SLTS startup all journal records are applied sequentially to recreate in-memory state.
+
+##### For efficient replay of the records periodically Snapshot records are created.
+- The snapshot records record the state of Storage System Segments at given time.
+- This means if we start from the known snapshot then only the journal records which are created after snaphot need be applied.
+
+### Types of changes journaled
+#### Journal Records
+##### Addition of chunk
+Following info is included in the journal record
+- Name of the segment.
+- Name of the new chunk added.
+- Offset at which the chunk is added.
+- Name of the previous last chunk.
+
+##### Truncation of segment
+Following info is included in the journal record
+- Name of the segment.
+- Name of the new first chunk.
+- Offset inside the chunk at which valid data starts 
+- New start offset for segment
+
+#### Snapshot record
+Ecah snapshot record is saved in a separate file/object.
+Following info is included in the record
+- Epoch
+- Last journal file before snapshot is created.
+- For each system segment
+  - Segment Record
+  - List of chunk records
+  
+#### Checkpoint Record
+Check point record is simply the pointer to the latest/most recent snapshot record for given time interval.
+Following info is included in the record
+- name of the snaphot file/object 
+- id of the checkpoint record. (Based on the predictable timestamp)
+
+However the first checkpoint of the new instance always has a fixed name that is independent of time it was created.
+
+### Key assumptions.
+- Each instance only writes to its own journal files only.
+- The epoch is monotonically inceasing number. (Newer instances have higher epoch)
+- The frequency at which checkpoints are created is several orders of magnitude larger time interval than possible clock skew.
+- The frequency at which checkpoints are created is order of magnitude larger than time taken by container to boot.
+- Currently checkpoints are created **every 5 minutes**  
+- Chunk naming scheme is such that
+  - No to journal chunks can have same name
+  - names include container id
+  - names include epoch of instance writing the journal.
+  - names include monotonically increasing numbers for.
+
+- 
+### Key aspects of design.
+- journal records are written sequentially.
+- New journal files are started when
+  -  When there is a failure during write, instead of 
+  -  Journal object reaches the sise limit
+  -  New snapshot is created
+- With no append mode each journal record is written to its own file, otherwise the new records are appended to the same active journal.
+- Snapshot records are created after **fixed number** of records are written to the journal. (Default value is after every 100 records)
+- Checkpoint records are created after fixed time interval since last checkpoint.(Default value is after every 5 minutes)
+
+### How the boot algorithm works.
+
+1. Find the latest valid snaphot. Starting from current epoch and working backwards, find the valid checkpoint written by most recent instance just before this instance. 
+2. Seqentially read and apply all the changes after latest snapshot. Starting from the last snaphot, read and apply each journal file sequentailly to this snapshot
+3. Apply final truncation changes 
+4. If applicable reconcile the length of last chunk for each storage system segment by comparing it
+5. Validate the changes and create new snapshot (Check that none of the invariants are broken and all data is consistent. For each system segment check that all chunks actually exists on the LTS.) 
+
+### Failure scenarios.
+##### Failure during reads.
+- The read operation is retried fixed number of times (with fixed ietrval between the attmepts)
+##### Journal files created by Zombie instance
+- It is possible for Zombie instance to continue to write to old journal files. 
+- The algorithm is able to detect such zombie records by detecting that valid owner has larger epoch number and has alternative history of change. 
+- In such cases the history is reset to delete zombie changes and only valida changes are applied.
+##### Partially written records
+- Any partially written records are ignored.
+- After each failure to write 
+##### Duplicate records
+- Duplicate records can be created when during retry where original request succeeds while writer encouters timeout and retries. 
+- Upon encountering previously applied record again, such duplicate records are ignored.
+##### Failure during write of snapshot and checkpoint.
+- Checkpoint is attempted fixed number of times. Each attempt gets a unique predictable name.
+- snapshot is not considered successful if the snaphot file can not be read back and validated.
+
+
 ## Backup and Restore of the segments.
 #### Backup
 *	List all segments
