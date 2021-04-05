@@ -12,7 +12,7 @@ A Consumption based retention mechanism for a Pravega Stream would ensure:
 
 2.  Messages are not deleted before they are consumed by all consumer(subscribers). 
 
-This is particularly useful when using a Pravega Stream as a message queue and in use-cases where we may not be necessary to keep data in the Stream after it has been consumed.
+This is particularly useful when using a Pravega Stream as a message queue and in use-cases where it may not be necessary to keep data in the Stream after it has been consumed.
 
 # Terminology
 **Reader Group (RG)** - A Pravega Reader Group that reads from one or more Pravega Streams. A Reader Group can have multiple Readers each reading from 1 or more Segments in the Stream.
