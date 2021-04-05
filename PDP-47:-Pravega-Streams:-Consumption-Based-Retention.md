@@ -2,7 +2,7 @@
 
 ## Message Deletion in Pravega
 
-* No event/message level deletes.
+* No event level deletes possible.
 * Stream truncation happens at periodic intervals along Stream-Cuts.
 * At the time of this writing, Stream truncation is agnostic of read positions of Reader Groups and can only be done based on space/time limits.
 
