@@ -25,7 +25,7 @@
     * [PDP-36: Connection pooling](https://github.com/pravega/pravega/wiki/PDP-36:-Connection-Pooling)
     * [PDP-37: Server-side compression](https://github.com/pravega/pravega/wiki/PDP-37:-Server-side-compression)
     * [PDP-38: Schema Registry](https://github.com/pravega/schema-registry/wiki/PDP-1:-Schema-Registry)
-    * [PDP-39: Key-Value Tables](https://github.com/pravega/pravega/wiki/PDP-39-Key-Value-Tables)
+    * [PDP-39: Key-Value Tables Beta 1](https://github.com/pravega/pravega/wiki/PDP-39-Key-Value-Tables-Beta 1)
     * [PDP-40: Consistent order guarantees for storage flushes](https://github.com/pravega/pravega/wiki/PDP-40:-Consistent-order-guarantees-for-storage-flushes)
     * [PDP-41: Enabling Transport Layer Security (TLS) for External Clients](https://github.com/pravega/pravega/wiki/PDP-41:-Enabling-Transport-Layer-Security-(TLS)-for-External-Clients)
     * [PDP-42: New Resource String Format for Authorization](https://github.com/pravega/pravega/wiki/PDP-42:-New-Resource-String-Format-for-Authorization)
@@ -34,3 +34,4 @@
     * [PDP-45: Healthcheck](https://github.com/pravega/pravega/wiki/PDP-45-Pravega-Healthcheck)
     * [PDP-46: Read Only Permissions For Reading Data](https://github.com/pravega/pravega/wiki/PDP-46:-Read-Only-Permissions-For-Reading-Data)
     * [PDP-47: Consumption Based Retention](https://github.com/pravega/pravega/wiki/PDP-47:-Pravega-Streams:-Consumption-Based-Retention)
+    * [PDP-48: Key-Value Tables Beta 2](https://github.com/pravega/pravega/wiki/PDP-48-Key-Value-Tables-(Beta-2))
