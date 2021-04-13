@@ -71,5 +71,40 @@ Important things to note about Fixed-Key-Length Table Segments:
 
 
 # Server-Side Changes
+## Segment Store
+- Support Segment Attributes with Ids that are not 16 bytes. 
+    - Currently all attributes are UUIDs (16 bytes).
+    - Define `AttributeId` that mimics UUID (for now). This can be subclassed into `AttributeId.UUID` (for Stream Segments and Hash Table Segments) and `AttributeId.Variable` (for Fixed-Key-Length Table Segments). All places within the Segment Store that use UUIDs (for this purpose) need to be updated.
+    - Implement an elegant method to serialize them without affecting stream segment ingestion performance (i.e., do not add extra data to the serialization of appends for those segments).
+- Support Updating Attributes ByReference
+    - We need to set the value of an Attribute to something other than just a user-provided number. In this (initial) case, we need to set that value to the current Length of the Segment (+/- a delta offset).
+- Remove existing Sorted Table Segments
+    - Search and destroy. Nothing complex here. No backward compatibility to worry about as these aren't used anywhere else.
+- Table Segment Layouts 
+    - We will be supporting two types of Table Segments (now). For better maintenance, we should consider factoring out each format (and their quirks) into their own, separate layouts.
+    - Factor out existing Hash Table Segment into its own layout (**HashTableLayout**)
+    - Create Fixed-Key-Length Table Segment Layout and implement it (**FixedKeyLengthLayout**).
+- Update Wire Commands
+    - For Table Segment Creation (needs new, optional field for key length).
+    - For Iterator Arguments (prefix, range, etc.)
+
+## Controller
+- Add additional fields to the KVT Config
+    - PrimaryKeyLength(int, positive)
+    - SecondaryKeyLength(int, zero or positive)
+- These fields must be set via the Create KVT API call
+- In Segment Helper, when creating a Segment
+    - If this is for a KVT, then pass `sum(PrimaryKeyLength, SecondaryKeyLength)` as an arg to the wire command to create the table segment.
+    - If not for a KVT, pass `0` for that argument.
+- Create a new client-accessible API to retrieve the configuration for a KVT (by scope+name). This should contain, at a minimum, the number of partitions and the newly added PrimaryKeyLength and SecondaryKeyLength.
+    - This should be implemented in such a way that, if we add new fields in the future, including them here in this call should be easy to do. 
 
 # Client API
+- TableSegment/TableSegmentImpl
+    - No major changes anticipated. Since the wire format stays the same, so should this class. 
+    - The only changes anticipated should be in the area of iterators (to support prefix and range iterators).
+- KeyValueTable, TableKey, TableEntry, IteratorState/Args (contracts)
+    - Update to reflect new contract. See [this proposal](https://gist.github.com/andreipaduroiu/8fff0ba8953342972cf82fd4be5ab33f) for details.
+- KeyValueTableImpl
+    - Will have to be rewritten from scratch to implement the new API (without Key Families and without parametrized types)
+    - A LOT OF CARE should be taken handling `ByteBuffer`s. They are notoriously difficult to deal with and very easy to mismanage.
