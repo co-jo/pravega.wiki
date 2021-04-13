@@ -26,6 +26,25 @@ The work done in Beta 1 has given us the initial version of Key-Value Tables. Al
 4. Preserve as much of the public Client API as possible from Beta 1 (i.e., if changes are required, every effort should be made to minimize disruptions).
 
 # Design
+In order to satisfy requirement #2, we are suggesting the following change to the Key-Value Table Entry Structure. We will define an Entry to be an **association of a Key to a Value** (with an eTag-like Version). The differences from Beta 1 are:
+- A Key no longer has a Key Family.
+- A Key is made up of a **Primary Key** and a **Secondary Key**
+    - Primary Key is mandatory for all Keys. It is used for hashing the Key to a partition (similarly to how a Key Family used to be). All Keys with the same Primary Key are going to be hashed to the same partition (segment). A Primary Key need not be a String (it can be whatever the user wants it to be).
+    - Secondary Key is optional. 
+    - Multi-key atomic operations can only be made for Keys with the same Primary Key (those keys will have the same Primary Key, but different Secondary Keys). This is because all these keys are hashed to the same Table Segment, so such operations can be guaranteed to be atomic.
+
+To satisfy requirements #1 and #3, we are suggesting the following changes on the server-side:
+- Completely remove the Sorted Table Segment layer sitting on top of select Hash Table Segments. This was introduced with Beta 1 and was only used for KVTs. Since this is the major source of our performance problems, we either have to redesign it or scrap it altogether.
+    - Various solutions have been considered for improving it (including some LSM Tree-like structure on top of Segments) but all such solutions would either 1) not solve our performance bottleneck or 2) be prohibitively complex (hard to develop, maintain and debug).
+- Create a new type of Table Segment. Call this a Fixed-Key-Length Table Segment. 
+    - While similar to Hash Table Segments (existing ones) and providing the same API, Fixed-Key-Length Table Segments have a major difference (which will affect downstream design:
+        - All keys must be the same length (declared when the segment is created) and the length should be at most 256 bytes.
+    - These segments will store their keys (in their entirety) in the Segment Attribute Index, which is implemented by a sorted data structure (B+Tree index). As such, we will get natural key order for free. The values associated with these Attributes are simply the offsets within the segment where those keys reside.
+
+
+Fixed-Key-Length Table Segments:
+
+
 
 # Server-Side Changes
 
