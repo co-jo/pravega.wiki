@@ -43,7 +43,31 @@ To satisfy requirements #1 and #3, we are suggesting the following changes on th
 
 
 Fixed-Key-Length Table Segments:
+- All Keys must be the same length (declared at creation time); Key+Value length must be less than 1MB (same as Hash Table Segments)
+    - Key Length is stored in a (new) core segment attribute (and is validated with every operation).
+- Every Entry (Key, Value, Version) is stored as follows:
+    - Serialized to main segment (Header, Version, Key, Value) - Same as Hash Table Segments (data format is the same).
+    - The Key is inserted into the Segment's Attribute as a pair {Key, Offset}, where Offset is the offset within the main segment where the serialization was appended to.
+- Unconditional updates and insertions are executed as:
+    - A Composite Append (Append + Attribute Update); the payload of the Append is the serialization and the Attribute Update maps the Key to the append Offset in the Segment's Attributes.
+- Conditional updates and insertions are performed the same as their Unconditional counterparts, except that:
+    - The AttributeUpdate is conditioned (i.e., _ReplaceIfEquals_) that the value of the Attribute associated with the Key matches what the user provided (the Offset is the version).
+    - NOTE: Just like for Hash Table Segments, a bit more work will need to be done to account for compaction - that work is the same as for Hash Table Segments so we won't detail it here.
+- Unconditional removals are executed as:
+    - An Attribute Update to remove the Key from the Segment's Attributes.
+    - NOTE: we need not serialize the removal itself, even though we could. We may choose to do so in case we have to rebuild the index after some problem (TBD).
+- Conditional removals are performed the same as their Unconditional counterparts, except that:
+    - The AttributeUpdate is conditioned that the value of the Attribute associated with the Key matches what the user provided.
+    - Same notes regarding compaction apply here.
+- Key Retrievals are performed by looking up the Key in the Segment Attributes and then reading the entry that is pointed to by that Attribute.
+collisions simplifies a lot of the infrastructure required to support these.
+- Key/Entry Iterators are performed by executing an Entry iterator of the Segment Attributes (already built in) and then retrieving the Entries (if required) from the main segment
+    - Range Iterators are a simple delegation to the Segment Attribute Iterator (already supports this).
+    - Prefix Iterators can be transformed into a Range Iterator and are done similarly to those.
 
+Important things to note about Fixed-Key-Length Table Segments:
+- **There are no key collisions!** No hashing keys to fewer bytes means there is no chance of two keys ever colliding in the index.
+    - This is one of the major advantages of Fixed-Key-Length Table Segments over their Hash counterparts. The lack of collisions, enables us to avoid having a background indexer to resolve them and also avoid having to resolve such collisions during conditional operations or key retrievals.
 
 
 # Server-Side Changes
