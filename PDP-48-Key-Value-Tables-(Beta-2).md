@@ -7,8 +7,10 @@ Table of Contents:
 1. [Motivation](#motivation)  
 2. [Requirements](#requirements)  
 3. [Design](#design)  
-4. [Server-Side Changes](#server-side-changes)  
-5. [Client API](#client-api)  
+4. [Assumptions](#assumptions)  
+5. [Limitations](#limitations)  
+6. [Server-Side Changes](#server-side-changes)  
+7. [Client API](#client-api)  
 
 ***
 
@@ -69,6 +71,17 @@ Important things to note about Fixed-Key-Length Table Segments:
 - **There are no key collisions!** No hashing keys to fewer bytes means there is no chance of two keys ever colliding in the index.
     - This is one of the major advantages of Fixed-Key-Length Table Segments over their Hash counterparts. The lack of collisions, enables us to avoid having a background indexer to resolve them and also avoid having to resolve such collisions during conditional operations or key retrievals.
 
+# Assumptions
+- In the new form, there will no longer be a parametrized API for a Key-Value Table. The API will accept `ByteBuffer`s for Keys and Values and return `ByteBuffer`s for the same. As such:
+    - All serialization and deserialization of whatever the Keys and Values are is the sole responsibility of the application that uses the API.
+    - All Primary Keys must have the same length throughout the KVT, and same with Secondary Keys. The application using the API must provide `ByteBuffer`s for each of these that have matching lengths for what their intent is (mismatches will be rejected). It is the responsibility of the application to perform any padding (if needed) for keys - Pravega does not understand the contents of those Keys so it cannot do padding for the application.
+- The order between keys will be done using a Bitwise [Lexicographic](https://en.wikipedia.org/wiki/Lexicographic_order) Comparator ([this is the actual code doing it](https://github.com/pravega/pravega/blob/master/common_server/src/main/java/io/pravega/common/util/BufferViewComparator.java#L28) - please refer to its Javadoc for documentation).
+
+# Limitations
+- Length of Keys (Primary and Secondary) must be declared when the Key-Value Table is created and cannot be changed afterwards. All Primary Keys and Secondary Keys used on that Key Value Table must have lengths matching what was declared at creation time.
+- Upgrading from Beta 1 Key-Value Tables will not be possible as Beta 2 replaces the Table Segment format used previously.
+- New functionality (i.e., create Key-Value Tables) should not be used during a cluster upgrade (if this is released in version X, then from version X-1 to X) or before it has been determined that a downgrade/rollback will not be needed. Key-Value Tables may introduce some new operations in the Segment Store's Durable Log that are not supported by previous versions.
+- There is no backward compatibility with Key-Value Tables that may have been created with Beta 1 code. Any Key-Value Tables created prior to this release will have to be deleted (recommended prior to upgrade).
 
 # Server-Side Changes
 ## Segment Store
