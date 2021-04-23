@@ -220,9 +220,14 @@ New segment header added to KV store. No tier-2 object created.
 
 ## Data Operations in Burst Mode (Optional)
 #### Read
+
 * Data need not be read sequentially one chunk after another. All the relevant chunks could be read in parallel. This is beneficial where underlying storage itself is highly distributed and replicated (Eg. HDFS, Cloud storages like S3) giving higher effective throughput. 
-* Just like normal read The list of chunk metadata is used to identify the chunks containing data.
-* Using chunk metadata, the corresponding tier-2 object/file is read in parallel. For efficient lookup, the chunk metadata is cached. 
+
+* Reading chunks in parallel
+  * Just like normal read The list of chunk metadata is used to identify the chunks containing data.
+  * Using chunk metadata, the corresponding tier-2 object/file is read in parallel. For efficient lookup, the chunk metadata is cached. 
+  * Also the same chunk can be read using multiple parallel requests to read non-overlapping subranges to fully utilize the bandwidth/threadpool available. 
+
 # Key Scenarios
 ## Rolling Storage
 * All rolling storage functionality will be implemented by ChunkStorageManager.
