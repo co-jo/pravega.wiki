@@ -35,3 +35,4 @@
     * [PDP-46: Read Only Permissions For Reading Data](https://github.com/pravega/pravega/wiki/PDP-46:-Read-Only-Permissions-For-Reading-Data)
     * [PDP-47: Consumption Based Retention](https://github.com/pravega/pravega/wiki/PDP-47:-Pravega-Streams:-Consumption-Based-Retention)
     * [PDP-48: Key-Value Tables Beta 2](https://github.com/pravega/pravega/wiki/PDP-48-Key-Value-Tables-(Beta-2))
+    * [PDP-49: Segment-Store-Admin-Gateway](https://github.com/pravega/pravega/wiki/PDP-49:-Segment-Store-Admin-Gateway)
