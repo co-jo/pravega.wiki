@@ -1,8 +1,6 @@
-**Status: UNDER REVIEW**. Discussion and comments in [Issue 5915](https://github.com/pravega/pravega/issues/5915).
-
 Table of Contents:
-- Motivation
-- Requirements
+- [Motivation](https://github.com/pravega/pravega/wiki/PDP-49:-Segment-Store-Admin-Gateway#motivation)
+- [Requirements](https://github.com/pravega/pravega/wiki/PDP-49:-Segment-Store-Admin-Gateway#requirements)
 - Design
 - Assumptions
 - Limitations
@@ -16,8 +14,14 @@ To solve this problem, we propose the Segment Store Admin Gateway. In a nutshell
 This document described the main design decisions and considerations if the Segment Store Admin Gateway.
 
 # Requirements
+1. The Segment Store Admin Gateway should enable us to inspect and repair internal Segments (including Container metadata and storage Segments). This is critical to repair the system in situations in which the metadata of Containers has been impacted.
+2. New repair/debug commands should be easy to add, even on demand, as we find problems when Pravega is deployed in the wild.
+3. The performance of the system should not be impacted.
+4. The Segment Store Admin Gateway can execute destructive operations on data if the developer sends a request to do so. This means that we need to keep this mechanism disabled by default and enable it on demand when needed. Also, we should not expose the Segment Store Admin Gateway externally (e.g., via Pravega Operator published ports).
+5. If Pravega is deployed with security enabled, the Segment Store Admin Gateway should also require the proper credentials prior executing admin requests.
 
 # Design
+
 
 # Assumptions
 
@@ -25,4 +29,6 @@ This document described the main design decisions and considerations if the Segm
 
 # Server-Side Changes
 
+# References
 
+- Original issue and discussion: [Issue 5915](https://github.com/pravega/pravega/issues/5915).
