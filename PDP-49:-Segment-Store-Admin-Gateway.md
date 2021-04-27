@@ -39,6 +39,13 @@ From the client perspective, there are few aspects that should be taken into acc
   * _Do not expose the admin port externally_: This feature will not include any change in the Pravega Operator related to exposing public ports. That is, the Pravega Admin Gateway will be only accessed from inside the cluster itself. This means that a user should have permissions to get into the cluster to run admin commands.
   * _Keep security scheme as for other commands_: Both the `AdminConnectionListener` and the Segment Store Admin CLI keep the same authentication and authorization scheme as the rest of Pravega components. That is, if security is enabled in Pravega, only a user with the right credentials set in the Pravega Admin CLI will be able to execute commands against the server.
 
+## Steps to extend Segment Store Admin Gateway with new commands
+In its first version, the Segment Store Admin Gateway will support existing `WireCommands`. However, it is possible that we need to extend this communication channel with amdin-specific commands. These are the steps needed to add a new Admin Command:
+1. Add the new Admin Command in the `WireCommands` class. Again, we suggest using the negative ids available from -126 up to -3, as they are free and we can draw a distinction between regular and admin commands based on ids.
+2. Create a new method in the `AdminRequestProcessor` for the new admin command, as well as its implementation in `AdminRequestProcessorImpl`. 
+3. We need to implement the client-side code to issue the new admin-specific command and handle the reply. It may be necessary either to extend `SegmentHelper` or to create a new class (perhaps extending `SegmentHelper`) to implement that new operation to be used by Admin CLI.
+4. Finally, we need to create a new command in the Pravega Admin CLI to issue the new `WireCommand` request to the Segment Store service endpoint.
+
 # Assumptions
 1. Users accessing the Segment Store Admin Gateway are supposed to be expert and non-adversarial, as they actions may be destructive.
 2. Adding Admin Commands would not impact the compatibility of existing Pravega clients and servers.
