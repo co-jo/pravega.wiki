@@ -1,7 +1,7 @@
 Table of Contents:
 - [Motivation](https://github.com/pravega/pravega/wiki/PDP-49:-Segment-Store-Admin-Gateway#motivation)
 - [Requirements](https://github.com/pravega/pravega/wiki/PDP-49:-Segment-Store-Admin-Gateway#requirements)
-- Design
+- [Design](https://github.com/pravega/pravega/wiki/PDP-49:-Segment-Store-Admin-Gateway#design)
 - Assumptions
 - Limitations
 - Server-Side Changes
@@ -21,13 +21,33 @@ This document described the main design decisions and considerations if the Segm
 5. If Pravega is deployed with security enabled, the Segment Store Admin Gateway should also require the proper credentials prior executing admin requests.
 
 # Design
+There are two main components to enable the Segment Store Admin Gateway: the _Segment Store Admin service_ and the _Admin CLI client_. The communication between these two components is done via _Admin Commands_ (i.e., extending Wire Commands).
 
+* **Segment Store Admin service**: Server-side endpoint to accept Admin Commands issued by users via Admin CLI.
+  * _Configuration_: We allow the Pravega Admin Gateway to be enabled and disabled via a configuration setting (`pravegaservice.admin.gateway.enable`). Due to security reasons, we disable it by default and it should be enabled on purpose if it is required (for Pravega Standalone, it is enabled by default). Also, the Pravega Admin Gateway will be listening on a dedicated port on a Segment Store that is configured via `pravegaservice.admin.gateway.port`.
+  * _Endopoint_: As suggested in [Issue 5915](https://github.com/pravega/pravega/issues/5915), we have created a separate `ConnectionListener` for the Segment Store Admin Gateway. However, as this is `ConnectionListener` shares a lot of similarities with the existing `PravegaConnectionListener`, we have decided to create an `AbstractConnectionListener` with all the common functionality. This class has two methods that subclasses can implement for adopting a specific behavior: i) `createEncodingStack()`, which allows subclasses to define the set of message encoders and decoders, and ii) `createRequestProcessor()`, which enables subclasses to instantiate the appropriate `RequestProcessor` to handle the messages. Apart from minimizing code duplication, this structure also allows the addition of other gateways in the future with minimal effort.
+
+* **Admin CLI client**: To generate requests against the Pravega Admin Gateway, we have implemented each admin operation supported in the server as a separate command in the Pravega Admin CLI (segmentstore commands).
+From the client perspective, there are few aspects that should be taken into account: security settings of requests, generation of commands, connections. etc. We have observed that most of this is already implemented in the case of the Controller sending WireCommands to the Segment Store via SegmentHelper. For this reason, we decided to also use SegmentHelper in the Pravega Admin CLI to implement the initial set of operations requested in 5915. We have also added a new class in Pravega Admin CLI package as a placeholder for new, admin-specific operations to be implemented which are only relevant for repair and debug purposes.
+
+* **Admin Commands**:
+  * _Wire Commands Extension_: Given that we have decided to re-use the existing Wire Protocol stack to implement the Segment Store Admin Gateway, any new Admin-specific command will be added to the existing list of `WireCommands`. In `WireCommands`, the negative ids are mostly idle, whereas all the commands use positive command ids. In the case of adding a new admin-specific command, we suggest using the negative ids available from -126 up to -3, as they are free and we can draw a distinction between regular and admin commands based on ids. Note that adding admin commands would not impact the compatibility of existing Pravega clients and servers.
+
+* **Security**: Security is an important concern for this feature, given that actions executed against the Pravega Admin Gateway may be destructive, especially if executed by non-expert users. These are the initial set of security considerations we have taken so far:
+  * _Disable Pravega Admin Gateway by default_: By default, the admin port and connection listener will not be active. This removes the possibility of executing any kind of admin command against the server. Only a user with permissions to update the Segment Store configuration and restart it will be able to enable this feature.
+  * _Do not expose the admin port externally_: This feature will not include any change in the Pravega Operator related to exposing public ports. That is, the Pravega Admin Gateway will be only accessed from inside the cluster itself. This means that a user should have permissions to get into the cluster to run admin commands.
+  * _Keep security scheme as for other commands_: Both the `AdminConnectionListener` and the Pravega Admin CLI keep the same authentication and authorization scheme as the rest of Pravega components. That is, if security is enabled in Pravega, only a user with the right credentials set in the Pravega Admin CLI will be able to execute commands against the server.
 
 # Assumptions
+1. Users accessing the Segment Store Admin Gateway are supposed to be expert and non-adversarial, as they actions may be destructive.
 
 # Limitations
 
-# Server-Side Changes
+# Discarded Approaches
+
+- According to [Issue 5915](https://github.com/pravega/pravega/issues/5915), modifying segments directly in LTS is a no-go. The Segment store has evolved to either ignore or throw a `DataCorruptionException` if data in LTS changes behind its back. Going through the regular API will ensure that all caches are properly updated and that consistency is maintained.
+
+- We could have considered using a REST API for the Admin Gateway instead of using Wire Protocol. However, that would have required us to implement all the commands from scratch via a REST API, as well as created yet another server within the Segment Store.
 
 # References
 
