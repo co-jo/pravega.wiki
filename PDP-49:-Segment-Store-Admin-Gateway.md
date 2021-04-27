@@ -41,9 +41,10 @@ From the client perspective, there are few aspects that should be taken into acc
 
 # Assumptions
 1. Users accessing the Segment Store Admin Gateway are supposed to be expert and non-adversarial, as they actions may be destructive.
-2. Aadding Admin Commands would not impact the compatibility of existing Pravega clients and servers.
+2. Adding Admin Commands would not impact the compatibility of existing Pravega clients and servers.
 
 # Limitations
+1. Enabling and disabling the Segment Store Admin Gateway may requires to restart the Segment Store instance.
 
 # Discarded Approaches
 
