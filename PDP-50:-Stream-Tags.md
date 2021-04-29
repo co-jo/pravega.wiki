@@ -48,7 +48,7 @@ At a high level, the controller will use the workflow of UpdateStream to manage 
 
 ## 1. Controller GPRC APIs
 The below GRPC APIs on the controller will be modified or added. The client(both JAVA and RUST client) will use these APIs to implement the Stream Tag-related functionality. The user will be allowed to pass labels along with the StreamConfiguration while creating and updating a Stream. This implies
-io.pravega.client.stream.StreamConfiguration` class will now contain a new attribute that represents a Set of Labels.
+`io.pravega.client.stream.StreamConfiguration` class will now contain a new attribute that represents a Set of Labels.
 
 a. **CREATE STREAM**
 The user can pass the labels to be associated with a Pravega Stream along with the Stream Configuration. The GRPC API will follow the below pattern. (No changes from the previous API here.)
