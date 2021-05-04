@@ -41,8 +41,13 @@ The requirements for this feature are listed below.
 
 
 # Design
-At a high level, the controller will use the workflow of UpdateStream to manage the tag and inverted index operation on the controller.
-The UpdateStream GRPC API call will ensure the controller updates the meta data by modifying the `io.pravega.controller.store.stream.records.StreamConfigurationRecord` on the TableSegment with the new config and state as `io.pravega.controller.store.stream.State#UPDATING` . An `io.pravega.shared.controller.event.UpdateStreamEvent`is posted on an internal Stream. The EventProcessor on the Controller will process this event and ensure the inverted indexes are updated on the TableSegment. Once this update is done the StreamConfigurationRecord on the TableSegment is updated with with state as io.pravega.controller.store.stream.State#ACTIVE.
+At a high level, the controller will use the workflow of UpdateStream to manage tags and maintain an inverted index. 
+
+The UpdateStream GRPC API call will ensure the controller updates the metadata by modifying the `io.pravega.controller.store.stream.records.StreamConfigurationRecord` on the TableSegment with the new config and change the state of the record to `io.pravega.controller.store.stream.State#UPDATING` . 
+
+Post this an `io.pravega.shared.controller.event.UpdateStreamEvent`is posted on an internal Stream. The EventProcessor on the Controller will process this event and ensure the inverted indexes are updated in a TableSegment. Once this update is done the StreamConfigurationRecord on the TableSegment is updated to a state `io.pravega.controller.store.stream.State#ACTIVE`. The UpdateStream API will complete the future only when the above steps are completed by the controller. The EventProcessor on the Controller ensures any pending update tasks are taken up by other Controllers in an event of a Controller pod going down.  
+
+In case of multiple updates to the StreamConfiguration only one update is allowed at a time and the other update requests to the Controller are returned as a failure. 
 
 # API Changes
 
