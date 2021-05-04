@@ -29,8 +29,8 @@ The requirements for this feature are listed below.
 ## a. Syntax and character set
 * A valid Tag or singleton label can be up to `256` Unicode characters in length.
 * A Stream can be associated with up to `128` Tags.
-* A valid Tag or singleton label must begin with an alphanumeric character (`[a-z0-9A-Z]`)
-* A valid tag contains dashes (`-`), equals(`=`), underscores (`_`), dots (`.`), and alphanumeric between.
+* ~~A valid Tag or singleton label must begin with an alphanumeric character (`[a-z0-9A-Z]`)~~
+* ~~A valid tag contains dashes (`-`), equals(`=`), underscores (`_`), dots (`.`), and alphanumeric between.~~
 
 ## b. Security
 * Same pattern as followed by other Controller APIs
@@ -48,7 +48,7 @@ At a high level, the controller will use the workflow of UpdateStream to manage 
 
 ## 1. Controller GPRC APIs
 The below GRPC APIs on the controller will be modified or added. The client(both JAVA and RUST client) will use these APIs to implement the Stream Tag-related functionality. The user will be allowed to pass labels along with the StreamConfiguration while creating and updating a Stream. This implies
-`io.pravega.client.stream.StreamConfiguration` class will now contain a new attribute that represents a Set of Labels.
+io.pravega.client.stream.StreamConfiguration` class will now contain a new attribute that represents a Set of Labels.
 
 a. **CREATE STREAM**
 The user can pass the labels to be associated with a Pravega Stream along with the Stream Configuration. The GRPC API will follow the below pattern. (No changes from the previous API here.)
@@ -58,7 +58,7 @@ CompletableFuture<Boolean> createStream(final String scope, final String streamN
 ```
 
 b. **UPDATE STREAM**
-The user will be able to update the labels along with the Stream COnfiguration using the updateStream API. The GRPC API will follow the below pattern. ( No changes from the previous controller API here.)
+The user will be able to update the labels along with the Stream Configuration using the updateStream API. The GRPC API will follow the below pattern. ( No changes from the previous controller API here.)
 ```java
 CompletableFuture<Boolean> updateStream(final String scope, final String streamName, 
                                                             final StreamConfiguration streamConfig);
@@ -74,15 +74,10 @@ d. **LIST STREAMs** with a given tag(s).
 The below GRPC API will be added that will enable users to fetch Streams under a given Scope that matches the provided tags.
 ```java
 /**
- * List Streams under a scope which the matching tags. A continuation token will be used by GRPC server to paginate the results.
+ * List Streams under a scope which the matching tags. 
+ * A continuation token will be used by GRPC server to paginate the results.
  */
 public AsyncIterator<Stream> listStream(String scopeName, String... tags)
-```
-
-e. **DELETE TAGS** for a given stream
-The below GRPC API will be added that will enable users to delete specific tags for a Stream under a given Scope.
-```java
-public CompletableFuture<Void> deleteTags(String scopeName, String streamName, String... tags) 
 ```
 
 ## 2. REST APIs
@@ -91,14 +86,13 @@ The below already existing REST APIs on the controller will be updated to handle
 - `/scopes/{scopeName}/streams/{streamName}`
 
 
-# Limitations
-- The update/delete tag APIs are strongly consistent given that it is treated similarly to an update stream operation.
-- The read and filter tag APIs will show the current state of the tags or streams. It will eventually reflect the correct state in case any update operations are performed on the stream/tags.
-
+# Consistency behavior
+- The update tag APIs are strongly consistent given that it is treated similarly to an update stream operation.
+- In case of a concurrent read and update operation the read APIs will show the current state of the tags and once the future for the update operation completes the newer state will be returned.
 
 # Server-Side Changes
 ## Segment Store
-- No changes expected here. The KVT APIs will be used by the controller.
+- No changes expected here. The controller will interact with the TableSegments to store the Tag metadata and the reverse index.
 
 ## Controller
 - TODO.
