@@ -37,3 +37,4 @@
     * [PDP-48: Key-Value Tables Beta 2](https://github.com/pravega/pravega/wiki/PDP-48-Key-Value-Tables-(Beta-2))
     * [PDP-49: Segment-Store-Admin-Gateway](https://github.com/pravega/pravega/wiki/PDP-49:-Segment-Store-Admin-Gateway)
     * [PDP-50: Stream tags](https://github.com/pravega/pravega/wiki/PDP-50:-Stream-Tags)
+    * [PDP-51: Segment Container Event Processor](https://github.com/pravega/pravega/wiki/PDP-50:-Segment-Container-Stream-Processor)
