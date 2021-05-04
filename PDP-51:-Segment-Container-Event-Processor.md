@@ -22,8 +22,15 @@ These are the initial requirements of the Segment Container Event Processor, as 
 >- Outstanding byte size (not count)
 >- Average processing latency
 
-## Design
-
+## Design/Implementation
+- We need a new interface `ContainerEventProcessor` that defines the methods and classes to be used in the Segment Container Event Processor service.
+  - This includes the methods for `ContainerEventProcessor`, the `EventProcessor` interface and the `EventProcessorConfig` class.
+- `SegmentContainer` interface now also implements `ContainerEventProcessor` and `StreamSegmentContainer` provides the implementation for it.
+- `ContainerEventProcessorImpl` encapsulates the implementation of `ContainerEventProcessor`:
+  - It uses an internal, system-critical Segment for each EventProcessor registered.
+  - Each event added via `EventProcessor` implementation contains the length of the event size (can be variable in size) followed by the event itself. This is necessary to provide a list of individual events to the handler function in `EventProcessor`.
+- There is a special attribute on each internal `EventProcessor` Segment that durably stores the last successfully processed event (i.e., truncation point). This allows the `ContainerEventProcessor` service to resume processing from the right offset even after restarts.
+- `ContainerEventProcessor` should be also in charge of reporting metrics and ensuring that the outstanding bytes do not grow without bounds.
 
 ## Assumptions
 - The internal Segment for an `EventProcessor` durably stores the data in the order in which it is appended.
