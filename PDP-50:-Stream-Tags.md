@@ -42,7 +42,7 @@ The requirements for this feature are listed below.
 
 # Design
 At a high level, the controller will use the workflow of UpdateStream to manage the tag and inverted index operation on the controller.
-(TODO: The details of this approach are being flushed out.)
+The UpdateStream GRPC API call will ensure the controller updates the meta data by modifying the `io.pravega.controller.store.stream.records.StreamConfigurationRecord` on the TableSegment with the new config and state as `io.pravega.controller.store.stream.State#UPDATING` . An `io.pravega.shared.controller.event.UpdateStreamEvent`is posted on an internal Stream. The EventProcessor on the Controller will process this event and ensure the inverted indexes are updated on the TableSegment. Once this update is done the StreamConfigurationRecord on the TableSegment is updated with with state as io.pravega.controller.store.stream.State#ACTIVE.
 
 # API Changes
 
@@ -75,7 +75,7 @@ The below GRPC API will be added that will enable users to fetch Streams under a
 ```java
 /**
  * List Streams under a scope which the matching tags. 
- * A continuation token will be used by GRPC server to paginate the results.
+ * A continuation token will be used by the GRPC server to paginate the results.
  */
 public AsyncIterator<Stream> listStream(String scopeName, String... tags)
 ```
@@ -95,4 +95,4 @@ The below already existing REST APIs on the controller will be updated to handle
 - No changes expected here. The controller will interact with the TableSegments to store the Tag metadata and the reverse index.
 
 ## Controller
-- TODO.
+- The UpdateStream workflow will be modified to update the tags information and ensure an inverted index for the tags are populated.
