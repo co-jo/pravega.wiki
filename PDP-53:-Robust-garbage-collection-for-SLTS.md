@@ -74,18 +74,23 @@ _**Change SLTS operations to optimistically enqueue tasks for GC**_
   * If transaction fails to commit, the metadata is not changed and therefore chunks are not marked for deletion 
   * However GC queue still has
 
+## Out of scope
+
+This PDP does not change following 
+* Garbage collector uses no more than fixed percentage of storage threads at any time.
+
 ## Key Design Changes
-### API Changes
+#### Public API Changes
 None
-### Config Changes
+#### Public Config Changes
 None 
 
 #### Internal API changes
 
 Replace current GarbageCollector::addToGarbage method with more strongly typed methods 
 
-`void addChunkToGarbage(String chunkToDelete, long waitUntilTime)`
-`void addSegmentToGarbage(String segmentToDelete, long waitUntilTime)`
+* `void addChunkToGarbage(String chunkToDelete, long waitUntilTime)`
+* `void addSegmentToGarbage(String segmentToDelete, long waitUntilTime)`
 
 #### Internal functionality change
 The changes are limited to internals of `GarbageCollector` class
@@ -108,6 +113,9 @@ The changes are limited to internals of `GarbageCollector` class
 2. The typical clock skew on nodes is order of magnitude smaller than GC delay
 3. Same GC delay setting works for all cases where we delete chunks
 ## Limitations
+
+
+
 ## Discarded Approaches
 Following options were considered for implementing persistent GC queue
 * **Maintaining the GC queue in SLTS metadata itself**
