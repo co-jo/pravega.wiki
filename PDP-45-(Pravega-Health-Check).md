@@ -88,8 +88,6 @@ the health information for the service can be in the event there was no other he
 At a high level this service is very simple: `HealthComponents` are mappings defined at instantiation time which can be used to group `HealthIndicator` objects.
 A `HealthIndicator` (which carries out individual user-defined health queries) is registered under some `HealthComponent` and aggregates their results. This aggregation creates a `Health` object representing the state of the `HealthComponent`.
 
-These processes are made available via a *singleton* `HealthService` instance. A singleton service should help simplifying the `HealthIndicator` registration process.
-
 `Health` information is gathered and aggregated upon each client request, and or performed at regular intervals.
 
 ```
@@ -219,11 +217,8 @@ Some of the decisions made have been based in some of the following principles:
 
 ## Interfacing with the Health Service
 
-#### **HealthService Startup**
-Referencing the `HealthServiceImpl` class initialize a *singleton* `HealthService` that will be used as the interface to initializing the `HealthService`. 
-
 #### **HealthIndicator Creation & Registration**
-Once the `HealthService` has started, the client can begin to register `HealthIndicator` objects. The best way to register these is *still under consideration* but currently one would create a sub-class that `extends HealthIndicator` and implements the `doHealthCheck` function, which performs the 'real' health check functions.
+Once the `HealthService` has started and passed down to downstream classes, the client can begin to register `HealthIndicator` objects. The best way to register these is *still under consideration* but currently one would create a sub-class that `extends HealthIndicator` and implements the `doHealthCheck` function, which performs the 'real' health check functions.
 * Currently you must explicitly register via `HealthService.register(...)` but ideally this process would be automatic.
 * Another approach to try instead of using a nested class is to instead refactor the `HealthIndicator` as a functional interface.
 
