@@ -73,9 +73,18 @@ _**Change SLTS operations to optimistically enqueue tasks for GC**_
 * The main idea here is that most SLTS operations succeed therefore we optimistically add all the to be deleted chunks to GC queue before transaction is committed. 
   * The SLTS operations continues to mark metadata for deletion exactly the same way as before
   * If transaction fails to commit, the metadata is not changed and therefore chunks are not marked for deletion 
-  * However GC queue still has
+  * Below is how this will work for various operations
+    * Write - This operation adds new chunks, he newly added chunks are also added to GC queue immediately after creation. When such operations commit metadata transaction the metadata for new chunk will be marked active. Therefore 
 
+
+Operation| New Behavior | On success | On failure
+-- | -- | -- | -- |
+Write | This operation adds new chunks, the newly added chunks are also added to GC queue immediately after creation | After commit the metadata for newly added chunks is marked as active. Therefore when GC task for newly added chunks are processed chunks will not be deleted. | There will not be any metadata for given chunk, therefore the chunk is treated as garbage and deleted |
+Truncate | This operation deletes unneeded chunks. The chunks to be deleted are added to GC queue before committing metadata transaction. The metadata for these chunks is marked for deletion| After commit the metadata for deleted chunks is marked as in-active. Therefore when GC task will delete them deleted. | The metadata for the chunk is unchanged hence in the metadata the chunks are still active, therefore the chunk is not deleted. |
+Concat| This operation deletes unneeded chunks when underlying ChunkStorage does not natively support cleanup after merge. The chunks to be deleted are added to GC queue before committing metadata transaction. The metadata for these chunks is marked for deletion| After commit the metadata for deleted chunk is marked as in-active. Therefore when GC task will delete them deleted. | The metadata for the chunk is unchanged hence in the metadata the chunks are still active, therefore the chunk is not deleted. |
+Delete| Instead of enumerating all chunks and adding them individually, DeleteSegmentTask is added to the GC.The segment metadata is marked as in-active. During GC processing all chunks are enumerated and deleted one by one | During GC processing all chunks are enumerated and deleted one by one | The metadata for the segment is unchanged hence in the metadata the segment is still active, therefore no chunk will be deleted. |
 ## Out of scope
+
 
 This PDP does not change following 
 * Garbage collector uses no more than fixed percentage of storage threads at any time.
@@ -90,7 +99,7 @@ None
 
 Replace current GarbageCollector::addToGarbage method with more strongly typed methods 
 
-* `void addChunkToGarbage(String chunkToDelete)`
+* `void addChunksToGarbage(Collection<String> chunksToDelete)`
 * `void addSegmentToGarbage(String segmentToDelete)`
 
 #### Internal functionality change
@@ -109,15 +118,23 @@ The changes are limited to internals of `GarbageCollector` class
 * The first SystemJournal snapshot is also generated after bootstrap is complete. Therefore SystemJournal does not need to delete chunks during `SystemJournal::bootstrap`
 * As far as the SLTS is concerned the segments underlying the GC queue are treated like any other segment and served via 
 #### Scalability and Concurrency
-
+* The implementation uses non-blocking async programming model.
+* Each container uses its own dedicated GC queue. However within a container this queue is shared. Therefore  
 #### Performance Impact
 * Many SLTS operations now have an indirect dependency on Durable log
 #### Compatibility and Migration
-* Backward compatibility 
-   * Currently there are no persisted data structures related to GC that need to be migrated.
-  
+
+* Currently there are no persisted data structures related to GC that need to be migrated.
+* All serialized data structures will be versioned.
+
 #### Fault Scenarios
 
+Fault Scenario| How it is handled |
+-- | -- |
+failure during GC| The task is re-queued |
+Inability to write to event stream| This will cause the SLTS operation to fail without commiting|
+Durable log is fenced out|  DataLogWriterNotPrimaryException wil be bubbled up to the caller.
+Segment store crash| Please see the action on optimistic delete above|
 
 
 ## Assumptions
@@ -125,8 +142,8 @@ The changes are limited to internals of `GarbageCollector` class
 2. The typical clock skew on nodes is order of magnitude smaller than GC delay
 3. Same GC delay setting works for all cases where we delete chunks
 ## Limitations
-
-
+* Introduces new dependency on durable log
+* Can support only one global value for delay . (all chunks are deleted after fixed amount of time)
 
 ## Discarded Approaches
 Following options were considered for implementing persistent GC queue
