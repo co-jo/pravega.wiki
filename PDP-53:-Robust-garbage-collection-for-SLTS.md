@@ -50,7 +50,7 @@ Below is the summary of this proposal.
 _**Add persistent GC Task queue using internal Event Stream**_
 * A task stream is created for each container using Segment Container Event Streams.
   * For each container the stream name is fixed to be `GC_queue_<conainer_id>`
-  * As explained in the PDP-52, the tasks queued in the stream are persisted via durable log.
+  * As explained in the [PDP 51](https://github.com/pravega/pravega/wiki/PDP-51:-Segment-Container-Event-Processor) , the tasks queued in the stream are persisted via durable log.
 * **Types of Tasks :** Three types of work items are added to the queue
   * DeleteSegmentTask : Deletes all chunks in given segment
   * DeleteChunkTask: Deletes a single chunks
