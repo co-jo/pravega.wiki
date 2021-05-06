@@ -74,8 +74,6 @@ _**Change SLTS operations to optimistically enqueue tasks for GC**_
   * The SLTS operations continues to mark metadata for deletion exactly the same way as before
   * If transaction fails to commit, the metadata is not changed and therefore chunks are not marked for deletion 
   * Below is how this will work for various operations
-    * Write - This operation adds new chunks, he newly added chunks are also added to GC queue immediately after creation. When such operations commit metadata transaction the metadata for new chunk will be marked active. Therefore 
-
 
 Operation| New Behavior | On success | On failure
 -- | -- | -- | -- |
