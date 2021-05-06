@@ -31,12 +31,13 @@ As explained, instead of deleting the chunks immediately we must add chunk to GC
 #### Limitations
 The current garbage collection is implemented partially in an incremental fashion and does not cover all the failure modes. More specifically implementation does not handle following failure modes and therefore permanently creates/leaves garbage behind.
 * The list of garbage chunks is maintained only in memory and therefore after SS restart, this list of garbage chunks is lost. (Persistent queue is planned but not implemented yet)
-* The in memory queue is throttled and will not accept new work item when max queue size is reached. This is a potential source of garbage leak
-* For the chunks that have been created but not yet added to the metadata, in case of failure during that time window 
+* The in memory queue is throttled and will not accept new GC tasks when max queue size is reached. This is a potential source of garbage leak
+* For the chunks that have been created on LTS but not yet added to the metadata, when there is failure such chunks are leaked.
 
-In addition to design problems, the current implementation is consuming precious memory by keeping data in memory.
+In addition to design problems, the current implementation is consuming memory by keeping data in memory.
 
-While implementing solution for all unimplemented failure modes above is already planned, during design it became obvious that extending existing design will resulting adding multiple ad-hoc solutions to handle each case.
+Now the implementing solution for all unimplemented failure modes above is already planned, however during design discussions it became obvious that extending existing design will resulting adding multiple ad-hoc solutions to handle each case.
+
 #### Root Cause
 The main cause for all these problem is two fold
 1. GC work item queue is not persisted.
@@ -89,8 +90,8 @@ None
 
 Replace current GarbageCollector::addToGarbage method with more strongly typed methods 
 
-* `void addChunkToGarbage(String chunkToDelete, long waitUntilTime)`
-* `void addSegmentToGarbage(String segmentToDelete, long waitUntilTime)`
+* `void addChunkToGarbage(String chunkToDelete)`
+* `void addSegmentToGarbage(String segmentToDelete)`
 
 #### Internal functionality change
 The changes are limited to internals of `GarbageCollector` class
@@ -104,10 +105,21 @@ The changes are limited to internals of `GarbageCollector` class
 
 ## Key Concerns
 #### Bootstrap
+* The SLTS GarbageCollector is initialized post SLTS bootstrap and therefore does not need any special handling during bootstrap itself.
+* The first SystemJournal snapshot is also generated after bootstrap is complete. Therefore SystemJournal does not need to delete chunks during `SystemJournal::bootstrap`
+* As far as the SLTS is concerned the segments underlying the GC queue are treated like any other segment and served via 
 #### Scalability and Concurrency
+
 #### Performance Impact
+* Many SLTS operations now have an indirect dependency on Durable log
 #### Compatibility and Migration
+* Backward compatibility 
+   * Currently there are no persisted data structures related to GC that need to be migrated.
+  
 #### Fault Scenarios
+
+
+
 ## Assumptions
 1. Event stream segment is treated as system critical and not throttled.
 2. The typical clock skew on nodes is order of magnitude smaller than GC delay
