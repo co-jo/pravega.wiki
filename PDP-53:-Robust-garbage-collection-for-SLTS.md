@@ -16,7 +16,7 @@ SLTS manages chunks to create abstraction of segment that can be appended at tai
 
 #### Why does SLTS need delayed deletion of chunks ?
 SLTS needs delayed deletion for chunks for following reason
-* To prevent zombie SS instance from making destructive deletes that can potentially affect normal operations on 
+* To prevent zombie SS instance from making destructive deletes that can potentially affect normal operations.
 * SLTS allows multiple parallel reads at the same time when segment is being truncated or merged. Therefore it is possible that read requests are in flight while chunks are deleted by truncate. Delayed delete prevents need to serialize such requests.
 * Background GC allows SLTS to prioritize user requests over maintenance tasks like deleting chunks. 
 
