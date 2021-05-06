@@ -6,9 +6,10 @@ Table of Contents:
 1. [Motivation](#motivation)  
 2. [Requirements](#requirements)  
 3. [Design](#design)  
-4. [API Changes](#API-changes)  
-5. [Limitations](#limitations)  
+4. [API Changes](#API-changes)
+5. [Consistency Behavior](#Consistency-behavior)
 6. [Server-Side Changes](#server-side-changes)  
+7. [Limitations](#limitations)  
 
 ***
 
@@ -100,4 +101,7 @@ The below already existing REST APIs on the controller will be updated to handle
 - No changes expected here. The controller will interact with the TableSegments to store the Tag metadata and the reverse index.
 
 ## Controller
-- The UpdateStream workflow will be modified to update the tags information and ensure an inverted index for the tags are populated.
+- The UpdateStream workflow will be modified to update the tags information and ensure an inverted index for the tags is populated.
+
+# Limitations
+- Tagging Scopes is out of scope for this PDP. There has been a discussion on adding metadata fields to Scope which would help describe/group the scopes better. This should be addressed in a seperate PDP.
