@@ -36,7 +36,7 @@ The current garbage collection is implemented partially in an incremental fashio
 
 In addition to design problems, the current implementation is consuming memory by keeping data in memory.
 
-Now the implementing solution for all unimplemented failure modes above is already planned, however during design discussions it became obvious that extending existing design will resulting adding multiple ad-hoc solutions to handle each case.
+Now the implementing solution for all unimplemented failure modes above is already planned, however during design discussions it became obvious that extending existing design will result in adding multiple ad-hoc solutions to handle each case.
 
 #### Root Cause
 The main cause for all these problem is two fold
