@@ -132,7 +132,7 @@ Fault Scenario| How it is handled |
 failure during GC| The task is re-queued |
 Inability to write to event stream| This will cause the SLTS operation to fail without commiting|
 Durable log is fenced out|  DataLogWriterNotPrimaryException wil be bubbled up to the caller.
-Segment store crash| Please see the action on optimistic delete above|
+Segment store crash| Please see the section on optimistic delete above|
 
 
 ## Assumptions
