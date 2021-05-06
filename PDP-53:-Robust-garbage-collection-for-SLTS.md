@@ -95,7 +95,7 @@ None
 
 #### Internal API changes
 
-Replace current GarbageCollector::addToGarbage method with more strongly typed methods 
+Replace current `GarbageCollector::addToGarbage` method with more strongly typed methods 
 
 * `void addChunksToGarbage(Collection<String> chunksToDelete)`
 * `void addSegmentToGarbage(String segmentToDelete)`
@@ -114,10 +114,10 @@ The changes are limited to internals of `GarbageCollector` class
 #### Bootstrap
 * The SLTS GarbageCollector is initialized post SLTS bootstrap and therefore does not need any special handling during bootstrap itself.
 * The first SystemJournal snapshot is also generated after bootstrap is complete. Therefore SystemJournal does not need to delete chunks during `SystemJournal::bootstrap`
-* As far as the SLTS is concerned the segments underlying the GC queue are treated like any other segment and served via 
+* As far as the SLTS is concerned the segments underlying the GC queue are treated like any other segment. 
 #### Scalability and Concurrency
 * The implementation uses non-blocking async programming model.
-* Each container uses its own dedicated GC queue. However within a container this queue is shared. Therefore  
+* Each container uses its own dedicated GC queue. However within a container this queue is a shared resource.
 #### Performance Impact
 * Many SLTS operations now have an indirect dependency on Durable log
 #### Compatibility and Migration
@@ -137,8 +137,9 @@ Segment store crash| Please see the action on optimistic delete above|
 
 ## Assumptions
 1. Event stream segment is treated as system critical and not throttled.
-2. The typical clock skew on nodes is order of magnitude smaller than GC delay
-3. Same GC delay setting works for all cases where we delete chunks
+2. The typical clock skew on nodes is order of magnitude smaller than GC delay.
+3. Same GC delay setting works for all cases where we delete chunks.
+4. Amount of metadata written is several order of magnitude smaller than the data itself. (Less than 0.01% overhead)
 ## Limitations
 * Introduces new dependency on durable log
 * Can support only one global value for delay . (all chunks are deleted after fixed amount of time)
