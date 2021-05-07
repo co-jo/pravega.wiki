@@ -150,6 +150,7 @@ Segment store crash| Please see the section on optimistic delete above|
 ## Limitations
 * Introduces new dependency on durable log
 * Can support only one global value for delay . (all chunks are deleted after fixed amount of time)
+* Note that this design does not handle garbage chunks already present on system. It only handles GC for chunks created after this change.
 
 ## Discarded Approaches
 Following options were considered for implementing persistent GC queue
