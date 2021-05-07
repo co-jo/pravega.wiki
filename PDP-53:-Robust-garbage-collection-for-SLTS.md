@@ -136,7 +136,7 @@ The changes are limited to internals of `GarbageCollector` class
 
 Fault Scenario| How it is handled |
 -- | -- |
-failure during GC| The task is re-queued |
+failure during GC| The delete operation performed in a retry loop for fixed number of times. After that the task is enqueued again for the fixed number of times. The GC task is attempted a fixed number of times after which the task is added to a separate "dead-letter queue" named GC_failed_queue_<conainer_id>. It is expected that in future an admin tool will read this dead letter queue. |
 Inability to write to event stream| This will cause the SLTS operation to fail without commiting|
 Durable log is fenced out|  DataLogWriterNotPrimaryException wil be bubbled up to the caller.
 Segment store crash| Please see the section on optimistic delete above|
