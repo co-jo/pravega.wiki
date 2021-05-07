@@ -60,8 +60,8 @@ _**Add persistent GC Task queue using internal Event Stream**_
   
 _**Change current GC design to read from the persistent GC queue**_
 * A GC background task pulls tasks from the queue
-   * The GC queue waits until the Task becomes eligible 
-   * If transaction that created the GC task is still in progress then the GC task is re-enqueued again.
+   * The GC queue waits until the Task at the head of the queue becomes eligible.
+   * If transaction that created the GC task is still in progress then the GC task is re-enqueued again and next task is processed.
 * Depending on the task chunks are deleted as follows 
   * DeleteSegmentTask : If segment metadata record is marked deleted, then unconditionally delete all chunks. No op otherwise.
   * DeleteChunkTask :  If chunk metadata record is marked deleted, then delete chunk. No op otherwise. 
