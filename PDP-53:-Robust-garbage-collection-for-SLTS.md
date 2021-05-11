@@ -139,8 +139,17 @@ The changes are limited to internals of `GarbageCollector` class
 
 ### Observability
 #### Metrics
-#### Logs
+* Size of GC queue.
+* Number of tasks enqueued ( perhaps break down by task type)
+* Number of chunks deleted.
+* Number of tasks skipped. (no-op)
+* Number of tasks re-enqueued.
+* Number of tasks failed. 
+* Number of times task was attempted. 
+* Time to complete task. 
+
 #### Health Checks
+TBD.
 
 ## Key Concerns
 #### Bootstrap
