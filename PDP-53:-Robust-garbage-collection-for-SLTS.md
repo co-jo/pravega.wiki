@@ -117,7 +117,8 @@ This PDP does not change following
 #### Public API Changes
 None
 #### Public Config Changes
-* remove `garbage.collection.concurrency.max`
+* rename `garbage.collection.concurrency.max`
+* add `garbage.collection.concurrency.batch.size`  - Number of tasks processed in a single batch
 * add `garbage.collection.concurrency.io.max`  - Max number of concurrent IO operations executed by GC
 * add `garbage.collection.concurrency.metadata.max` Max number of concurrent metadata operations executed by GC
 
@@ -149,7 +150,7 @@ The changes are limited to internals of `GarbageCollector` class
 * Time to complete task. 
 
 #### Health Checks
-TBD.
+(Exact details to be decided later as this depends on Health check PDP)
 
 ## Key Concerns
 #### Bootstrap
