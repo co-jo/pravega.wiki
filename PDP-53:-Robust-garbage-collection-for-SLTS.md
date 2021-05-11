@@ -117,10 +117,10 @@ This PDP does not change following
 #### Public API Changes
 None
 #### Public Config Changes
-* rename `garbage.collection.concurrency.max`
+* remove `garbage.collection.concurrency.max`
 * add `garbage.collection.concurrency.batch.size`  - Number of tasks processed in a single batch
-* add `garbage.collection.concurrency.io.max`  - Max number of concurrent IO operations executed by GC
-* add `garbage.collection.concurrency.metadata.max` Max number of concurrent metadata operations executed by GC
+* add `garbage.collection.concurrency.io.max`  - Max number of concurrent IO operations executed by GC at any time.
+* add `garbage.collection.concurrency.metadata.max` Max number of concurrent metadata operations executed by GC at any time.
 
 #### Internal API changes
 
