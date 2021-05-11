@@ -123,8 +123,12 @@ None
 
 Replace current `GarbageCollector::addToGarbage` method with more strongly typed methods 
 
-* `void addChunksToGarbage(Collection<String> chunksToDelete)`
-* `void addSegmentToGarbage(String segmentToDelete)`
+* `void addTask(GCTask task)`
+* The task is one of 
+  * `DeleteSegmentTask`
+  * `TrackNewChunk`
+  * `DeleteChunkListTask`
+  * `DeleteJournalChunkListTask`
 
 #### Internal functionality change
 The changes are limited to internals of `GarbageCollector` class
