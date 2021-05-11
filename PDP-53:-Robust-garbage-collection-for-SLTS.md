@@ -117,11 +117,13 @@ This PDP does not change following
 #### Public API Changes
 None
 #### Public Config Changes
-None 
+* remove `garbage.collection.concurrency.max`
+* add `garbage.collection.concurrency.io.max`  - Max number of concurrent IO operations executed by GC
+* add `garbage.collection.concurrency.metadata.max` Max number of concurrent metadata operations executed by GC
 
 #### Internal API changes
 
-Replace current `GarbageCollector::addToGarbage` method with more strongly typed methods 
+Replace current `GarbageCollector::addToGarbage` method with more strongly typed method 
 
 * `void addTask(GCTask task)`
 * The task is one of 
