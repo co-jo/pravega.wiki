@@ -77,6 +77,14 @@ When creating a pull request, there are also two important parts: title and desc
 Issue 724: Change log level in the segment store
 ```
 
+---
+**NOTE**
+
+Github has this trap that if the PR has a single commit, then at merge time, it will populate the commit title with the title of the commit and not with the title of the PR. It happens often that contributors put generic messages, like "fix" or "comments", and committers don't pay close enough attention and that becomes part of the commit log forever.
+
+It is good practice to avoid such mistakes to make the message of the first commit being the same as the title of the PR. Committers should still always revise title and message according to the committer guidelines, but the contributor can clearly help to reduce the number of occurrences of such mistakes.
+---
+
 The description has four parts:
 - **Changelog description***: This section should be the two or three main points about this PR. A detailed description should be left for the *What the code does* section. The two or three points here should be used by a committer for the merge log.
 - **Purpose of the change**: Say whether this closes an issue or perhaps is a subtask of an issue. This section should link the PR to at least one issue.
