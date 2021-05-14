@@ -59,7 +59,7 @@ The rebase might introduce conflicts, so you better do it frequently to avoid ou
 ## Creating an issue
 When creating an issue, there are two important parts: title and description. The title should be succinct, but give a good idea of what the issue is about. Try to add all important keywords to make it clear to the reader. For example, if the issue is about changing the log level of some messages in the segment store, then instead of saying "Log level" say "Change log level in the segment store". The suggested way includes both the goal where in the code we are supposed to do it.
 
-For the description, there three parts:
+For the description, there are three parts:
 - *Problem description*: Describe what it is that we need to change. If it is a bug, describe the observed symptoms. If it is a new feature, describe it is supposed to be with as much detail as possible.
 
 - *Problem location*: This part refers to where in the code we are supposed to make changes. For example, if it is bug in the client, then in this part say at least "Client". If you know more about it, then please add it. For example, if you that there is an issue with `SegmentOutputStreamImpl`, say it in this part.
