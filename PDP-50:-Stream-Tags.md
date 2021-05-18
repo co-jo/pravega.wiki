@@ -77,13 +77,13 @@ CompletableFuture<Set<String>> getTags(final String scope, final String streamNa
 ```
 
 d. **LIST STREAMs** with a given tag(s).
-The below GRPC API will be added that will enable users to fetch Streams under a given Scope that matches the provided tags.
+The below GRPC API will be added that will enable users to fetch Streams under a given Scope that matches the provided tag.
 ```java
 /**
- * List Streams under a scope which the matching tags. 
+ * List Streams under a scope which the matching tag. 
  * A continuation token will be used by the GRPC server to paginate the results.
  */
-public AsyncIterator<Stream> listStream(String scopeName, String... tags)
+public AsyncIterator<Stream> listStreamsForTag(String scopeName, String tag)
 ```
 
 ## 2. REST APIs
