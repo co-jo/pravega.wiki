@@ -76,7 +76,7 @@ Get tags API is a new GRPC API that will enable users to fetch the current tags 
 CompletableFuture<Set<String>> getTags(final String scope, final String streamName);
 ```
 
-d. **LIST STREAMs** with a given tag(s).
+d. **LIST STREAMs** with a given tag.
 The below GRPC API will be added that will enable users to fetch Streams under a given Scope that matches the provided tag.
 ```java
 /**
