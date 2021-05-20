@@ -72,15 +72,15 @@ used to serve the various health related requests.
 * `HealthService`: The top level interface which encapsulates all the operations needed to
 run the various health related duties.
     * `HealthEndpoint`: The `HealthEndpoint` will provide the abstraction layer between an importing service and how it exposes the underlying health information.
-* `HealthServiceUpdater`: Maintains a thread that will perform periodic health checks of all the `HealthComponent` objects. This provides an upperbound on how out of date
-the health information for the service can be in the event there was no other health check requests that would update it.
+* `HealthServiceUpdater`: Maintains a thread that will perform periodic health checks of the root/service level `HealthContrbituor` object, which inturn checks all other contributors. This provides an upperbound on how out of date
+the health information can be at any given time.
 
 ## Architecture/Design Overview
 
-At a high level this service is very simple: `HealthComponents` are mappings defined at instantiation time which can be used to group `HealthIndicator` objects.
-A `HealthIndicator` (which carries out individual user-defined health queries) is registered under some `HealthComponent` and aggregates their results. This aggregation creates a `Health` object representing the state of the `HealthComponent`.
+A `HealthContributor` carries out individual user-defined health queries. It may have one or more child `HealthContributor`s and will aggregate their results. This aggregation creates a `Status` object representing the combined  state of all its
+child components.
 
-`Health` information is gathered and aggregated upon each client request, and or performed at regular intervals.
+`Health` information is gathered and aggregated upon each client request and performed at regular intervals by the `HealthServiceUpdater`.
 
 ```
                          ┌───────── health() ──────────┐
@@ -120,7 +120,7 @@ A `HealthIndicator` (which carries out individual user-defined health queries) i
 │                                                                             │  │                            │░░     │
 └─────────────────────────────────────────────────────────────────────────────┼───────────────────────────────┘░░
   ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░│░░│░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     │
-  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░│░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░                                         ─
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░│░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     
                                                                               │  │                                    │
                                                ┌──────────────────────────────┼─────────────────────────────────┐
                                                │   SegmentStore               │  │                              │     │
@@ -160,34 +160,31 @@ A `HealthIndicator` (which carries out individual user-defined health queries) i
 
 ## Interfacing with the Health Service
 
-#### **HealthIndicator Creation & Registration**
-Once the `HealthService` has started and passed down to downstream classes, the client can begin to register `HealthIndicator` objects. The best way to register these is *still under consideration* but currently one would create a sub-class that `extends HealthIndicator` and implements the `doHealthCheck` function, which performs the 'real' health check functions.
-* Currently you must explicitly register via `HealthService.register(...)` but ideally this process would be automatic.
-* Another approach to try instead of using a nested class is to instead refactor the `HealthIndicator` as a functional interface.
-
-Using a contrived example (the `Throttler` class was chosen for no particular reason), one of the ways to register a `HealthIndicator`:
+#### **HealthContributor Creation & Registration**
+Each and every `HealthService` as a predefined 'root' `HealthContributor`. To add a `HealthContributor` to the `HealthService` you must register it under another `HealthContributor` that is reachable
+from the root `HealthContributor` provided by the `HealthService`.
 
 ```java
-import io.pravega.shared.health.HealthProvider;
+import io.pravega.shared.health.HealthContributorImpl;
 
 class Throttler implements ..., ... {
 
-    Throttler(...) {
-        HealthProvider.getHealthService().register(new ThrottlerHealthIndicator("segmentstore-throttler"));
+    Throttler(..., HealthContributor contributor) {
+        contributor.register(new ThrottlerHealthContributor("segmentstore-throttler"));
     }
 
     ...
 
-    class ThrottlerHealthIndicator extends HealthIndicator {
+    class ThrottlerHealthContributor extends HealthContributorImpl {
         void doHealthCheck(Health.HealthBuilder builder) throws Exception {
             if (currentDelay.get().remaining.getRemaining().getSeconds() >= ARBITRARY_CUTOFF) {
                 build.status(Status.WARNING);
             } else {
                 build.status(Status.UP);
             }
+            Map<String, Object> details = new Map<String, Object>();
             details.put("delay-remaining-seconds", currentDelay.get().remaining.getRemaining().getSeconds());
-            build.alive(true);
-            build.ready(true);
+            builder.details(details);
         }
     }
 
@@ -246,20 +243,8 @@ This `Health` serialization is recursive -- if specified, the `children` propert
     "liveness": "true|false",
 }
 ```
-* `()components - /health/components`: The list of `HealthContributor` (`HealthComponent`) objects that are used to build the `Health` result. This would return the name of each entry in the `children` array.
 
-```
-{
-    [
-        "cache-manager",
-        "storage-writer",
-        ...
-        "durable-log"
-    ]
-}
-```
-
-* `()details - /health/details`: Fetches the results of the `Details` object added to the `HealthIndicator`.
+* `()details - /health/details`: Fetches the details exported during the health check of the `HealthContributor`.
 
 ```
 {
