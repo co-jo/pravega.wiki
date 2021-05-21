@@ -67,6 +67,12 @@ Client
     2. Append to transient segment
     3. Call flush on the target segment (to preserve order)
     4. Merge transient segment into the target segment
-- The writer need to ensure order. When a large event is detected, it must, under lock: 1) create a new transient segment 2) write the large event to the transient segment 3) Flush target segment 4) flush the transient segment 5) merge the transient segment. 6) Wait for ack. (If a SegmentIsSealed error is instead returned 1-6 are repeated).
+- The writer need to ensure order. When a large event is detected, it must, under lock: 
+  1) create a new transient segment 
+  2) write the large event to the transient segment 
+  3) Flush target segment 
+  4) flush the transient segment 
+  5) merge the transient segment 
+  6) Wait for ack. (If a SegmentIsSealed error is instead returned 1-6 are repeated).
 - Reader
     - The reader will need to allocate enough memory to load the entire large Event.
