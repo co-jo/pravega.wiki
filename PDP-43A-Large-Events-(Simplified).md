@@ -29,7 +29,7 @@ See [PDP-43](https://github.com/pravega/pravega/wiki/PDP-43-Large-Events#other-c
 See [PDP-43](https://github.com/pravega/pravega/wiki/PDP-43-Large-Events#design). The entire design stays the same, except for the changes below.
 
 Changes:
-- Transient Segments are created via Append Processor while performing `setupAppend`. The `setupAppend` will be targeted at the parent segment. The Segment Store will generate a unique name and enter it into the metadata. This name must be kept internal to the Append Processor and not leaked upstream to the Client. 
+- Transient Segments are created via a new wire command `CreateTransientSegment`. The `CreateTransientSegment` will name the parent segment. The Segment Store will generate a unique name and enter it into the metadata. This name is _not_ returned to the Client. 
 - Transient Segments will not allow any Extended Attributes.
 - Unmerged Transient Segments will be cleaned up (eventually) after a container recovery.
 - If a connection is dropped, the Append Processor will lose its reference to the Transient Segment.
@@ -50,7 +50,8 @@ Changes:
 - `SegmentMetadataUpdateTransaction.preProcessAttributes`
     - Disallow extended Attributes (`Attributes.isCoreAttribute(...) == false`) for transient segments.
 - AppendProcessor
-    - When receiving a `SetupAppend` Wire Command with the `transient` flag set to `true`, generate a transient segment name using NameUtils, and create that segment on the store, making sure the `SegmentType` is set to `transient` (see above). 
+    - When receiving a `CreateTransientSegment`, generate a transient segment name using NameUtils, and create that segment on the store, making sure the `SegmentType` is set to `transient` (see above). 
+    - Add a `close()` method on AppendProcessor which is invoked when the connection closes and will in turn delete any open Transient segments.
     - TODO: we need to figure out how to handle the merging of this segment. Merge is currently handled by PravegaRequestProcessor, which has no connection to AppendProcessor. Since the name of the transient segment is not sent back to the client, the client may not know which segment to seal.
 - MetadataCleanupService
     - Every time it runs (even in force-runs due to memory pressure), collect all Transient Segments which haven't been used in a while and are not merged. Delete those segments.
@@ -58,15 +59,17 @@ Changes:
 
 # Client and Wire Protocol Changes
 Wire Protocol
-- SetupAppend needs a new flag to indicate it's for a large event and a transient segment must be created
+- A new wire command for `CreateTransientSegment` needs to be added. Additionally there should be a corresponding reply `TransientSegmentCreated`
+    - Either the created would contrin the segment ID so that the subsequent SetupAppend could write data to it. Or:
     - Alternatively the Client may generate a unique name for the segment and send that name along. This would solve the PravegaRequestProcessor.merge problem discussed above.
 
 Client
 - The Writer needs to detect if an incoming Event is greater than the allowed limit of 8MB. If so, it must follow the Large Event protocol
-    1. SetupAppend (Large==true|transient-segment-name)
-    2. Append to transient segment
-    3. Call flush on the target segment (to preserve order)
-    4. Merge transient segment into the target segment
+    1. CreateTransientSegment
+    2. SetupAppend
+    3. Append to transient segment
+    4. Call flush on the target segment (to preserve order)
+    5. Merge transient segment into the target segment
 - The writer need to ensure order. When a large event is detected, it must, under lock: 
   1) create a new transient segment 
   2) write the large event to the transient segment 
