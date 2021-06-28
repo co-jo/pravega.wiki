@@ -69,14 +69,6 @@ _**Change current GC design to read from the persistent GC queue**_
   * The delete operation performed in a retry loop for fixed number of times. After that the task is enqueued again for the **fixed number of times**.  
   * The GC task is attempted a fixed number of times after which the task is added to a separate "dead-letter queue" named `GC_failed_queue_<conainer_id>`. It is expected that in future an admin tool will read this dead letter queue.  
 
-* **Tracking GC task status metadata record** - To facilitate correct handling in case of various failure scenarios, for each GC task enqueued has a corresponding metadata record is committed as part of the transaction. 
-  * Presence or absence of such tracking record can clearly indicate whether the transaction is successful or not.
-  * Tracking record is a simple key-value tuple of <taskId,status flags> with task id as key and status flags as value.
-* How tracking record is used: while processing the GC task, the corresponding tracking record is checked.
-  * For `DeleteSegmentTask `and `DeleteChunkListTask`, the chunks are deleted only if the corresponding tracking task status record is also committed. 
-  * For `AddNewChunkTask`, the chunks are deleted only if there is no corresponding tracking task status record is absent.
-  * DeleteJournalChunkListTask is always executed unconditionally.
-
 
 _**Change SLTS operations to optimistically enqueue tasks for GC**_
 * The main idea here is that most SLTS operations succeed therefore we optimistically add all the to be deleted chunks to GC queue before transaction is committed. 
@@ -89,8 +81,8 @@ _**Change SLTS operations to optimistically enqueue tasks for GC**_
 Operation| New Behavior | On success | On failure
 -- | -- | -- | -- |
 Write | This operation adds new chunks, the newly added chunks are also added to GC queue immediately after creation | After commit the metadata for newly added chunks is marked as active and tracking record is also present. Therefore when GC task for newly added chunks are processed chunks will not be deleted. | There will not be any metadata for given chunk or GC Task, therefore the chunk is treated as garbage and deleted |
-Truncate | This operation deletes unneeded chunks. The chunks to be deleted are added to GC queue before committing metadata transaction. A tracking metadata record for the task is committed as part of transaction.| After commit the tracking record for the task is committed. Therefore when GC task is processed it will delete the list of chunks specified in the task. | There will not be any metadata for given chunk or GC Task, therefore the chunk is not deleted. |
-Concat| This operation potentially replaces small chunks with few big chunks. It also deletes unneeded chunks when underlying ChunkStorage does not natively support cleanup after merge. The list of chunks to be deleted and list of new chunks is added to GC queue before committing metadata transaction. A tracking metadata record for the task is committed as part of transaction. | After commit the tracking record for the task is committed. Therefore when GC task is processed it will delete the list of chunks specified in the task. | There will not be any metadata for GC Task, therefore old chunks are not deleted and newly added chunks are deleted. |
+Truncate | This operation deletes unneeded chunks. The chunks to be deleted are added to GC queue before committing metadata transaction. A tracking metadata record for the task is committed as part of transaction.| After commit the change to mark chunk as deleted is committed. Therefore when GC task is processed - it will delete all the chunks marked for deletion in that commit. | The metadata for the  chunk GC task is still marked active , therefore the chunk is not deleted. |
+Concat| This operation potentially replaces small chunks with few big chunks. It also deletes unneeded chunks when underlying ChunkStorage does not natively support cleanup after merge. The list of chunks to be deleted and list of new chunks is added to GC queue before committing metadata transaction. | After commit all deleted chunks are marked inactive and all new chunks are marked active. Therefore when GC task is processed it will delete inactive chunks and will not delete active chunks. | There will not be any metadata for new chunks while the old chunks will be still active, therefore old chunks are not deleted and newly added chunks are deleted. |
 Delete| Instead of enumerating all chunks and adding them individually, DeleteSegmentTask is added to the GC. The segment metadata is marked as in-active. During GC processing all chunks are enumerated and deleted one by one | During GC processing all chunks are enumerated and deleted one by one | The metadata for the segment is unchanged hence in the metadata the segment is still active, therefore no chunk will be deleted. |
 
 
