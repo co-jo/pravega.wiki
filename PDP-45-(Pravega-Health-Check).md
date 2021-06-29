@@ -228,9 +228,9 @@ Consider the first case where 'segmentstore-throttler' is registered under the `
 
 ## HealthEndpoint API
 
-The `HealthEndpoint` defines a contract that an implementer of a `HealthService` must provide. The exact interface is not final, but will require the following functionality be implemented. For the purposes of this PDP, let us assume that a client will expose each function as a *REST Endpoint* (using JSON serialization):
+The `HealthEndpoint` defines a contract that an implementer of a `HealthServiceManager` must provide. For the purposes of this PDP, let us assume that the controller has been integrated with this framework and will expose each method as a *REST Endpoint* (using JSON serialization). Here no `id` is provided so the information returned is parsed from the `Health` result of the `RootHealthContributor`:
 
-* `health() - /health`: Returns the serialization of the service wide `Health` object.
+* `health() - /v1/health`: Returns the serialization of the service wide `Health` object.
 
 ```
 {
@@ -251,14 +251,14 @@ The `HealthEndpoint` defines a contract that an implementer of a `HealthService`
 
 This `Health` serialization is recursive -- if specified, the `children` property contains a `Health` serialization for each `HealthContributor` registered as a dependency of the top level `HealthContributor`.
 
-* `()readiness - /health/readiness`: Provides the *readiness* status as defined by the `Health` result.
+* `()readiness - /v1/health/readiness`: Provides the *readiness* status as defined by the `Health` result.
 
 ```
 {
     "readiness": "true|false",
 }
 ```
-* `()liveness - /health/liveness`: Provides the *liveness* status as defined by the `Health` result.
+* `()liveness - /v1/health/liveness`: Provides the *liveness* status as defined by the `Health` result.
 
 ```
 {
@@ -266,7 +266,9 @@ This `Health` serialization is recursive -- if specified, the `children` propert
 }
 ```
 
-* `()details - /health/details`: Fetches the details exported during the health check of the `HealthContributor`.
+The readiness/liveness routes can be used to implement Kubernetes liveness and readiness probes.
+
+* `()details - /v1/health/details`: Fetches the details exported during the health check of the `HealthContributor`.
 
 ```
 {
@@ -285,10 +287,6 @@ To summarize, an `AuthHandler` service provider is consumed by the `AuthHandlerM
 references its `AuthHandlerManager` to validate the request. 
 
 By default the `PasswordAuthHandler` will be the expected validating `AuthHandler`, loading its user set from the `config/passwd` file.
-
-# Operation Integration
-
-...
 
 ## References
 
