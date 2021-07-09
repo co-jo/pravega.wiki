@@ -1,3 +1,5 @@
+**Status: COMPLETE & MERGED.**
+
 # Summary
 This PDP discusses a change to our Tier 2 implementation that would remove the need for uncommon features and requiring only simplified operations to be supported by any Tier 2 Storage that Pravega is bound to.
 
@@ -78,7 +80,7 @@ A chunk is a basic unit of storage in tier-2. Conceptually it is a contiguous ra
     * Make Writable/Read-only 
 * _Note on Write operation_: the specific binding may optimize its internal implementation by utilizing additional functionality like append. Append is not necessary, and not included in API contract. It is entirely up to tier-2 implementation to optimize using whatever primitives underlying storage provides.
 * Any internal state for calls is stored in an implementation specific ChunkHandle.
-    * eg. Any etags returned by previous calls etc)
+    * eg. Any etags returned by previous calls etc.)
     * Write Handles are cached – and reused.
     
 
@@ -99,12 +101,12 @@ The API contract is described later in the document.
 * It is guaranteed that two segment store instances will never write to a same underlying file. (By imposing restriction that a segment store instance never appends to file/object created by another instance. Explained in detail later)
 
 #### *Some size estimates/assumptions*
-It will be useful to have a rough estimate of number of chunks and segments for understanding design space. The intention here is to capture _estimate of orders of magnitutes._
+It will be useful to have a rough estimate of number of chunks and segments for understanding design space. The intention here is to capture _estimate of orders of magnitudes._
 * A chunk could be as small as one byte, but we prefer them to be really large. There is no upper limit on the size of the chunk.
 * The average size of chunk is expected to be low 10s of GB. 
-* There can be upto 25K active segments per container with estimated average around 1K segments.
+* There can be up to 25K active segments per container with estimated average around 1K segments.
 * There is no upper limit on number of segments in a container.
-* A segment can have upto 100s of chunks. The average number of chunks is expected to be order of magnitude lower with aggressive and efficient merging. 
+* A segment can have up to 100s of chunks. The average number of chunks is expected to be order of magnitude lower with aggressive and efficient merging. 
 
 ## Segment
 
@@ -136,7 +138,7 @@ There are two ways to store metadata using key value store.
 
 ####	At any time for a given segment, only one file/object is allowed to be open for writing.
 * Given the append only nature of segments, there can be only one file to which data is appended. When a new file is opened using OpenWrite the old file is considered "non-active".
-* In case of failover, the new segment store instance creates a new file and makes it active. The offset of the old file seen by the new instance at the time of openeing a new file is recorded in the matadata.
+* In case of failover, the new segment store instance creates a new file and makes it active. The offset of the old file seen by the new instance at the time of opening a new file is recorded in the metadata.
 
 #### Metadata updates are infrequent and updated lazily: 
 * To avoid frequent updates to metadata, the metadata about all the chunks in the file/object is updated lazily only when required.
@@ -185,17 +187,15 @@ Segment Merge and other Layout change operations are segment level operations th
   * Whenever there is a need to rollover the segment or when large write needs to be split in smaller writes, new chunks is added as needed and metadata updated.
 
 ## Metadata-only Operations
+
+(When upgrade is supported - If segment header record does not exist, then attempt is made to create and populate segment header and chunk records using files found on tier-2.)
 #### Create
 New segment header added to KV store. No tier-2 object created.
-(If segment header record does not exist, then attempt is made to create and populate segment header and chunk records using files found on tier-2, before creating new segment header record.)
 #### OpenRead/OpenWrite
 * If segment header record exists in the KV store then the layout information from chunk metadata is read and cached.
-* If segment header record does not exist, then attempt is made to create and populate segment header and chunk records using files found on tier-2.
 
 #### Exists
 * Presence of segment header record which is marked active, indicates whether segment exists or not. 
-* Presence of segment header record which is marked active, indicates whether segment exists or not. 
-If segment header record does not exist, then attempt is made to create and populate segment header and chunk records using files found on tier-2.
 
 #### Seal
 * This is purely a metadata operation on segment header.
@@ -205,7 +205,7 @@ If segment header record does not exist, then attempt is made to create and popu
 
 #### Delete
 * Mark segment as deleted in segment header. 
-* All tier-2 objects and chunk metadata is deleted asynchronously.
+* All tier-2 objects and chunk metadata is deleted asynchronously via Garbage collection.
 
 ## Data Operations 
 #### Read
@@ -220,9 +220,14 @@ If segment header record does not exist, then attempt is made to create and popu
 
 ## Data Operations in Burst Mode (Optional)
 #### Read
-* Data need not be read sequentially one chunk after another. All the relevant chunks could be read in parrallel. This is benefetial where underlying storage itself is highly distributed and replicated (Eg. HDFS, Cloud storages like S3) giving higher effective throughput. 
-* Just like normal read The list of chunk metadata is used to identify the chunks containing data.
-* Using chunk metadata, the corresponding tier-2 object/file is read in parallel. For efficient lookup, the chunk metadata is cached. 
+
+* Data need not be read sequentially one chunk after another. All the relevant chunks could be read in parallel. This is beneficial where underlying storage itself is highly distributed and replicated (Eg. HDFS, Cloud storages like S3) giving higher effective throughput. 
+
+* Reading chunks in parallel
+  * Just like normal read The list of chunk metadata is used to identify the chunks containing data.
+  * Using chunk metadata, the corresponding tier-2 object/file is read in parallel. For efficient lookup, the chunk metadata is cached. 
+  * Also the same chunk can be read using multiple parallel requests to read non-overlapping subranges to fully utilize the bandwidth/threadpool available. 
+
 # Key Scenarios
 ## Rolling Storage
 * All rolling storage functionality will be implemented by ChunkStorageManager.
@@ -239,8 +244,148 @@ If segment header record does not exist, then attempt is made to create and popu
 
 # Key Concerns
 ##	Bootstrap
-1. During Segment Store startup container metadata and storage metadata table segments are added as pinned segments
-2. During startup of the secondary services. Chunks for metadata and storage table segments are discovered and metadata about them is populated in storage metadata segment. (This is done in order to avoid circular dependency.)
+1. During Segment Store startup container metadata and storage metadata table segments are added as pinned segments inside SLTS.
+2. During startup of the secondary services. Chunks for metadata and storage metadata table segments are discovered and metadata about them is populated in storage metadata segment. (This is done in order to avoid circular dependency.)
+
+### Why SLTS needs System Journal?
+![Turtle all the way downpaint](https://user-images.githubusercontent.com/44757683/115601334-81b54e80-a292-11eb-96ad-7dc3496ec3a2.png)
+
+##### SLTS Storage System Segments.
+SLTS stores metadata about all segments and their chunks in special metadata table segments.
+In this document we refer them as "Storage System Segments". 
+There are two such segments
+- Container Metadata Segment (and it's attribute segment)
+- Storage Metadata Segment (and it's attribute segment)
+
+##### Storage System Segments are table segments
+- Note that Storage System segments are table segments and as such the data in them is regularly flushed to LTS.
+- This means sometimes to read KV pair additional read requests are issued to fetch pages from those table segments.
+
+##### Metadata about the Storage System Segments themselves creates circular dependency.
+- Each Storage operation must use metadata stored in Storage System Segments to fulfill the read, write or any other requests on any segment in the system. 
+- That also includes the reads and write of the Storage System Segments themselves.
+- However the metadata about the Storage System Segments can not be stored in those segments themselves. It must be stored somewhere else. Otherwise it creates a circular dependency.
+
+### The solution : Log Structured Snapshotting Metadata Store
+
+##### The solution is to pin metadata about Storage System Segments to memory and journal the changes to those records.
+- SLTS pins metadata about Storage System Segments to memory - which means it is never evicted from memory. 
+- The metadata about the storage system segments is thus never written to those segments themselves.
+- In order to not loose changes when segment store is restarted and when container is relocated or otherwise tolerate any such failures, the changes to in-memory metadata are written to journal files as change log records.
+
+##### Journals are on per container basis.
+- Each container has separate journal.
+
+##### To recreate in-memory state of Storage System Segment metadata, journal records are replayed at boot time.
+- During the SLTS startup all journal records are applied sequentially to recreate in-memory state.
+
+##### For efficient replay of the records periodically Snapshot records are created.
+- The snapshot records record the state of Storage System Segments at given time.
+- This means if we start from the known snapshot then only the journal records which are created after snapshot need be applied.
+
+
+### Where do we store pointer to latest snapshot?
+
+![Choice](https://user-images.githubusercontent.com/44757683/115591224-bc18ee80-a286-11eb-87f4-76996cd3c140.png)
+
+
+#### Snapshot info store.
+- The pointer to latest snapshot is stored in Snapshot info store.
+
+#### Snapshot info store implementation.
+- The snapshot info is stored as core attributes of container metadata segment.
+- The core attributes themselves are saved via book keeper
+
+### Key aspects of design.
+- journal records are written sequentially.
+- New journal files are started when
+  -  When there is a failure during write
+  -  Journal object reaches the size limit
+  -  New snapshot is created
+- With no append mode each journal record is written to its own file.
+- With append mode new records are appended to the same active journal.
+- Snapshot records are created after any of threshold below is reached first 
+   - **fixed number** of records are written to the journal (Default value is after every 100 records) 
+   - or after **fixed time interval** since last snapshot.(Default value is after every 5 minutes). 
+
+### How the boot algorithm works.
+
+1. Find the latest valid snapshot by reading from Snapshot info store. 
+2. Sequentially read and apply all the changes after latest snapshot. Starting from the last snapshot, read and apply each journal file sequentially to this snapshot
+3. Apply final truncation changes 
+4. If applicable reconcile the length of last chunk for each storage system segment by comparing it
+5. Validate the changes and create new snapshot (Check that none of the invariants are broken and all data is consistent. Optionally, for each system segment check that all chunks actually exists on the LTS.) 
+
+### Types of changes journaled
+#### Journal Records
+**_Addition of chunk_**
+
+Following info is included in the journal record
+- Name of the segment.
+- Name of the new chunk added.
+- Offset at which the chunk is added.
+- Name of the previous last chunk.
+
+**_Truncation of segment_**
+
+Following info is included in the journal record
+- Name of the segment.
+- Name of the new first chunk.
+- Offset inside the chunk at which valid data starts 
+- New start offset for segment
+
+**_Snapshot record_**
+
+Each snapshot record is saved in a separate file/object.
+Following info is included in the record
+- Epoch
+- Last journal file before snapshot is created.
+- For each system segment
+  - Segment Record
+  - List of chunk records
+  
+**_Snapshot info Record_**
+Check point record is simply the pointer to the latest/most recent snapshot record for given time interval.
+Stored in 
+Following info is included in the record
+- epoch
+- id of the checkpoint record. 
+
+### Key assumptions.
+- Each instance only writes to its own journal files only.
+- The epoch is monotonically increasing number. (Newer instances have higher epoch)
+- The time interval between two snapshots is several orders of magnitude larger time interval than possible clock skew. (see https://www.eecis.udel.edu/~mills/ntp/html/discipline.html See note below)
+- The time interval between two snapshots is order of magnitude larger than time taken by container to boot.
+- Chunk naming scheme is such that
+  - No two journal chunks can have same name
+  - names include container id
+  - names include epoch of instance writing the journal.
+  - names include monotonically increasing numbers for.
+
+#### Note on clock skew
+According to this document https://www.eecis.udel.edu/~mills/ntp/html/discipline.html
+>  If left running continuously, an NTP client on a fast LAN in a home or office environment can maintain synchronization nominally within one millisecond.
+  
+To minimize clock skew and have smoothly functioning K8s cluster most  k8s systems have npt installed on the host node. (verify)
+
+
+
+### Failure scenarios.
+##### Failure during reads.
+- The read operation is retried fixed number of times (with fixed interval between the attempts)
+##### Journal files created by Zombie instance
+- It is possible for Zombie instance to continue to write to old journal files. 
+- The algorithm is able to detect such zombie records by detecting that valid owner has larger epoch number and has alternative history of change. 
+- In such cases the history is reset to delete zombie changes and only valid changes are applied.
+##### Partially written records
+- Any partially written records are ignored.
+- After each failure to write new journal is started.
+##### Duplicate records
+- Duplicate records can be created when during retry where original request succeeds while writer encounters timeout and retries. 
+- Upon encountering previously applied record again, such duplicate records are ignored.
+##### Failure during write of snapshot and checkpoint.
+- Checkpoint is attempted fixed number of times. Each attempt gets a unique predictable name.
+- snapshot is not considered successful if the snapshot file can not be read back and validated.
 
 ## Backup and Restore of the segments.
 #### Backup

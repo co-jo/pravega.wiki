@@ -2,26 +2,24 @@
 
 ## Message Deletion in Pravega
 
-* No event/message level deletes.
+* No event level deletes possible.
 * Stream truncation happens at periodic intervals along Stream-Cuts.
-* Stream truncation based on space/time limits for the Stream.
-* Stream truncation is agnostic of message consumption by Reader Groups.
+* At the time of this writing, Stream truncation is agnostic of read positions of Reader Groups and can only be done based on space/time limits.
 
-Pravega Streams provide support for only time and space-based truncation.
 A Consumption based retention mechanism for a Pravega Stream would ensure:
 
 1.  The stream carries only unconsumed data and is space efficient.
 
 2.  Messages are not deleted before they are consumed by all consumer(subscribers). 
 
-This is particularly useful when using a Pravega Stream as a message queue and in use-cases where we may not be necessary to keep data in the Stream after it has been consumed.
+This is particularly useful when using a Pravega Stream as a message queue and in use-cases where it may not be necessary to keep data in the Stream after it has been consumed.
 
 # Terminology
 **Reader Group (RG)** - A Pravega Reader Group that reads from one or more Pravega Streams. A Reader Group can have multiple Readers each reading from 1 or more Segments in the Stream.
 
-**Retention Policy (RP)** - A Stream Configuration that tells on what basis the Stream will be truncated. Currently supported policies are Time and Space based policies. These truncate data in a Stream if it is older than a configured time interval or if Stream size is beyond a certain configured size limit.
+**Retention Policy (RP)** - A Stream Configuration that tells on what basis the Stream would be truncated. Currently supported policies are Time and Space based policies. These truncate data in a Stream if it is older than a configured time interval or if Stream size is beyond a certain configured size limit.
 
-**Consumption Based Retention** (CBR) - A Retention Policy on a Pravega Stream that requires data to be truncated from the Stream only after all Subscribers have read it. A Stream can have both "durable" and "non-durable" Subscribers and read positions of only "durable" subscribers will be tracked by CBR policy for truncation.
+**Consumption Based Retention** (CBR) - A Retention Policy on a Pravega Stream that requires data to be truncated from the Stream only after all Subscribers have read and acknowledged it. A Stream can have both "subscribing" and "non-subscribing" Reader-Groups and only subscribing Reader Groups publish truncation Stream-Cuts to Controller.
 
 **Position** - A 'Position' object representing the position of a Reader in a Pravega Stream. It is a map of segments owned by the Reader and their read offsets. A Stream-Cut can be generated from a set of "Position" objects for all Readers in the Reader Group.
 
@@ -56,20 +54,24 @@ A Stream can be read by both "Subscriber" and "Non-Subscriber" reader groups, bu
 
 There may be transient Reader Groups that read a Stream temporarily (between Stream Cuts) but we would not want these reads to impact the Stream's truncation policy and hence these should be configured as "Non-Subscriber" Reader Groups.
 
-_User Acknowledgement_
+_Acknowledgement using Truncation Stream-Cuts_
 
-Users acknowledge till what position in the Stream they have “processed” data and so it can be deleted.
-With EventStreamReader, since everything till the last checkpoint is considered “processed”, the last checkpoint can be considered as the processed boundary on the Stream , once all Readers have read past it.
+Users acknowledge till what position in the Stream they have “processed” data and so all data before that point in the Stream can be deleted.
+With EventStreamReader, since everything till the last checkpoint is considered “processed”, the last checkpoint can be considered as the processed boundary on the Stream, once all Readers have read past it.
 
 Reference: http://pravega.io/docs/latest/javadoc/clients/io/pravega/client/stream/EventRead.html
 
-## How CBR would work
+# How CBR would work
 
-* Stream Retention Policy ="CONSUMPTION"
-* On Client, at least one RG reading from the Stream must be a “Subscriber”.
-* On Client, each Subscriber RG periodically publishes a truncation Stream-Cut to Controller. This could be the Stream-Cut of the last-Checkpoint or a custom Stream-Cut provided by user.
-* On Controller, a "Truncation Stream-Cut"  would be stored for each Subscriber. When the truncation cycle runs, a common truncation Stream-Cut would be calculated based on truncation Stream-Cuts of all Subscribers.
-* On Controller, the stream would be truncated at this common truncation Stream-Cut.
+* The Streams' Retention Policy can be set to SPACE/TIME based Retention. It specifies a min/max limit for Retention.
+* Consumption Based Retention gets triggered when at-least one Subscriber Reader Group publishes a Stream-Cut, indicating read positions in the Stream to Controller. 
+* If no Reader Groups reading from a Stream are "Subscribers” and there are no pre-existing Subscriber Stream-Cuts in Stream metadata, the Stream would be truncated based on min/max limits specified in the policy.
+* Each Subscriber Reader Group would periodically publish a truncation Stream-Cut to Controller based on its read/processed position in the Stream.
+  This truncation Stream-Cut could be published automatically (Stream-Cut corresponding to last Checkpoint) or as/when specified by the User.
+* On Controller, one truncation Stream-Cut would be stored per Subscriber in Stream metadata. When the truncation cycle runs, a common truncation Stream-Cut would be computed based on truncation Stream-Cuts of all Subscribers and the Stream would be truncated at this Stream-Cut.
+
+Note that publishing a Stream-Cut from Client to Controller does not cause the Stream to be truncated at that Stream-Cut.
+Truncation would happen "asynchronously" and "eventually" based on the common truncation Stream-Cut as well as min/max limits for the CBR Retention Policy.
 
 ## Client Changes
 A Stream with "Consumption" based retention policy can be read by Subscriber as well as non-Subscriber Reader Groups.
@@ -97,39 +99,49 @@ ReaderGroupConfiguration can be updated in the following ways:
 
 3. If a "Non-Subscriber" RG becomes "Subscriber, the Client should invoke `addSubscriber` API on all Streams in the RG configuration.
 
-### Updating Truncation Stream-Cut to Controller
+4. When a "Subscriber" ReaderGroup is deleted, Client should invoke `deleteSubscriber` API on Controller to remove the corresponding subscriber from Stream metadata for all Streams in Subscriber Configuration.
+
+### Pushing Truncation Stream-Cut to Controller
 
 The Controller should know truncation Stream-cut for each "Subscriber" on the Stream, to be able to arrive at a common truncation Stream-Cut.
 This Truncation StreamCut needs to be published by each Subscriber ReaderGroup on Client periodically.
 
 If auto-checkpointing is enabled or manual checkpointing is happening and the flag _autoTruncateAtLastCheckpoint_ = true, then Subscriber RG should publish the last generated checkpoint StreamCut as truncationStreamCut to Controller using controller API `updateTruncationStreamCut`.
 
-If checkpointing is not enabled and there is no manual check-pointing as well, users need to identify StreamCuts upto which they have completed processing in the Stream and publish the same to Controller Client API `updateTruncationStreamCut` that would internally invoke the Controller API updateTruncationStreamCut.
+If checkpointing is not enabled and there is no manual check-pointing being done, users need to identify Stream-Cuts upto which processing has completed in the Stream and publish this StreamCut to Controller.
+The Client side API `updateTruncationStreamCut` can be invoked for this. It would internally invoke the Controller API `updateSubscriberStreamCut`.
 
 ## Controller Changes
 
+
 Controller should support these 3 new APIs :
 
-`Status addSubscriber (String RGName, String scopeName, String streamName) `
+### New APIs
 
-`Status removeSubscriber (String RGName, String scopeName, String streamName)`
+`Boolean addSubscriber (String RGName, String scopeName, String streamName, long generation) `
 
-`Status updateTruncationCheckpoint(String RGName,  String checkpointName)`
+`Boolean deleteSubscriber (String RGName, String scopeName, String streamName, long generation)`
 
+`Boolean updateSubscriberStreamCut(String RGName, String scopeName, String streamName, Map<long, long> streamCut)`
 
+### Add/Delete Subscriber API generations
+
+The 'generation' parameter is added to make sure old API calls from Client do not overwrite the newer requests for adding/removing a Subscriber.
+When adding or deleting a Subscriber, the Controller would process the operation only if the incoming generation value is greater than the stored value for that Subscriber, else the operation would be a no-op.
+ 
 _Consumption Based Retention_
 
 Controller should support Consumption Based Retention Policy on Streams.
-For this, it would need to maintain data about Subscribers and their last published truncationStreamCut.
-At every Truncation Cycle runs, if a Stream has _Consumption_ based retention configured, Controller should pull up StreamCuts corresponding to all Subscribers and arrive at a common truncation Stream-Cut and then truncate the Stream at this point.
+For this, it would need to maintain a list of Subscribers and their last published truncation Stream-Cuts.
+At every Truncation Cycle runs, if a Stream has _Consumption_ based retention configured, Controller should pull up Stream-Cuts corresponding to all Subscribers and arrive at a common truncation Stream-Cut and then truncate the Stream at this point.
 
-**Note:** Additionally, for Streams with Consumption based retention, the truncation process should also generate a new StreamCut and add it to the Retention Set at every truncation cycle. Though this is not useful for CBR, it would be necessary to allow truncations if the policy changes from CBR to a Time/Space based retention policy.
+**Note:** Additionally, for Streams with Consumption based retention, the truncation process should also generate a new StreamCut and add it to the Retention Set at every truncation cycle. Though this is not useful for CBR, it would be necessary to allow truncations if the policy changes from CBR to a Time/Space based retention policy later.
 
 ## CBR Fallback Policy
 
 ### Handling Subscriber Failures
 * If no Subscribers publish truncation Stream-Cuts for a very long time, the Stream size can grow unbounded.
-* A space or time based *maximum* limit can be configured in the CBR policy.
+* A space or time based *maximum* limit [MAX_LIMIT] can be configured in the CBR policy.
 * For example, if space limit = 50G and after consumption based truncation, if Stream Size > 50G, the Stream will be truncated to retain not more than 50 GB.
 
 * Note: This can cause unconsumed messages to be deleted, and impact delivery guarantees, so specifying this limit is optional.
@@ -137,30 +149,42 @@ At every Truncation Cycle runs, if a Stream has _Consumption_ based retention co
 ### Handling late Subscribers 
 
 * If a Stream has multiple subscribing RGs, and some subscribers join late, the early subscribers may truncate the Stream before the other Subscribers have had a chance to consume.
-* A space or time based *minimum* limit can be configured in the CBR policy.
+* A space or time based *minimum* limit [MIN_LIMIT] can be configured in the CBR policy.
 * For example, if time limit = 30 min, prior to consumption based truncation, if the head of Stream is less than 30 mins old, consumption based truncation would not be attempted.
 
 * Note:  While this can cause more data to be retained than necessary, specifying this limit is optional.
-
 
 ## Consumption Based Retention Policy 
 
 The Consumption based Retention Policy should have the following fields:
 
-Policy Type: CONSUMPTION
+Retention Policy Type: CONSUMPTION
 
-MAX_LIMIT - TYPE (TIME/SPACE), value (long)
+Fallback_Limit_Type - NONE/SPACE/TIME Based. 
 
-MIN_LIMIT - TYPE (TIME/SPACE), value (long)
+MAX_LIMIT - value (long)
 
+MIN_LIMIT - value (long)
 
-# Changing Retention policy for a Stream
+Note that if both Min and Max limits are specified, both can be SPACE based or both can be TIME based.
 
-## Moving from Time/Space based Retention to CBR
+Specifying a Fallback Policy with a Time based Min limit and a Space based Max limit or vice versa is currently **not** supported.
 
-If the Retention Policy for a Stream is changed from Time/Space based to Consumption based, but RG Configuration is not changed to make it a "Subscriber" , the Stream would not get truncated, since the Stream configuration on Controller would not have any Subscribers with their StreamCuts.
+If the MAX or MIN limit is left unspecified, it will default certain values, which is 0 for min_limit and LONG_MAX for max_limit. 
+
+# Changing the Retention policy for a Stream
+
+## Moving from NONE/Time/Space based Retention Policy to CBR
+
+If the Retention Policy for a Stream is changed from None/Time/Space based to Consumption based, but RG Configuration is not changed to make it a "Subscriber", the Stream would not get truncated, since the Stream-Cuts would not get published to Controller unless a Reader Group is a Subscriber.
 
 Here it is necessary to update both the `RetentionPolicy` on the Stream (Controller) as well as the `RG configuration` on Client for CBR to work.
+For Streams that were created using older versions of Pravega( prior to this feature) is necessary to first change the Retention Policy of the Stream on Controller to "Consumption" based and then addSubscribers to the Stream on Client. 
+
+Steps for moving an existing Stream to Consumption Based Retention Policy.
+
+* On Controller, Change Stream Retention Policy="CONSUMPTION" based (updateStream API). Specify min/max limits if required.
+* On Client, change configuration for at least one RG reading from the Stream to be a “Subscriber” and specify autoTruncateAtLastChecpoint=true/false depending on weather StreamCuts need to be auto published or provided by Users.
 
 ## Moving from CBR to Time/Space based Retention
 

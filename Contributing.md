@@ -17,6 +17,8 @@
 
 [Test cases](#tests)
 
+[Debugging the Build](#builddebugging)
+
 [Lombok](#lombok)
 
 [Dependencies](#dependencies)
@@ -57,7 +59,7 @@ The rebase might introduce conflicts, so you better do it frequently to avoid ou
 ## Creating an issue
 When creating an issue, there are two important parts: title and description. The title should be succinct, but give a good idea of what the issue is about. Try to add all important keywords to make it clear to the reader. For example, if the issue is about changing the log level of some messages in the segment store, then instead of saying "Log level" say "Change log level in the segment store". The suggested way includes both the goal where in the code we are supposed to do it.
 
-For the description, there three parts:
+For the description, there are three parts:
 - *Problem description*: Describe what it is that we need to change. If it is a bug, describe the observed symptoms. If it is a new feature, describe it is supposed to be with as much detail as possible.
 
 - *Problem location*: This part refers to where in the code we are supposed to make changes. For example, if it is bug in the client, then in this part say at least "Client". If you know more about it, then please add it. For example, if you that there is an issue with `SegmentOutputStreamImpl`, say it in this part.
@@ -74,6 +76,12 @@ When creating a pull request, there are also two important parts: title and desc
 ```
 Issue 724: Change log level in the segment store
 ```
+
+---
+> **NOTE**: Github has this trap that if the PR has a single commit, then at merge time, it will populate the commit title with the title of the commit and not with the title of the PR. It happens often that contributors put generic messages, like "fix" or "comments", and committers don't pay close enough attention and that becomes part of the commit log forever.
+>
+> It is good practice to avoid such mistakes to make the message of the first commit being the same as the title of the PR. Committers should still always revise title and message according to the committer guidelines, but the contributor can clearly help to reduce the number of occurrences of such mistakes.
+---
 
 The description has four parts:
 - **Changelog description***: This section should be the two or three main points about this PR. A detailed description should be left for the *What the code does* section. The two or three points here should be used by a committer for the merge log.
@@ -426,6 +434,58 @@ Although we prefer to set a timeout to each test case individually so that we ha
 ```
 
 The default value we suggest is 30s, but if you really think that your test is simple enough to always complete in less, then pick a smaller value. Note that jobs share resources in some build systems, so a conservative value is desirable.
+
+<a name="builddebugging"/>
+
+# Debugging the Build
+There are a few things to consider when the build fails. The worst thing to do is immediately restart the build without doing a root-cause-analysis of the problem. DON'T DO IT! Consider one of the following debugging strategies:
+
+## Compilation error. 
+This is the simplest one. Fix it. But better yet, please make sure your code compiles before checking it in. `./gradlew compileMain compileTest` will do the trick.
+
+## Checkstyle error.
+We have various Checkstyle rules in place (see above). To check these locally, run `./gradlew checkstyleMain checkstyleTest` and make sure it's happy.
+
+## Test error
+This falls into multiple categories:
+1. **Assertion error**. Verify the root cause of the assertion. Run the test locally on your computer. If reproducible, fix the code. If not, see next.
+2. **Flaky test** (i.e., sometimes passes, sometimes doesn't). This just adds to the pain for every developer on the project. Just because it may "work on your machine", it doesn't mean that it will work in Travis (or on someone else's machine). Environments differ (think CPU, memory pressure, IO latency, etc) so there could be multiple things that do not work as expected. Most likely, due to the async nature of our code, the result of your computation may not be immediately available and you may need to adjust your testing code to account that it may _eventually_ update. In most cases, this is a test bug, but this could very well indicate a real production bug.
+3. **Timeouts**. This means that either you haven't allowed enough timeout for a slow build system (like Travis), or that you are doing too much work in your unit test, or that something in your code hung (i.e., a Future) and your test will likely never complete. The first two are easy to fix, but the last one may require significant debugging. Whatever the fix is, **increasing the timeout should be used as a last resort, only after all other attempts to fix the test have proved fruitless**.
+4. **Resource leaks**. See next section.
+
+## Resource Leaks
+Leaking a resource means that the code released all of its pointers (references) to the object that owns it (i.e, it has been garbage-collected), yet that resource hasn't been released or otherwise deallocated. Common suspects include direct (native) memory, file handles, network connections and thread leaks.
+
+### Direct memory leaks.
+Most of our unit tests extend the [LeakDetectorTestSuite](https://github.com/pravega/pravega/blob/master/test/testcommon/src/main/java/io/pravega/test/common/LeakDetectorTestSuite.java) class. This special class is designed to track Netty ByteBuf leaks and halt the test execution when one of them is encountered. Note that due to the way the GC works (much later than the problematic test, and on a different thread), you will not be immediately notified of a leak. On the contrary, some other subsequent test will fall victim to this. 
+
+To debug this, you will need to run the tests locally and inspect the logs (yes, all the tests output logs). You will see plenty of WARNs and ERRORs coming from Netty's allocators indicating the source of the problem.
+
+### Thread (Pool) Leaks
+This is one of the most serious leaks and also one of the hardest to spot. While a memory leak will just waste "some memory", in Java, each Thread is backed by a native OS thread. That means that, unless properly terminated, a thread leak in your code will consume kernel resources (to manage the native thread) and about 1MB (more or less) of memory in your process, which is reserved for the thread stack (also an OS setting). It is easy to see that leaking only 100 threads will eat up about 100MB of memory for your process. This is significant if our build is run in a constrained environment such as Travis or GitHub Actions.
+
+Fortunately for us, there is a way to detect these (though not an easy one). All of the thread pools in Pravega are (**and should be - no exceptions**) created using [ExecutorServiceHelpers](https://github.com/pravega/pravega/blob/master/common/src/main/java/io/pravega/common/concurrent/ExecutorServiceHelpers.java). This class check the `ThreadLeakDetectionLevel` system property and based on that it may operate in 3 modes:
+- `None`: No thread leak detection is performed. This is the default value and should be enabled for production use.
+- `Light` detection: A WARN log message is output when a thread pool leak is detected, along with a stack trace pointing to the code that instantiated that thread pool.
+- `Aggressive` detection: Same as `Light`, but will halt the VM with an exit code of `99`.
+
+The Gradle build is configured to run tests using an `Aggressive` Detection Level. As such, if you see that your build failed due to the process exiting with code `99`, do the following:
+
+1. If you have the ability, extract the build logs. One of the last things logged should be an ERROR message with the stack trace pointing to the leaked thread pool. If you got this, skip to step 3 below.
+2. Either:
+    - Run the build locally and get the logs
+    - Update the build to output more details:
+        - Modify `java.gradle` (Section `task.withType(Test)`) like this:
+            - `testLogging.showStandardStreams = true`
+            - `testLogging.events = ["PASSED", "FAILED", "STANDARD_ERROR"]`
+        - Optionally check in the `java.gradle` **ONLY into your branch**. 
+        - Re-run the build.
+        - Don't forget to revert the `java.gradle` file before merging your PR.
+3. Once you get the stack trace that identifies the thread pool you are leaking, you need to verify that you are properly shutting it down:
+    - Does your owning class have a `close`/`shutdown` method? If so, close your pool there.
+    - In a Unit test? Consider extending from `ThreadPooledTestSuite`, or using `@Cleanup("shutdownNow")` or shutting it down in your `@After` block.
+    - In production code? Verify that your pool is not left orphan (i.e, an exception after you create it) and that your owning class properly shuts down (i.e., no timeouts or unexpected exceptions before shutting down the pool).
+    - There could be other reasons too. But the ones listed above are the most common.
 
 # Lombok
 Pravega uses [[lombok|https://projectlombok.org/]] to reduce boiler plate code. If you use an IDE you'll need to install a plugin to make the IDE understand it. See [[their instruction|https://projectlombok.org/download.html]] on how to do that. 

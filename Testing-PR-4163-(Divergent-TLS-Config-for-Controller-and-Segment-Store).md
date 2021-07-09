@@ -41,7 +41,7 @@ services:
       HDFS_HOST: ${HOST_IP}
 
   bookie1:
-    image: pravega/bookkeeper:0.6.0-2353.1bb7d64-SNAPSHOT
+    image: pravega/bookkeeper:0.8.0
     ports:
       - "3181:3181"
     restart: always
@@ -52,7 +52,7 @@ services:
       - zookeeper
 
   bookie2:
-    image: pravega/bookkeeper:0.6.0-2353.1bb7d64-SNAPSHOT
+    image: pravega/bookkeeper:0.8.0
     ports:
       - "3182:3182"
     restart: always
@@ -63,7 +63,7 @@ services:
       - zookeeper
 
   bookie3:
-    image: pravega/bookkeeper:0.6.0-2353.1bb7d64-SNAPSHOT
+    image: pravega/bookkeeper:0.8.0
     ports:
       - "3183:3183"
     restart: always
@@ -74,7 +74,7 @@ services:
       - zookeeper
 
   controller:
-    image: pravega/pravega:0.6.0-2353.1bb7d64-SNAPSHOT
+    image: pravega/pravega:0.8.0
     ports:
       - "9090:9090"
       - "10080:10080"
@@ -85,21 +85,17 @@ services:
       REST_SERVER_PORT: 10080
       JAVA_OPTS: |
         -Dlog.level="DEBUG"
-        -Dcontroller.auth.segmentStoreTlsEnabled="true"
-        -Dcontroller.service.port=9090
-        -Dcontroller.auth.tlsEnabled=false
-        -Dcontroller.auth.tlsCertFile="/pki/server-cert.crt"
-        -Dcontroller.auth.tlsTrustStore="/pki/ca-cert.crt"
-        -Dcontroller.auth.tlsKeyFile="/pki/server-key.key"
-        -Dcontroller.zk.secureConnection=false
-        -Dcontroller.zk.tlsTrustStoreFile="/pki/zk.truststore.jks"
-        -Dcontroller.zk.tlsTrustStorePasswordFile="/pki/zk.truststore.jks.password"
-        -Dcontroller.rest.tlsKeyStoreFile="/pki/server.keystore.jks"
-        -Dcontroller.rest.tlsKeyStorePasswordFile="/pki/server.keystore.jks.passwd"
-        -Dcontroller.auth.enabled=true
-        -Dcontroller.auth.userPasswordFile="/opt/pravega/conf/passwd"
-        -Dconfig.controller.metricenableCSVReporter=false
-        -Dcontroller.auth.tokenSigningKey=secret
+        -Dcontroller.segmentstore.connect.channel.tls="true"
+        -Dcontroller.service.rpc.listener.port=9090
+        -Dcontroller.security.tls.enable=false
+        -Dcontroller.security.tls.server.certificate.location="/pki/server-cert.crt"
+        -Dcontroller.security.tls.trustStore.location="/pki/ca-cert.crt"
+        -Dcontroller.security.tls.server.privateKey.location="/pki/server-key.key"
+        -Dcontroller.security.tls.server.keyStore.location="/pki/server.keystore.jks"
+        -Dcontroller.security.tls.server.keyStore.pwd.location="/pki/server.keystore.jks.passwd"
+        -Dcontroller.security.auth.enable=true
+        -Dcontroller.security.pwdAuthHandler.accountsDb.location="/opt/pravega/conf/passwd"
+        -Dcontroller.security.auth.delegationToken.signingKey.basis=secret
         -Xmx512m
         -XX:OnError="kill -9 p%"
         -XX:+ExitOnOutOfMemoryError
@@ -112,7 +108,7 @@ services:
       - zookeeper
 
   segmentstore:
-    image: pravega/pravega:0.6.0-2353.1bb7d64-SNAPSHOT
+    image: pravega/pravega:0.8.0
     ports:
       - "12345:12345"
     command: segmentstore
@@ -127,25 +123,19 @@ services:
       CONTROLLER_URL: tcp://${HOST_IP}:9090
       JAVA_OPTS: |
         -Dlog.level="DEBUG"
-        -Dpravegaservice.enableTls=true
-        -Dpravegaservice.enableTlsReload=false
-        -Dpravegaservice.certFile="/pki/server-cert.crt"
-        -Dpravegaservice.keyFile="/pki/server-key.key"
-        -Dpravegaservice.secureZK=false
-        -Dpravegaservice.zkTrustStore="/pki/zk.truststore.jks"
-        -Dpravegaservice.zkTrustStorePasswordPath="/pki/zk.truststore.jks.password"
-        -DautoScale.tlsEnabled=true
-        -DautoScale.tlsCertFile="/pki/server-cert.crt"
-        -DautoScale.validateHostName=false
-        -DautoScale.authEnabled=true
-        -DautoScale.tokenSigningKey=secret
-        -Dbookkeeper.tlsEnabled=false
-        -Dbookkeeper.tlsTrustStorePath="/pki/bk.truststore.jks"
-        -Dmetrics.enableCSVReporter=false
-        -Dpravegaservice.publishedIPAddress=${HOST_IP}
-        -Dbookkeeper.bkEnsembleSize=2
-        -Dbookkeeper.bkAckQuorumSize=2
-        -Dbookkeeper.bkWriteQuorumSize=2
+        -Dpravegaservice.security.tls.enable=true
+        -Dpravegaservice.security.tls.certificate.autoReload.enable=false
+        -Dpravegaservice.security.tls.server.certificate.location="/pki/server-cert.crt"
+        -Dpravegaservice.security.tls.server.privateKey.location="/pki/server-key.key"
+        -DautoScale.controller.connect.security.tls.enable=true
+        -DautoScale.controller.connect.security.tls.truststore.location="/pki/server-cert.crt"
+        -DutoScale.controller.connect.security.tls.validateHostName.enable=false
+        -DautoScale.controller.connect.security.auth.enable=true
+        -DautoScale.security.auth.token.signingKey.basis=secret
+        -Dpravegaservice.service.published.host.nameOrIp=${HOST_IP}
+        -Dbookkeeper.ensemble.size=2
+        -Dbookkeeper.ack.quorum.size=2
+        -Dbookkeeper.write.quorum.size=2
         -Dpravega.client.auth.token="YWRtaW46MTExMV9hYWFh"
         -Dpravega.client.auth.method="Basic"
         -Xmx900m
@@ -241,33 +231,25 @@ spec:
           claimName: pravega-tier2
     options:
         log.level: "DEBUG"
-        controller.auth.tlsEnabled: "false"
-        controller.auth.segmentStoreTlsEnabled: "true"
-        controller.auth.tlsCertFile: "/etc/secret-volume/controllerTlsCertFile"
-        controller.auth.tlsTrustStore: "/etc/secret-volume/controllerCacert"
-        controller.auth.tlsKeyFile: "/etc/secret-volume/controllerTlsKeyFile"
-        controller.zk.secureConnection: "false"
-        controller.zk.tlsTrustStoreFile: "empty"
-        controller.zk.tlsTrustStorePasswordFile: "empty"
-        controller.rest.tlsKeyStoreFile: "/etc/secret-volume/controllerTlsKeyStoreFile"
-        controller.rest.tlsKeyStorePasswordFile: "/etc/secret-volume/passwordfile"
-        controller.auth.enabled: "true"
-        controller.auth.userPasswordFile: "/opt/pravega/conf/passwd"
-        controller.auth.tokenSigningKey: "secret"
-        pravegaservice.enableTls: "true"
-        pravegaservice.enableTlsReload: "false"
-        pravegaservice.certFile: "/etc/secret-volume/segmentstoreTlsCertFile"
-        pravegaservice.keyFile: "/etc/secret-volume/segmentstoreTlsKeyFile"
-        pravegaservice.secureZK: "false"
-        pravegaservice.zkTrustStore: "empty"
-        pravegaservice.zkTrustStorePasswordPath: "empty"
-        autoScale.tlsEnabled: "true"
-        autoScale.tlsCertFile: "/etc/secret-volume/segmentstoreTlsCertFile"
-        autoScale.validateHostName: "false"
-        autoScale.authEnabled: "true"
-        autoScale.tokenSigningKey: "secret"
-        bookkeeper.tlsEnabled: "false"
-        bookkeeper.tlsTrustStorePath: "empty"
+        controller.security.tls.enable: "false"
+        controller.segmentstore.connect.channel.tls: "true"
+        controller.security.tls.server.certificate.location: "/etc/secret-volume/controllerTlsCertFile"
+        controller.security.tls.trustStore.location: "/etc/secret-volume/controllerCacert"
+        controller.security.tls.server.privateKey.location: "/etc/secret-volume/controllerTlsKeyFile"
+        controller.security.tls.server.keyStore.location: "/etc/secret-volume/controllerTlsKeyStoreFile"
+        controller.security.tls.server.keyStore.pwd.location: "/etc/secret-volume/passwordfile"
+        controller.security.auth.enable: "true"
+        controller.security.pwdAuthHandler.accountsDb.location: "/opt/pravega/conf/passwd"
+        controller.security.auth.delegationToken.signingKey.basis: "secret"
+        pravegaservice.security.tls.enable: "true"
+        pravegaservice.security.tls.certificate.autoReload.enable: "false"
+        pravegaservice.security.tls.server.certificate.location: "/etc/secret-volume/segmentstoreTlsCertFile"
+        pravegaservice.security.tls.server.privateKey.location: "/etc/secret-volume/segmentstoreTlsKeyFile"
+        autoScale.controller.connect.security.tls.enable: "true"
+        autoScale.controller.connect.security.tls.truststore.location: "/etc/secret-volume/segmentstoreTlsCertFile"
+        autoScale.controller.connect.security.tls.validateHostName.enable: "false"
+        autoScale.controller.connect.security.auth.enable: "true"
+        autoScale.security.auth.token.signingKey.basis: "secret"
         pravega.client.auth.token: "YWRtaW46MTExMV9hYWFh"
         pravega.client.auth.method: "Basic"
 ```
